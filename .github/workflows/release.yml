@@ -267,7 +267,7 @@ jobs:
           targets: wasm32-wasip1
 
       - name: Set up formula syntax Ruby
-        uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: "3.4.10"
 
@@ -285,7 +285,7 @@ jobs:
           merge-multiple: true
 
       - name: Install SBOM tool
-        uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2.88.0
+        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
         with:
           tool: cargo-cyclonedx@0.5.9
           fallback: none
