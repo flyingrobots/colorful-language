@@ -16,7 +16,7 @@ after its command or public oracle has been observed.
   `v0.4.0`; the user-facing notes and the changelog preface describe the
   upgrade from `v0.3.0`, as the owner decided on
   [#380](https://github.com/flyingrobots/colorful-language/issues/380).
-- Release phase: pre-publication.
+- Release phase: tagged.
 - Release-preparation issue:
   [#388](https://github.com/flyingrobots/colorful-language/issues/388)
 - Release tracker: `[release] v0.4.1` does not exist yet. It is created from
@@ -24,7 +24,15 @@ after its command or public oracle has been observed.
   [#283](https://github.com/flyingrobots/colorful-language/issues/283) is then
   closed as superseded, as the owner decided on
   [#381](https://github.com/flyingrobots/colorful-language/issues/381).
-- Annotated `v0.4.1` tag: not available.
+- Annotated `v0.4.1` tag: available. Tag object
+  `7de36ea46386fb8b04ae670d12ac7789afb78c1a` resolves to commit
+  `3cd27722cf63e2abc8843f977124859ac682f59a`.
+- Tag workflow: publish workflow run
+  [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064)
+  failed in the `Build and publish release` job during `cargo publish -p
+  colorful-core --locked` because `crates/colorful-core/sbom.json` was left
+  uncommitted in the working directory. No crate, archive, VSIX, or GitHub
+  Release was published for `v0.4.1`.
 
 ## Pre-publication evidence
 
