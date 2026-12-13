@@ -112,6 +112,7 @@ const REVIEWED_SBOM_COMMANDS = Object.freeze([
     '"dist/colorful-language-${RELEASE_TAG}-colorful-sbom.cdx.json"',
   "cp crates/colorful-lsp/sbom.json " +
     '"dist/colorful-language-${RELEASE_TAG}-colorful-lsp-sbom.cdx.json"',
+  "rm -f crates/*/sbom.json",
 ]);
 
 // A manual run of the release workflow is a dry run. The mode is the event,

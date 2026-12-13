@@ -230,7 +230,8 @@ function validSnapshot() {
                 '-colorful-sbom.cdx.json"\n' +
                 "cp crates/colorful-lsp/sbom.json " +
                 '"dist/colorful-language-${RELEASE_TAG}' +
-                '-colorful-lsp-sbom.cdx.json"\n',
+                '-colorful-lsp-sbom.cdx.json"\n' +
+                "rm -f crates/*/sbom.json\n",
             },
             {
               name: "Generate Homebrew formula",
