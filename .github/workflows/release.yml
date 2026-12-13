@@ -300,6 +300,7 @@ jobs:
           cargo cyclonedx --format json --all --manifest-path crates/colorful-lsp/Cargo.toml --override-filename sbom
           cp crates/colorful-cli/sbom.json "dist/colorful-language-${RELEASE_TAG}-colorful-sbom.cdx.json"
           cp crates/colorful-lsp/sbom.json "dist/colorful-language-${RELEASE_TAG}-colorful-lsp-sbom.cdx.json"
+          rm -f crates/*/sbom.json
 
       - name: Generate Homebrew formula
         run: |
