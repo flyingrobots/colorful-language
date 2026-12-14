@@ -214,12 +214,15 @@ async function main() {
 
   ctx.io.write(stepper(wizardSteps, { current: 0, ctx }) + '\n\n');
 
+  let targetSummaryLine = '';
+  let confirmBlockLines = 0;
+
   const result = await wizard({
     steps: [
       {
         key: 'editors',
-        field: () =>
-          promptTargets({
+        field: async () => {
+          const picked = await promptTargets({
             title: colorProse('Select targets to install', useColor),
             defaultValues: ['cli'],
             options: [
@@ -235,7 +238,10 @@ async function main() {
             ],
             ctx,
             useColor,
-          }),
+          });
+          targetSummaryLine = picked.join(', ');
+          return picked;
+        },
       },
       {
         key: 'proceed',
@@ -243,18 +249,30 @@ async function main() {
           const targets = Array.isArray(values.editors) ? values.editors : [];
           if (targets.length === 0) return false;
 
-          ctx.io.write('\n' + stepper(wizardSteps, { current: 1, ctx }) + '\n\n');
-          ctx.io.write(
-            statusBox(
-              [
-                `Release:   v${opts.version}`,
-                `Targets:   ${targets.join(', ')}`,
-                `Binaries:  ${opts.binDir}`,
-              ],
-              '#81a8ff',
-              ctx,
-            ) + '\n\n',
+          const planBox = statusBox(
+            [
+              `Release:   v${opts.version}`,
+              `Targets:   ${targets.join(', ')}`,
+              `Binaries:  ${opts.binDir}`,
+            ],
+            '#81a8ff',
+            ctx,
           );
+          const summary = `\x1b[32m✔\x1b[0m ${colorProse('Select targets to install', useColor)} \x1b[36m${targetSummaryLine}\x1b[0m`;
+
+          if (ctx.mode === 'interactive' && process.stdin.isTTY) {
+            // Rewind past: stepper(1) + blank(1) + promptTargets summary(1) = 3 lines
+            ctx.io.write('\x1b[3A\x1b[0J');
+            ctx.io.write(stepper(wizardSteps, { current: 1, ctx }) + '\n\n');
+            ctx.io.write(summary + '\n\n');
+            ctx.io.write(planBox + '\n\n');
+            // Lines below stepper: blank(1) + summary(1) + blank(1) + planBox + blank(1) + confirm(1)
+            confirmBlockLines = 4 + planBox.split('\n').length + 1;
+          } else {
+            ctx.io.write('\n' + stepper(wizardSteps, { current: 1, ctx }) + '\n\n');
+            ctx.io.write(planBox + '\n\n');
+          }
+
           return confirm({
             title: colorProse('Proceed with installation?', useColor),
             defaultValue: true,
@@ -276,7 +294,16 @@ async function main() {
     process.exit(0);
   }
 
-  ctx.io.write('\n' + stepper(wizardSteps, { current: 2, ctx }) + '\n\n');
+  if (ctx.mode === 'interactive' && process.stdin.isTTY && confirmBlockLines > 0) {
+    // Rewind past the previous stepper + confirm block
+    ctx.io.write(`\x1b[${confirmBlockLines + 1}A\x1b[0J`);
+    ctx.io.write(stepper(wizardSteps, { current: 2, ctx }) + '\n\n');
+    ctx.io.write(
+      `\x1b[32m✔\x1b[0m ${colorProse('Targets', useColor)}: \x1b[36m${selected.join(', ')}\x1b[0m\n\n`,
+    );
+  } else {
+    ctx.io.write('\n' + stepper(wizardSteps, { current: 2, ctx }) + '\n\n');
+  }
 
   for (const target of selected) {
     const child = spawnSync(
