@@ -154,6 +154,20 @@ test('DIST-11c: UTF-8 byte ranges map accurately to UTF-16 slices for multi-byte
   assert.equal(proper[2].category, 'noun');
   assert.equal(proper[2].roleLabel, 'Proper Noun');
   assert.equal(proper[2].detailLabel, 'Proper Noun Candidate');
+  assert.deepEqual(
+    proper.map((row) => ({
+      occurrenceId: row.occurrenceId,
+      surface: row.surface,
+      detailLabel: row.detailLabel,
+      tokenKind: row.tokenKind,
+      byteRange: row.byteRange,
+    })),
+    [
+      { occurrenceId: 0, surface: 'Dogs', detailLabel: 'Content · Noun', tokenKind: 'WORD', byteRange: { startUtf8: 0, endUtf8: 4 } },
+      { occurrenceId: 1, surface: 'love', detailLabel: 'Content · Verb', tokenKind: 'WORD', byteRange: { startUtf8: 5, endUtf8: 9 } },
+      { occurrenceId: 2, surface: 'Paris', detailLabel: 'Proper Noun Candidate', tokenKind: 'WORD', byteRange: { startUtf8: 10, endUtf8: 15 } },
+    ],
+  );
 });
 
 test('DIST-11b: AnalysisController preserves raw canonicalJson from worker', async () => {
