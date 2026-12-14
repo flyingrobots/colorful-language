@@ -19,8 +19,8 @@ For `ClosedClassLexicon`, `classify(word) -> PosClass`:
    while `1..2`, `.5`, and `3,` are not.
 3. Otherwise return `Content` (open-class, undifferentiated).
 
-`SeedOpenClassLexicon` applies the same first two steps, then maps a small
-representative set of unambiguous content words to
+`SeedOpenClassLexicon` applies the same first two steps, then maps a curated
+compile-time set of common English content words to
 `PosClass::Open(OpenClassKind::Noun)`,
 `PosClass::Open(OpenClassKind::Verb)`,
 `PosClass::Open(OpenClassKind::Adjective)`, or
@@ -28,9 +28,13 @@ representative set of unambiguous content words to
 `Content`.
 
 `ContextualOpenClassAnnotator` is not a lexicon. It is the default annotator
-adapter that composes `SeedOpenClassLexicon` with local sentence context. It can
-refine supported ambiguous `Content` words such as `book`, `record`, `lead`, and
-`fast` into explicit open-class roles when the surrounding tokens make the role
+adapter that composes `SeedOpenClassLexicon` with local sentence context and
+deterministic derivational/inflectional morphology fallback (`-ly` adverbs with
+explicit adjective exceptions, `-tion`/`-sion`/`-ment`/`-ness`/`-ity` nouns,
+`-able`/`-ible`/`-ous`/`-ful`/`-less`/`-ive`/`-ic` adjectives, and
+context-gated `-ing`/`-ed` verbs). It refines supported ambiguous `Content`
+words such as `book`, `record`, `lead`, `fast`, `flies`, `light`, and `time`
+into explicit open-class roles when surrounding tokens make the role
 deterministic.
 
 The set holds the finite closed-class vocabulary across the `FunctionKind`s:

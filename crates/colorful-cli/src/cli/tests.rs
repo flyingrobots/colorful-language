@@ -81,7 +81,7 @@ fn golden_colored_output() {
 fn golden_proper_noun_output() {
     // Mid-sentence capitalized "Paris" becomes a (bold yellow) proper noun.
     let got = colorize("I visited Paris.", true);
-    let want = "\x1b[1;35mI\x1b[0m visited \x1b[1;33mParis\x1b[0m\x1b[90m.\x1b[0m";
+    let want = "\x1b[1;35mI\x1b[0m \x1b[31mvisited\x1b[0m \x1b[1;33mParis\x1b[0m\x1b[90m.\x1b[0m";
     assert_eq!(got, want);
 }
 
@@ -234,10 +234,10 @@ fn diagnose_json_covers_editor_smoke_fixture() {
     assert_eq!(
         value["summary"],
         serde_json::json!({
-            "ansiColoredTokens": 102,
+            "ansiColoredTokens": 142,
             "diagnostics": 0,
-            "graftStyledTokens": 75,
-            "lspSemanticTokens": 75,
+            "graftStyledTokens": 115,
+            "lspSemanticTokens": 115,
             "tokens": 173,
         })
     );
@@ -246,15 +246,15 @@ fn diagnose_json_covers_editor_smoke_fixture() {
     assert_eq!(
         count_field(tokens, "lspTokenType"),
         [
-            ("<null>", 98),
-            ("adjective", 5),
-            ("adverb", 6),
+            ("<null>", 58),
+            ("adjective", 17),
+            ("adverb", 8),
             ("class", 4),
             ("keyword", 40),
-            ("noun", 7),
+            ("noun", 24),
             ("number", 1),
             ("string", 4),
-            ("verb", 8),
+            ("verb", 17),
         ]
         .into_iter()
         .map(|(key, count)| (key.to_string(), count))
@@ -263,16 +263,16 @@ fn diagnose_json_covers_editor_smoke_fixture() {
     assert_eq!(
         count_field(tokens, "visualRole"),
         [
-            ("ADJECTIVE", 5),
-            ("ADVERB", 6),
+            ("ADJECTIVE", 17),
+            ("ADVERB", 8),
             ("LITERAL", 1),
             ("MUTED", 27),
-            ("NOUN", 7),
+            ("NOUN", 24),
             ("QUOTED", 4),
             ("STRUCTURAL_KEYWORD", 40),
             ("TYPE_LIKE", 4),
-            ("UNSTYLED", 71),
-            ("VERB", 8),
+            ("UNSTYLED", 31),
+            ("VERB", 17),
         ]
         .into_iter()
         .map(|(key, count)| (key.to_string(), count))

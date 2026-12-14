@@ -159,7 +159,8 @@ lives in `crates/colorful-lexicon/src/lib.rs`.
   roles across representative prose sentences. *Evidence type:* Rust unit tests
   in `crates/colorful-lexicon/src/lib.rs`. *Tracking:*
   [#468](https://github.com/flyingrobots/colorful-language/issues/468).
-  *Status:* planned.
+  *Evidence:* `tests::expanded_open_class_and_ambiguous_prose_coverage`.
+  *Status:* implemented.
 - **LEX-13b** — *Requirement:* LEX-13. *Behavior:* `ContextualOpenClassAnnotator`
   applies deterministic derivational and context-gated inflectional morphology
   rules (such as `-ly` adverbs excluding known `-ly` adjectives like
@@ -171,7 +172,8 @@ lives in `crates/colorful-lexicon/src/lib.rs`.
   cases. *Evidence type:* Rust unit tests in `crates/colorful-lexicon/src/lib.rs`.
   *Tracking:*
   [#468](https://github.com/flyingrobots/colorful-language/issues/468).
-  *Status:* planned.
+  *Evidence:* `tests::contextual_morphology_fallback_respects_exceptions_and_precedence`.
+  *Status:* implemented.
 
 ## Known gaps
 

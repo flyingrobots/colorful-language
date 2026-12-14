@@ -617,8 +617,10 @@ mistaking an idea for a committed milestone or an already validated user need.
   using Vite, Vue, TypeScript, and `colorful.ir()` in a Web Worker
   [#461](https://github.com/flyingrobots/colorful-language/issues/461), plus
   Playwright headless browser conformance suite
-  [#462](https://github.com/flyingrobots/colorful-language/issues/462).
-  <!-- roadmap-primary: delivered #461 #462 -->
+  [#462](https://github.com/flyingrobots/colorful-language/issues/462), and
+  expanded `colorful-lexicon` open-class coverage with deterministic morphology
+  fallback [#468](https://github.com/flyingrobots/colorful-language/issues/468).
+  <!-- roadmap-primary: delivered #461 #462 #468 -->
 - **Follow-up slices toward #175 (parked):** GitHub Pages deployment with
   `build.json` identity
   [#463](https://github.com/flyingrobots/colorful-language/issues/463), first-use
