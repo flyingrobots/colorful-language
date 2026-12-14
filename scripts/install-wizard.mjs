@@ -134,10 +134,7 @@ async function main() {
         key: 'editors',
         field: () =>
           multiselect({
-            title: colorProse(
-              'Select targets to install (Space to toggle, Enter to confirm)',
-              useColor,
-            ),
+            title: colorProse('Select targets to install', useColor),
             maxVisible: 12,
             defaultValues: ['cli'],
             options: [
