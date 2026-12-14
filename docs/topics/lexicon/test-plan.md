@@ -28,6 +28,11 @@ Requirements:
 - **LEX-12** Public lexicon API documentation describes data-backed behavior
   without linking private implementation tables, and warning-denying rustdoc
   runs as a blocking CI and release-preparation gate.
+- **LEX-13** `SeedOpenClassLexicon` and `ContextualOpenClassAnnotator` provide
+  broad deterministic open-class coverage for common English prose (expanded
+  open-class table, expanded ambiguous-word context rules, and deterministic
+  derivational/inflectional suffix fallback with explicit exceptions) while
+  preserving closed-class precedence and unlisted non-matching fallback.
 
 ## Cases
 
@@ -145,6 +150,28 @@ lives in `crates/colorful-lexicon/src/lib.rs`.
   *Evidence:* public rustdoc in `crates/colorful-lexicon/src/lib.rs`;
   `scripts/check-public-api-doctests.test.mjs`; the Rust job in
   `.github/workflows/ci.yml`; `scripts/release-prep.sh`. *Status:* implemented.
+- **LEX-13a** — *Requirement:* LEX-13. *Behavior:* `SeedOpenClassLexicon` and
+  `ContextualOpenClassAnnotator` classify common everyday prose (including
+  nouns, verbs, adjectives, adverbs, and ambiguous words such as `flies`,
+  `light`, `work`, `play`, `pack`, `helps`) into explicit open-class roles
+  instead of leaving them unclassified `Content`, while preserving closed-class
+  and numeric precedence. *Oracle:* equality of `PosClass` / `PosClass::Open`
+  roles across representative prose sentences. *Evidence type:* Rust unit tests
+  in `crates/colorful-lexicon/src/lib.rs`. *Tracking:*
+  [#468](https://github.com/flyingrobots/colorful-language/issues/468).
+  *Status:* planned.
+- **LEX-13b** — *Requirement:* LEX-13. *Behavior:* `ContextualOpenClassAnnotator`
+  applies deterministic derivational and context-gated inflectional morphology
+  rules (such as `-ly` adverbs excluding known `-ly` adjectives like
+  `friendly`/`lovely`/`early`, `-tion`/`-sion`/`-ment`/`-ness`/`-ity` nouns,
+  `-able`/`-ible`/`-ous`/`-ful`/`-less`/`-ive` adjectives, and context-gated
+  `-ing`/`-ed` verbs) only after closed-class, `SeedOpenClassLexicon`, and
+  `AMBIGUOUS_WORDS` lookups, leaving genuinely unknown stems unclassified.
+  *Oracle:* equality of `PosClass` vector on morphology and exception test
+  cases. *Evidence type:* Rust unit tests in `crates/colorful-lexicon/src/lib.rs`.
+  *Tracking:*
+  [#468](https://github.com/flyingrobots/colorful-language/issues/468).
+  *Status:* planned.
 
 ## Known gaps
 
