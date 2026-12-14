@@ -11,6 +11,7 @@ import {
   box,
   confirm,
   headerBox,
+  kbd,
   multiselect,
   stepper,
   surfaceToString,
@@ -126,7 +127,10 @@ async function main() {
     `  ${renderBadge('Rust + LSP', 'info', ctx)}  ${renderBadge(opts.repo, 'muted', ctx)}\n\n`,
   );
 
-  ctx.io.write(stepper(wizardSteps, { current: 0, ctx }) + '\n\n');
+  ctx.io.write(stepper(wizardSteps, { current: 0, ctx }) + '\n');
+  ctx.io.write(
+    `  ${kbd('↑/↓', { ctx })} ${colorProse('Navigate', useColor)}   ${kbd('Space', { ctx })} ${colorProse('Toggle', useColor)}   ${kbd('Enter', { ctx })} ${colorProse('Confirm', useColor)}\n\n`,
+  );
 
   const result = await wizard({
     steps: [
