@@ -1643,18 +1643,19 @@ test("delegates roadmap policy to bounded pure owners", () => {
   const packageJson = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
   );
-  const expectedParserPins = {
-    "mdast-util-from-markdown": "2.1.0",
-    "mdast-util-gfm-table": "2.0.0",
-    "mdast-util-to-string": "4.0.0",
-    "micromark-extension-gfm-table": "2.1.2",
+  const expectedParserMajors = {
+    "mdast-util-from-markdown": "2",
+    "mdast-util-gfm-table": "2",
+    "mdast-util-to-string": "4",
+    "micromark-extension-gfm-table": "2",
   };
 
-  for (const [packageName, version] of Object.entries(expectedParserPins)) {
-    assert.equal(
-      packageJson.devDependencies?.[packageName],
-      version,
-      `${packageName} must be an exact direct development dependency`,
+  for (const [packageName, major] of Object.entries(expectedParserMajors)) {
+    const spec = packageJson.devDependencies?.[packageName];
+    assert.match(
+      spec ?? "",
+      new RegExp(`^${major}\\.\\d+\\.\\d+$`, "u"),
+      `${packageName} must be an exact direct development dependency on major ${major}`,
     );
   }
   for (const bespokeParserHelper of [

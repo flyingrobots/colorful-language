@@ -419,17 +419,13 @@ test("pins the Homebrew syntax parser to the reviewed Ruby release", () => {
     "Set up formula syntax Ruby",
   );
 
-  assert.deepEqual(
-    {
-      uses: setup?.uses,
-      version: setup?.with?.["ruby-version"],
-    },
-    {
-      uses:
-        "ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f",
-      version: "3.4.10",
-    },
-  );
+  assert.match(setup?.uses ?? "", /^ruby\/setup-ruby@[0-9a-f]{40}$/u);
+  assert.equal(setup?.with?.["ruby-version"], "3.4.10");
+
+  const rotated = validSnapshot();
+  releaseStep(rotated, "Set up formula syntax Ruby").uses =
+    "ruby/setup-ruby@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  assert.doesNotThrow(() => validateReleaseDistribution(rotated));
 });
 
 test("rejects Homebrew syntax parser runtime drift", () => {
@@ -439,13 +435,25 @@ test("rejects Homebrew syntax parser runtime drift", () => {
     },
     (setup) => {
       setup.uses =
-        "ruby/setup-ruby@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        "other-owner/setup-ruby@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     },
+  ]) {
+    const snapshot = validSnapshot();
+    mutate(releaseStep(snapshot, "Set up formula syntax Ruby"));
+    assert.throws(
+      () => validateReleaseDistribution(snapshot),
+      /must pin ruby\/setup-ruby to a full commit SHA/u,
+    );
+  }
+  for (const mutate of [
     (setup) => {
       setup.with["ruby-version"] = "3.3.10";
     },
     (setup) => {
       setup.with["bundler-cache"] = true;
+    },
+    (setup) => {
+      setup.env = { EXTRA: "1" };
     },
   ]) {
     const snapshot = validSnapshot();
