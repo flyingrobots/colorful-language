@@ -133,6 +133,13 @@ each page's own status note before trusting a specific finding.
 
 ## Releases
 
+- **Planned v0.4.2:** [release packet](goalposts/v0.4.2/release.md): the
+  first installable release of the 0.4 line, carrying the `0.4` source plus
+  the SBOM working-tree cleanup, security/dependency refreshes, and CI policy
+  fixes after `v0.4.1` failed during `cargo publish`. It is not yet tagged or
+  published; the
+  [pre-publication verification witness](goalposts/v0.4.2/verification.md)
+  records its preparation evidence.
 - **Abandoned v0.4.1:** [release packet](goalposts/v0.4.1/release.md):
   the annotated `v0.4.1` tag exists at `3cd2772`, but the release was tagged
   and never published, because its publish workflow failed during `cargo
