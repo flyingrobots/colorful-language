@@ -16,7 +16,14 @@ after its command or public oracle has been observed.
   `v0.4.0`; the user-facing notes and the changelog preface describe the
   upgrade from `v0.3.0`, as the owner decided on
   [#380](https://github.com/flyingrobots/colorful-language/issues/380).
-- Release phase: tagged.
+- Release phase: abandoned. Publication of `v0.4.1` was abandoned: the tag
+  is kept, neither moved nor rerun, because its publish workflow run
+  [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064)
+  failed in `Build and publish release` during `cargo publish -p colorful-core
+  --locked` when `crates/colorful-core/sbom.json` was left uncommitted in the
+  working directory, and the fix
+  ([PR #448](https://github.com/flyingrobots/colorful-language/pull/448)) landed
+  on `main` after `v0.4.1`. `v0.4.2` carries this work forward.
 - Release-preparation issue:
   [#388](https://github.com/flyingrobots/colorful-language/issues/388)
 - Release tracker: `[release] v0.4.1` does not exist yet. It is created from
@@ -51,55 +58,54 @@ after its command or public oracle has been observed.
 
 ## Publication evidence
 
-Evidence state: unavailable.
+Evidence state: not applicable.
 
-Publication evidence is not available. The following rows are filled from
-the immutable tag workflow; this packet does not authorize or claim those
-side effects.
+Publication of `v0.4.1` was abandoned, so no publication evidence will be
+recorded here. The Status section records the failed tag workflow run, and the
+Retrospective section records what happened. Evidence for each surface below
+belongs to the `v0.4.2` witness instead.
 
-| Surface | Required evidence | Result |
-| --- | --- | --- |
-| Tag | Annotated `v0.4.1` tag and target commit | Not available. |
-| Publish workflow | GitHub Actions run URL and final conclusion | Not available. |
-| crates.io | All eight `cargo info <crate>@0.4.1` registry oracles | Not available. |
-| Native archives | Three archive URLs, SHA-256 sidecars, and GitHub attestation verification | Not available. |
-| VS Code VSIX | GitHub Release asset URL, SHA-256 sidecar, attestation, and downloaded-byte parity with the smoke witness | Not available. |
-| Zed | Versioned GitHub Release source archive and attestation; optional registry pull-request state | Not available. |
-| Homebrew formula | Attested GitHub Release formula asset | Not available. |
-| Software bill of materials | Two CycloneDX assets, one per shipped binary, with JSON well-formedness and GitHub attestation verification | Not available. |
-| GitHub Release | Release URL and full asset inventory | Not available. |
+| Surface | Result for `v0.4.1` |
+| --- | --- |
+| crates.io | Not applicable. |
+| Native archives | Not applicable. |
+| VS Code VSIX | Not applicable. |
+| Zed source archive | Not applicable. |
+| Homebrew formula | Not applicable. |
+| Software bill of materials | Not applicable. |
+| GitHub Release | Not applicable. |
 
 ## Public verification
 
-Evidence state: unavailable.
+Evidence state: not applicable.
 
-Public verification is not available. After publication, record the exact
-commands, host and toolchain identity, timestamps, public URLs, and results
-for:
-
-- clean-machine CLI and LSP installation on every supported native platform;
-- `colorful --version`, CLI input contracts, and the real LSP transcript;
-- manual GitHub Release VSIX installation, activation, semantic tokens,
-  diagnostics, theme fallback, install-to-first-highlight timing, and removal;
-- Zed source-archive inventory and isolated build, plus registry installation
-  only when an external submission is accepted;
-- Homebrew install, upgrade, and rollback after a public tap exists;
-- checksum, provenance, and public-package byte verification;
-- one bounded patch-forward rehearsal per release channel, because no earlier
-  compatible release of the 0.4 line exists to roll back to.
-
-Until those oracles run, current-reference publication claims remain absent.
+Nothing from `v0.4.1` reached a public channel, so there is nothing to verify
+publicly. Clean installation, checksum and provenance checks, and the
+patch-forward rehearsal belong to the `v0.4.2` witness.
 
 ## Retrospective
 
-Evidence state: unavailable.
+Evidence state: completed.
 
-The release retrospective is pending and therefore not available. After public
-verification, record:
+Retrospective status: completed.
 
-- planned versus actual scope;
-- must-ship, may-slip, and excluded outcomes;
-- publication failures, reruns, or operator interventions;
-- user-visible regressions and fallout issues;
-- repeatable wins and process changes;
-- the next release or patch recommendation.
+Recorded on 2026-12-13 for
+[#453](https://github.com/flyingrobots/colorful-language/issues/453), after
+the publication was abandoned.
+
+- Planned versus actual: the plan was to publish the reconciled v0.4.1 scope
+  from the annotated tag `v0.4.1` (`3cd27722cf63e2abc8843f977124859ac682f59a`).
+  Its publish workflow run
+  [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064)
+  failed in `Build and publish release` during `cargo publish -p colorful-core
+  --locked` because `Generate SBOM` ran `cargo cyclonedx --all` and left
+  `crates/*/sbom.json` untracked in the working directory. Nothing was
+  published: `v0.3.0` remains the latest published release.
+- Fallout: `v0.4.1` could not be rerun from its immutable tag. After `v0.4.1`,
+  `PR #445` advanced this witness to `tagged` and bumped `serde_json` to
+  `1.0.157` across the Cargo lockfiles, and `PR #448` cleaned up
+  `crates/*/sbom.json` before `cargo publish` in `.github/workflows/release.yml`.
+- Repeatable wins: `cargo publish --locked` failed closed on the dirty tree
+  before any crate or GitHub Release was published.
+- Next recommendation: prepare and publish `v0.4.2` from current `main`.
+- Forward version: v0.4.2.
