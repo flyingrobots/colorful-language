@@ -1234,6 +1234,10 @@ const VERB_OR_NOUN_BY_PRECEDING_TRIGGER: &[Sense] = &[
     },
 ];
 
+fn next_is_auxiliary(_previous: Option<ContextWord<'_>>, next: Option<ContextWord<'_>>) -> bool {
+    next.is_some_and(|w| matches!(w.class, PosClass::Function(FunctionKind::Auxiliary)))
+}
+
 fn sentence_initial_or_noun_before_verb(
     previous: Option<ContextWord<'_>>,
     next: Option<ContextWord<'_>>,
@@ -1323,7 +1327,23 @@ static AMBIGUOUS_WORDS: phf::Map<&'static str, &'static [Sense]> = phf_map! {
     "end" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "face" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "file" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
-    "flies" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "flies" => &[
+        Sense {
+            kind: OpenClassKind::Noun,
+            evidence: "followed by an auxiliary verb (compound noun head, e.g. \"The fruit flies are small\")",
+            matches: next_is_auxiliary,
+        },
+        Sense {
+            kind: OpenClassKind::Verb,
+            evidence: "preceded by a to-infinitive marker, pronoun/auxiliary subject, or a plural noun subject (a verb trigger)",
+            matches: previous_is_verb_trigger,
+        },
+        Sense {
+            kind: OpenClassKind::Noun,
+            evidence: "preceded by an article, determiner, preposition, or adjective (a nominal trigger)",
+            matches: previous_is_nominal_trigger,
+        },
+    ],
     "form" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "hand" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "help" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
@@ -1525,6 +1545,14 @@ fn morphological_kind(word: &str, previous: Option<ContextWord<'_>>) -> Option<O
     }
     let lower = normalize_ascii(word);
 
+    // Non-participial -ed adjectives that must not be tagged as verbs after an auxiliary.
+    const ED_ADJECTIVE_EXCEPTIONS: &[&str] = &[
+        "aged", "beloved", "blessed", "crooked", "learned", "naked", "rugged", "sacred", "wicked",
+    ];
+    if ED_ADJECTIVE_EXCEPTIONS.contains(&lower.as_str()) {
+        return Some(OpenClassKind::Adjective);
+    }
+
     // Context-gated inflectional verbs (-ing / -ed after auxiliary, pronoun, or "to").
     let has_verb_aux = previous.is_some_and(|w| {
         w.text.eq_ignore_ascii_case("to")
@@ -1541,20 +1569,24 @@ fn morphological_kind(word: &str, previous: Option<ContextWord<'_>>) -> Option<O
         return Some(OpenClassKind::Verb);
     }
 
-    // Known -ly non-adverbs: separate adjectives, nouns, and ambiguous stems.
+    // Known -ly non-adverbs: separate adjectives, nouns, and verb/ambiguous stems.
     const LY_ADJECTIVE_EXCEPTIONS: &[&str] = &[
         "costly", "curly", "daily", "deadly", "early", "elderly", "friendly", "ghostly", "jolly",
         "likely", "lively", "lonely", "lovely", "monthly", "orderly", "silly", "timely", "ugly",
         "unlikely", "weekly", "yearly",
     ];
     const LY_NOUN_EXCEPTIONS: &[&str] = &["belly", "family", "jelly"];
-    const LY_UNCLASSIFIED_EXCEPTIONS: &[&str] = &["bully", "rally"];
+    const LY_VERB_EXCEPTIONS: &[&str] = &["apply", "comply", "imply", "multiply"];
+    const LY_UNCLASSIFIED_EXCEPTIONS: &[&str] = &["bully", "rally", "reply", "supply"];
     if lower.ends_with("ly") {
         if LY_ADJECTIVE_EXCEPTIONS.contains(&lower.as_str()) {
             return Some(OpenClassKind::Adjective);
         }
         if LY_NOUN_EXCEPTIONS.contains(&lower.as_str()) {
             return Some(OpenClassKind::Noun);
+        }
+        if LY_VERB_EXCEPTIONS.contains(&lower.as_str()) {
+            return Some(OpenClassKind::Verb);
         }
         if LY_UNCLASSIFIED_EXCEPTIONS.contains(&lower.as_str()) {
             return None;
@@ -2237,6 +2269,46 @@ mod tests {
                 PosClass::Open(OpenClassKind::Noun),
             ]
         );
+        assert_eq!(
+            contextual_classes(
+                "The fruit flies are small",
+                &[(0, 3), (4, 9), (10, 15), (16, 19), (20, 25)]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Function(FunctionKind::Auxiliary),
+                PosClass::Open(OpenClassKind::Adjective),
+            ]
+        );
+        assert_eq!(
+            contextual_classes(
+                "a light pack helps the work and we play",
+                &[
+                    (0, 1),
+                    (2, 7),
+                    (8, 12),
+                    (13, 18),
+                    (19, 22),
+                    (23, 27),
+                    (28, 31),
+                    (32, 34),
+                    (35, 39)
+                ]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Open(OpenClassKind::Verb),
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Function(FunctionKind::Conjunction),
+                PosClass::Function(FunctionKind::Pronoun),
+                PosClass::Open(OpenClassKind::Verb),
+            ]
+        );
     }
 
     #[test]
@@ -2273,6 +2345,33 @@ mod tests {
             vec![
                 PosClass::Function(FunctionKind::Article),
                 PosClass::Open(OpenClassKind::Noun),
+                PosClass::Content,
+            ]
+        );
+        assert_eq!(
+            contextual_classes(
+                "The chapel is sacred and we apply our reply",
+                &[
+                    (0, 3),
+                    (4, 10),
+                    (11, 13),
+                    (14, 20),
+                    (21, 24),
+                    (25, 27),
+                    (28, 33),
+                    (34, 37),
+                    (38, 43)
+                ]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Content,
+                PosClass::Function(FunctionKind::Auxiliary),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Function(FunctionKind::Conjunction),
+                PosClass::Function(FunctionKind::Pronoun),
+                PosClass::Open(OpenClassKind::Verb),
+                PosClass::Function(FunctionKind::Determiner),
                 PosClass::Content,
             ]
         );

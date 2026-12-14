@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Expanded `colorful-lexicon` open-class coverage and deterministic morphology fallback.**
+  `SeedOpenClassLexicon` and `ContextualOpenClassAnnotator` now cover common
+  English nouns, verbs, adjectives, adverbs, and ambiguous noun/verb/adjective
+  forms, plus deterministic derivational and context-gated inflectional suffix
+  rules with explicit exception lists, updating CLI/LSP/WASM open-class token
+  counts while preserving closed-class and numeric precedence.
+
 - **Coverage floor carried forward from 0.4.0.** The versioned coverage policy
   in `.github/coverage-policy.json` is unchanged across the release boundary:
   exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded
