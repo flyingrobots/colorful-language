@@ -84,8 +84,8 @@ if [[ -n "$TARGET" ]]; then
   [[ -x "$INSTALL_BIN/colorful-lsp" ]]
   grep -Fq -- "--install-extension" "$TMP/code-invoked"
 
-  # Interactive menu choice 5 -> Neovim (0.9+)
-  OUTPUT="$(printf '5\n' | PATH="$INSTALL_BIN:$MOCK_BIN:/usr/bin:/bin" \
+  # Interactive menu choice 5 -> Neovim (0.9+) via shell fallback
+  OUTPUT="$(printf '5\n' | COLORFUL_NO_BIJOU=1 PATH="$INSTALL_BIN:$MOCK_BIN:/usr/bin:/bin" \
     COLORFUL_BASE_URL="https://example.invalid/v0.4.2" \
     bash "$ROOT/scripts/install.sh" --version 0.4.2 --bin-dir "$INSTALL_BIN")"
   grep -Fq "Where do you want to install this thing?" <<<"$OUTPUT"

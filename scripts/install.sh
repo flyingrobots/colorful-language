@@ -257,7 +257,59 @@ Add to Kate -> Settings -> LSP Client -> User Server Settings:
 EOF
 }
 
+run_bijou_wizard() {
+  local cache_dir wizard_script self_script
+  cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
+  mkdir -p "$cache_dir"
+
+  if [[ ! -d "$cache_dir/node_modules/@flyingrobots/bijou-node" ]]; then
+    printf 'Preparing interactive installer...\n' >&2
+    if [[ ! -f "$cache_dir/package.json" ]]; then
+      printf '{"name":"colorful-installer","private":true,"type":"module"}\n' >"$cache_dir/package.json"
+    fi
+    npm --prefix "$cache_dir" install --no-save --silent --no-audit --no-fund \
+      "@flyingrobots/bijou@7.2.0" "@flyingrobots/bijou-node@7.2.0" >/dev/null
+  fi
+
+  local script_dir=""
+  if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  fi
+
+  if [[ -n "$script_dir" && -f "$script_dir/install-wizard.mjs" ]]; then
+    cp "$script_dir/install-wizard.mjs" "$cache_dir/install-wizard.mjs"
+    wizard_script="$cache_dir/install-wizard.mjs"
+    self_script="$script_dir/$(basename "${BASH_SOURCE[0]}")"
+  else
+    local ref="$TAG"
+    if ! curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
+      -o "$cache_dir/install-wizard.mjs" 2>/dev/null; then
+      ref="main"
+      curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
+        -o "$cache_dir/install-wizard.mjs"
+    fi
+    curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install.sh" \
+      -o "$cache_dir/install.sh"
+    chmod +x "$cache_dir/install.sh"
+    wizard_script="$cache_dir/install-wizard.mjs"
+    self_script="$cache_dir/install.sh"
+  fi
+
+  exec node "$wizard_script" \
+    --version "$VER" \
+    --bin-dir "$BIN_DIR" \
+    --repo "$REPO" \
+    --install-sh "$self_script" </dev/tty
+}
+
 if [[ -z "$EDITOR_CHOICE" ]]; then
+  if [[ -z "${COLORFUL_NO_BIJOU:-}" ]] \
+    && command -v node >/dev/null 2>&1 \
+    && command -v npm >/dev/null 2>&1 \
+    && [[ -r /dev/tty ]]; then
+    run_bijou_wizard
+  fi
+
   cat <<'EOF'
 Where do you want to install this thing?
   1) CLI + LSP only (colorful & colorful-lsp)
@@ -271,7 +323,10 @@ Where do you want to install this thing?
   9) Kate
 EOF
   printf 'Choose [1-9]: '
-  read -r reply
+  reply=""
+  if ! read -r reply && [[ -r /dev/tty ]]; then
+    read -r reply </dev/tty || true
+  fi
   case "$reply" in
     1) EDITOR_CHOICE="cli" ;;
     2) EDITOR_CHOICE="vscode" ;;

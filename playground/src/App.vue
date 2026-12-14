@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import gsap from 'gsap';
 import {
   Check,
   Code2,
   Copy,
+  Download,
   FileText,
-  Info,
-  Lock,
   Monitor,
   Moon,
   RotateCcw,
@@ -17,20 +17,22 @@ import {
 import Alert from '@/components/ui/Alert.vue';
 import AlertDescription from '@/components/ui/AlertDescription.vue';
 import AlertTitle from '@/components/ui/AlertTitle.vue';
-import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
-import Card from '@/components/ui/Card.vue';
-import CardContent from '@/components/ui/CardContent.vue';
-import CardDescription from '@/components/ui/CardDescription.vue';
-import CardFooter from '@/components/ui/CardFooter.vue';
-import CardHeader from '@/components/ui/CardHeader.vue';
-import CardTitle from '@/components/ui/CardTitle.vue';
+import RainbowHoverText from '@/components/RainbowHoverText.vue';
+import Dialog from '@/components/ui/Dialog.vue';
+import DialogContent from '@/components/ui/DialogContent.vue';
+import DialogDescription from '@/components/ui/DialogDescription.vue';
+import DialogTitle from '@/components/ui/DialogTitle.vue';
+import DialogTrigger from '@/components/ui/DialogTrigger.vue';
 import Kbd from '@/components/ui/Kbd.vue';
-import Separator from '@/components/ui/Separator.vue';
 import Tabs from '@/components/ui/Tabs.vue';
 import TabsContent from '@/components/ui/TabsContent.vue';
 import TabsList from '@/components/ui/TabsList.vue';
 import TabsTrigger from '@/components/ui/TabsTrigger.vue';
+import Tooltip from '@/components/ui/Tooltip.vue';
+import TooltipContent from '@/components/ui/TooltipContent.vue';
+import TooltipProvider from '@/components/ui/TooltipProvider.vue';
+import TooltipTrigger from '@/components/ui/TooltipTrigger.vue';
 
 import {
   AnalysisController,
@@ -50,12 +52,20 @@ import { createWorkerClient } from '@/lib/worker-client';
 const { preference, setPreference } = useTheme();
 
 const prose = ref(CURATED_EXAMPLES[0].text);
+const editorRef = ref<HTMLTextAreaElement | null>(null);
 const activeExampleId = ref<string | null>(CURATED_EXAMPLES[0].id);
 const activeTab = ref<'highlighted' | 'accessible' | 'ir'>('highlighted');
 const activeCategoryFilter = ref<string | null>(null);
 const selectedOccurrenceId = ref<number | null>(null);
 const irExpanded = ref(false);
 const copiedIr = ref(false);
+const copiedCommand = ref<'installer' | 'cargo' | null>(null);
+const logoUrl = `${import.meta.env.BASE_URL}colorful-logo.svg`;
+const whiteLogoUrl = `${import.meta.env.BASE_URL}colorful-logo-white.svg`;
+const currentYear = new Date().getFullYear();
+const installerCmd =
+  'curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash';
+const cargoCmd = 'cargo install colorful-cli colorful-lsp';
 
 const analysisState = ref<AnalysisState>({
   status: 'loading',
@@ -78,6 +88,16 @@ onMounted(() => {
     analysisState.value = next;
   });
   void controller.analyze(prose.value);
+  const el = editorRef.value;
+  if (el) {
+    el.focus();
+    const len = el.value.length;
+    el.setSelectionRange(len, len);
+  }
+  const tl = gsap.timeline({ defaults: { duration: 0.35, ease: 'power2.out', clearProps: 'transform,opacity' } });
+  tl.from('[data-gsap="header"]', { y: -8, opacity: 0 })
+    .from('[data-gsap="pane"]', { y: 6, opacity: 0, stagger: 0.06 }, '-=0.2')
+    .from('[data-gsap="footer"]', { opacity: 0 }, '-=0.15');
 });
 
 onBeforeUnmount(() => {
@@ -105,14 +125,10 @@ const segments = computed(() => {
 });
 
 const selectedToken = computed<ProjectedToken | null>(() => {
-  if (projectedTokens.value.length === 0) return null;
-  if (selectedOccurrenceId.value !== null) {
-    const found = projectedTokens.value.find(
-      (tok) => tok.occurrenceId === selectedOccurrenceId.value,
-    );
-    if (found) return found;
-  }
-  return projectedTokens.value[0] ?? null;
+  if (projectedTokens.value.length === 0 || selectedOccurrenceId.value === null) return null;
+  return (
+    projectedTokens.value.find((tok) => tok.occurrenceId === selectedOccurrenceId.value) ?? null
+  );
 });
 
 const categoryCounts = computed(() => {
@@ -134,6 +150,11 @@ const structureCounts = computed(() => {
     paragraphs: nodes.filter((n) => n.kind === 'PARAGRAPH').length,
     sentences: nodes.filter((n) => n.kind === 'SENTENCE').length,
   };
+});
+
+const wordCount = computed(() => {
+  const trimmed = prose.value.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
 });
 
 function selectExample(id: string) {
@@ -183,6 +204,19 @@ async function copyCanonicalIr() {
   }
 }
 
+async function copyInstallCommand(kind: 'installer' | 'cargo', text: string) {
+  if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    copiedCommand.value = kind;
+    setTimeout(() => {
+      if (copiedCommand.value === kind) copiedCommand.value = null;
+    }, 1600);
+  } catch {
+    copiedCommand.value = null;
+  }
+}
+
 const themeOptions: Array<{ value: ThemePreference; label: string }> = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
@@ -191,391 +225,437 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-background text-foreground">
-    <!-- Top Bar -->
-    <header class="border-b border-border bg-card/60 backdrop-blur-sm">
-      <div class="mx-auto w-full max-w-[1600px] px-4 py-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-col gap-1">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
-              Colorful Language
-            </h1>
-            <Badge variant="secondary">
-              <Sparkles class="size-3.5" />
-              WASM Playground
-            </Badge>
-            <Badge v-if="analysisState.version" variant="outline">
-              {{ analysisState.version }}
-            </Badge>
+  <TooltipProvider :delay-duration="250">
+    <div class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-background text-foreground">
+      <!-- Minimal Header -->
+      <header data-gsap="header" class="shrink-0 h-14 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center">
+          <img
+            :src="logoUrl"
+            alt="Colorful Language"
+            class="h-9 sm:h-10 w-auto block"
+          />
+          <h1 class="sr-only">
+            Colorful Language
+          </h1>
+        </div>
+
+        <!-- Right Header Controls: Install / About Modal + Theme Switcher -->
+        <div class="flex items-center gap-3">
+          <Dialog>
+            <DialogTrigger as-child>
+              <Button variant="outline" size="sm" class="h-8 gap-1.5 font-mono text-xs">
+                <Download class="size-3.5" />
+                <RainbowHoverText text="Install & About" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent class="rainbow-card-bg text-white border-white/25">
+              <img
+                :src="whiteLogoUrl"
+                alt="Colorful Language"
+                class="h-14 sm:h-16 w-auto block drop-shadow-xs"
+              />
+
+              <DialogTitle class="sr-only">Colorful Language — Install &amp; About</DialogTitle>
+              <DialogDescription class="text-white/90 leading-relaxed">
+                Deterministic grammatical highlighting for English prose in Rust, WebAssembly, CLI, and LSP editors.
+              </DialogDescription>
+
+              <div class="flex flex-col gap-4 border-t border-white/25 pt-4">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-white/85">
+                      Interactive installer (CLI + LSP + Editors)
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      class="h-7 px-2 font-mono text-xs bg-black/35 text-white border-white/30 hover:bg-black/55 hover:text-white"
+                      @click="copyInstallCommand('installer', installerCmd)"
+                    >
+                      <Check v-if="copiedCommand === 'installer'" class="size-3.5" />
+                      <Copy v-else class="size-3.5" />
+                      {{ copiedCommand === 'installer' ? 'Copied' : 'Copy' }}
+                    </Button>
+                  </div>
+                  <pre class="whitespace-pre-wrap break-all rounded-md border border-white/25 bg-black/45 px-3 py-2.5 font-mono text-xs text-white">{{ installerCmd }}</pre>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-white/85">
+                      Cargo (crates.io)
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      class="h-7 px-2 font-mono text-xs bg-black/35 text-white border-white/30 hover:bg-black/55 hover:text-white"
+                      @click="copyInstallCommand('cargo', cargoCmd)"
+                    >
+                      <Check v-if="copiedCommand === 'cargo'" class="size-3.5" />
+                      <Copy v-else class="size-3.5" />
+                      {{ copiedCommand === 'cargo' ? 'Copied' : 'Copy' }}
+                    </Button>
+                  </div>
+                  <pre class="overflow-x-auto rounded-md border border-white/25 bg-black/45 px-3 py-2.5 font-mono text-xs text-white">{{ cargoCmd }}</pre>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/25 pt-4 font-mono text-xs text-white/90">
+                <a
+                  href="https://github.com/flyingrobots/colorful-language"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:text-white"
+                >
+                  <RainbowHoverText text="github.com/flyingrobots/colorful-language" />
+                </a>
+                <a
+                  href="https://github.com/flyingrobots/colorful-language/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:text-white"
+                >
+                  <RainbowHoverText text="Releases" />
+                </a>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <!-- Icon-only Theme Switcher -->
+          <div class="flex items-center gap-1" role="group" aria-label="Color theme">
+            <Tooltip v-for="opt in themeOptions" :key="opt.value">
+              <TooltipTrigger as-child>
+                <Button
+                  :variant="preference === opt.value ? 'secondary' : 'outline'"
+                  size="icon"
+                  class="size-8"
+                  :aria-label="opt.label"
+                  :aria-pressed="preference === opt.value"
+                  @click="setPreference(opt.value)"
+                >
+                  <Sun v-if="opt.value === 'light'" class="size-4" />
+                  <Moon v-else-if="opt.value === 'dark'" class="size-4" />
+                  <Monitor v-else class="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{{ opt.label }}</TooltipContent>
+            </Tooltip>
           </div>
-          <p class="text-sm text-muted-foreground">
-            Live grammatical highlighting powered by the production Rust parser, lexicon, and IR projection in WebAssembly.
-          </p>
+        </div>
+      </header>
+
+      <!-- 50 / 50 Split-Pane Instrument -->
+      <main class="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-0 lg:overflow-hidden">
+        <!-- Left Pane: Write -->
+        <section data-gsap="pane" aria-label="Write" class="flex flex-col border-b lg:border-b-0 lg:border-r border-border min-h-0 lg:overflow-hidden">
+          <div class="shrink-0 h-11 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto">
+            <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Curated examples">
+              <Tooltip v-for="example in CURATED_EXAMPLES" :key="example.id">
+                <TooltipTrigger as-child>
+                  <Button
+                    :variant="activeExampleId === example.id ? 'default' : 'outline'"
+                    size="sm"
+                    class="h-7 px-2.5 text-xs"
+                    @click="selectExample(example.id)"
+                  >
+                    <RainbowHoverText :text="example.title" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{{ example.description }}</TooltipContent>
+              </Tooltip>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
+                {{ analysisState.utf8Bytes.toLocaleString() }} / {{ MAX_INPUT_BYTES.toLocaleString() }} B
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                :disabled="prose.length === 0"
+                class="h-7 px-2.5 text-xs"
+                @click="prose = ''"
+              >
+                <RotateCcw class="size-3" />
+                <RainbowHoverText text="Clear" />
+              </Button>
+            </div>
+          </div>
+
+        <!-- Matching grid-alignment strip -->
+        <div class="shrink-0 h-9 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
+          <span>
+            {{ structureCounts.paragraphs }} {{ structureCounts.paragraphs === 1 ? 'paragraph' : 'paragraphs' }}
+            ·
+            {{ structureCounts.sentences }} {{ structureCounts.sentences === 1 ? 'sentence' : 'sentences' }}
+          </span>
+          <span>
+            {{ wordCount }} {{ wordCount === 1 ? 'word' : 'words' }}
+          </span>
         </div>
 
-        <!-- Theme Switcher -->
-        <div class="flex items-center gap-2" role="group" aria-label="Color theme">
-          <Button
-            v-for="opt in themeOptions"
-            :key="opt.value"
-            :variant="preference === opt.value ? 'default' : 'outline'"
-            size="sm"
-            :aria-pressed="preference === opt.value"
-            @click="setPreference(opt.value)"
-          >
-            <Sun v-if="opt.value === 'light'" />
-            <Moon v-else-if="opt.value === 'dark'" />
-            <Monitor v-else />
-            {{ opt.label }}
-          </Button>
-        </div>
-      </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
-      <!-- Curated Examples -->
-      <section aria-label="Curated examples" class="flex flex-col gap-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Try an example
-          </span>
-          <span class="text-xs text-muted-foreground">
-            Click any example to load it into the editor
-          </span>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            v-for="example in CURATED_EXAMPLES"
-            :key="example.id"
-            :variant="activeExampleId === example.id ? 'default' : 'outline'"
-            size="sm"
-            :title="example.description"
-            @click="selectExample(example.id)"
-          >
-            {{ example.title }}
-          </Button>
-        </div>
+        <label for="prose-editor" class="sr-only">Prose editor</label>
+        <textarea
+          id="prose-editor"
+          ref="editorRef"
+          v-model="prose"
+          spellcheck="false"
+          placeholder="Write or paste prose…"
+          class="flex-1 w-full min-h-64 lg:min-h-0 p-6 sm:p-8 bg-transparent text-[19px] sm:text-[20px] leading-[1.9] text-foreground caret-foreground placeholder:text-muted-foreground/60 focus:outline-none resize-none overflow-y-auto cursor-text"
+        />
       </section>
 
-      <!-- Responsive Two-Column Workspace -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Left Column: Editor + Legend -->
-        <div class="lg:col-span-6 flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <div class="flex items-center justify-between gap-2">
-                <CardTitle>Write</CardTitle>
-                <div class="flex items-center gap-2">
-                  <Badge variant="muted">
-                    {{ analysisState.utf8Bytes.toLocaleString() }} / {{ MAX_INPUT_BYTES.toLocaleString() }} B
-                  </Badge>
+      <!-- Right Pane: Inspect -->
+      <section data-gsap="pane" aria-label="Inspect" class="flex flex-col min-h-0 lg:overflow-hidden">
+        <Alert v-if="analysisState.error" variant="destructive" class="shrink-0 rounded-none border-x-0 border-t-0">
+          <AlertTitle>Analysis halted ({{ analysisState.error.code }})</AlertTitle>
+          <AlertDescription>
+            {{ analysisState.error.message }} No partial output is shown.
+          </AlertDescription>
+        </Alert>
+
+        <Tabs v-model="activeTab" default-value="highlighted" class="flex-1 flex flex-col gap-0 min-h-0 lg:overflow-hidden">
+          <div class="shrink-0 h-11 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-2">
+            <TabsList class="bg-transparent p-0 h-11 gap-4 rounded-none">
+              <TabsTrigger
+                value="highlighted"
+                class="rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none px-1 py-2.5 text-xs font-medium cursor-pointer"
+              >
+                <Sparkles class="size-3.5" />
+                <RainbowHoverText text="Highlighted" />
+              </TabsTrigger>
+              <TabsTrigger
+                value="accessible"
+                class="rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none px-1 py-2.5 text-xs font-medium cursor-pointer"
+              >
+                <FileText class="size-3.5" />
+                <RainbowHoverText text="Text Equivalent" />
+              </TabsTrigger>
+              <TabsTrigger
+                value="ir"
+                class="rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none px-1 py-2.5 text-xs font-medium cursor-pointer"
+              >
+                <Code2 class="size-3.5" />
+                <RainbowHoverText text="Canonical IR" />
+              </TabsTrigger>
+            </TabsList>
+
+            <div class="flex items-center gap-3 font-mono text-[11px] tabular-nums text-muted-foreground">
+              <span v-if="analysisState.status === 'analyzing'">Analyzing…</span>
+              <span v-else-if="analysisState.elapsedMs !== null">{{ analysisState.elapsedMs.toFixed(1) }} ms</span>
+            </div>
+          </div>
+
+          <!-- Highlighted Prose + Compact Filter Strip + Token Readout Strip -->
+          <TabsContent value="highlighted" class="flex-1 flex flex-col mt-0 min-h-0 lg:overflow-hidden">
+            <!-- Single-Line Compact Filter Chips -->
+            <div class="shrink-0 h-9 border-b border-border px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
+              <Tooltip v-for="item in CATEGORY_LEGEND" :key="item.key">
+                <TooltipTrigger as-child>
                   <Button
-                    variant="ghost"
+                    :variant="activeCategoryFilter === item.key ? 'default' : 'ghost'"
                     size="sm"
-                    :disabled="prose.length === 0"
-                    @click="prose = ''"
+                    :aria-pressed="activeCategoryFilter === item.key"
+                    class="h-6 px-1.5 text-[11px] gap-1 shrink-0"
+                    @click="toggleCategoryFilter(item.key)"
                   >
-                    <RotateCcw />
-                    Clear
+                    <span :class="['size-1.5 rounded-full shrink-0', item.dotClass]" />
+                    <RainbowHoverText :text="item.label" />
+                    <span class="font-mono text-[10px] tabular-nums opacity-70">
+                      {{ categoryCounts.get(item.key) ?? 0 }}
+                    </span>
                   </Button>
+                </TooltipTrigger>
+                <TooltipContent>{{ item.description }}</TooltipContent>
+              </Tooltip>
+              <Button
+                v-if="activeCategoryFilter"
+                variant="ghost"
+                size="sm"
+                class="ml-auto h-6 px-2 text-[11px] shrink-0"
+                @click="activeCategoryFilter = null"
+              >
+                <RainbowHoverText text="Reset" />
+              </Button>
+            </div>
+
+            <!-- Flowing Editorial Prose -->
+            <div
+              class="flex-1 min-h-64 lg:min-h-0 p-6 sm:p-8 text-[19px] sm:text-[20px] leading-[1.9] whitespace-pre-wrap break-words overflow-y-auto"
+              role="region"
+              aria-label="Grammatically highlighted prose"
+              @keydown="handleTokenKeydown"
+            >
+              <template v-if="projectedTokens.length === 0 && prose.length === 0">
+                <span class="opacity-65">
+                  <span class="text-chart-2">Write</span>{{ ' ' }}<span class="text-chart-5">or</span>{{ ' ' }}<span class="text-chart-2">paste</span>{{ ' ' }}<span class="text-chart-1">prose</span>{{ ' ' }}<span class="text-chart-5">on</span>{{ ' ' }}<span class="text-chart-5">the</span>{{ ' ' }}<span class="text-chart-1">left</span><span class="text-muted-foreground">.</span>
+                </span>
+              </template>
+              <template v-else>
+                <template v-for="seg in segments" :key="seg.key">
+                  <span v-if="seg.kind === 'gap'">{{ seg.text }}</span>
+                  <button
+                    v-else-if="seg.token"
+                    type="button"
+                    :aria-pressed="selectedToken?.occurrenceId === seg.token.occurrenceId"
+                    :aria-label="`${seg.text}: ${seg.token.detailLabel}`"
+                    :class="[
+                      'inline appearance-none bg-transparent border-0 p-0 m-0 rounded-none font-[inherit] leading-[inherit] tracking-[inherit] cursor-pointer hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:underline focus-visible:underline-offset-4',
+                      seg.token.swatchClass,
+                      activeCategoryFilter && activeCategoryFilter !== seg.token.category
+                        ? 'opacity-25'
+                        : 'opacity-100',
+                      selectedToken?.occurrenceId === seg.token.occurrenceId
+                        ? 'underline underline-offset-4 decoration-2'
+                        : '',
+                    ]"
+                    @click="selectedOccurrenceId = seg.token.occurrenceId"
+                  >{{ seg.text }}</button>
+                </template>
+              </template>
+            </div>
+
+            <!-- Monospace Token Readout Strip -->
+            <div
+              v-if="selectedToken"
+              class="shrink-0 border-t border-border bg-muted/20"
+              aria-live="polite"
+            >
+              <div class="border-b border-border px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono text-xs font-semibold text-foreground">
+                    Token #{{ selectedToken.occurrenceId }}
+                  </span>
+                  <code class="font-mono text-xs text-muted-foreground">
+                    {{ selectedToken.surface }}
+                  </code>
+                </div>
+                <div class="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <Kbd>←</Kbd>
+                  <Kbd>→</Kbd>
+                  <span class="px-0.5">/</span>
+                  <Kbd>h</Kbd>
+                  <Kbd>l</Kbd>
                 </div>
               </div>
-              <CardDescription>
-                Type or paste prose below. Every edit is segmented and classified locally inside a Web Worker.
-              </CardDescription>
-            </CardHeader>
-            <CardContent class="flex flex-col gap-3">
-              <label for="prose-editor" class="sr-only">Prose editor</label>
-              <textarea
-                id="prose-editor"
-                v-model="prose"
-                rows="8"
-                spellcheck="false"
-                placeholder="Type a sentence to see its grammatical structure..."
-                class="w-full min-h-48 rounded-lg border border-input bg-background px-4 py-3 text-base sm:text-lg leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
-              />
-              <p class="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
-                <Lock class="size-4 shrink-0 text-primary" />
-                <span>
-                  <strong class="font-medium text-foreground">Your writing stays in your browser.</strong>
-                  Zero network calls, zero telemetry, zero analytics.
-                </span>
-              </p>
-            </CardContent>
-          </Card>
 
-          <!-- Interactive Color Legend -->
-          <Card>
-            <CardHeader>
-              <div class="flex items-center justify-between gap-2">
-                <CardTitle>Color Legend</CardTitle>
-                <Button
-                  v-if="activeCategoryFilter"
-                  variant="ghost"
-                  size="sm"
-                  @click="activeCategoryFilter = null"
-                >
-                  Show all
+              <dl class="grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-border">
+                <div class="px-4 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Role</dt>
+                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.detailLabel">
+                    {{ selectedToken.detailLabel }}
+                  </dd>
+                </div>
+                <div class="px-4 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Kind</dt>
+                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.tokenKind }}</dd>
+                </div>
+                <div class="px-4 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">UTF-8</dt>
+                  <dd class="mt-0.5 font-mono text-xs tabular-nums">
+                    {{ selectedToken.byteRange.startUtf8 }}..{{ selectedToken.byteRange.endUtf8 }}
+                  </dd>
+                </div>
+                <div class="px-4 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Class</dt>
+                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.lexicalClass ?? '—' }}</dd>
+                </div>
+                <div class="px-4 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Open</dt>
+                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.openClassKind ?? '—' }}</dd>
+                </div>
+                <div class="px-4 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Func</dt>
+                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.functionKind ?? '—' }}</dd>
+                </div>
+              </dl>
+            </div>
+          </TabsContent>
+
+          <!-- Accessible Text-Equivalent Breakdown -->
+          <TabsContent value="accessible" class="flex-1 flex flex-col mt-0 min-h-0">
+            <div class="border-b border-border px-4 sm:px-6 py-2 font-mono text-xs text-muted-foreground">
+              {{ structureCounts.paragraphs }} {{ structureCounts.paragraphs === 1 ? 'paragraph' : 'paragraphs' }}
+              · {{ structureCounts.sentences }} {{ structureCounts.sentences === 1 ? 'sentence' : 'sentences' }}
+              · {{ projectedTokens.length }} {{ projectedTokens.length === 1 ? 'token' : 'tokens' }}
+            </div>
+            <div class="flex-1 overflow-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="border-b border-border bg-muted/30 text-muted-foreground text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-2 font-medium">#</th>
+                    <th class="px-4 py-2 font-medium">Token</th>
+                    <th class="px-4 py-2 font-medium">Classification</th>
+                    <th class="px-4 py-2 font-medium">Token Kind</th>
+                    <th class="px-4 py-2 font-medium">UTF-8 Range</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr v-for="tok in projectedTokens" :key="tok.occurrenceId" class="hover:bg-muted/30">
+                    <td class="px-4 py-2 font-mono text-xs text-muted-foreground">
+                      {{ tok.occurrenceId }}
+                    </td>
+                    <td class="px-4 py-2 font-mono font-medium">{{ tok.surface }}</td>
+                    <td class="px-4 py-2">{{ tok.detailLabel }}</td>
+                    <td class="px-4 py-2 font-mono text-xs">{{ tok.tokenKind }}</td>
+                    <td class="px-4 py-2 font-mono text-xs text-muted-foreground">
+                      [{{ tok.byteRange.startUtf8 }}, {{ tok.byteRange.endUtf8 }})
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </TabsContent>
+
+          <!-- Canonical IR Inspector -->
+          <TabsContent value="ir" class="flex-1 flex flex-col mt-0 min-h-0">
+            <div v-if="analysisState.analysis" class="border-b border-border px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
+                <span>{{ analysisState.analysis.contractVersion }}</span>
+                <span>{{ analysisState.analysis.source.contentHash.slice(0, 19) }}…</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <Button variant="ghost" size="sm" @click="irExpanded = !irExpanded">
+                  {{ irExpanded ? 'Collapse' : 'Expand' }}
+                </Button>
+                <Button variant="outline" size="sm" @click="copyCanonicalIr">
+                  <Check v-if="copiedIr" class="size-3.5" />
+                  <Copy v-else class="size-3.5" />
+                  {{ copiedIr ? 'Copied' : 'Copy IR' }}
                 </Button>
               </div>
-              <CardDescription>
-                Click any grammatical category to isolate matching tokens in the highlighted view.
-              </CardDescription>
-            </CardHeader>
-            <CardContent class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                v-for="item in CATEGORY_LEGEND"
-                :key="item.key"
-                type="button"
-                :aria-pressed="activeCategoryFilter === item.key"
-                :class="[
-                  'flex items-start justify-between gap-3 rounded-lg border p-3 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  activeCategoryFilter === item.key
-                    ? 'border-primary bg-accent/60 shadow-sm'
-                    : 'border-border bg-background hover:bg-accent/40',
-                ]"
-                @click="toggleCategoryFilter(item.key)"
-              >
-                <div class="flex flex-col gap-1">
-                  <div class="flex items-center gap-2">
-                    <span
-                      :class="[
-                        'inline-block rounded border px-2 py-0.5 text-xs font-semibold',
-                        item.swatchClass,
-                      ]"
-                    >
-                      {{ item.label }}
-                    </span>
-                  </div>
-                  <span class="text-xs text-muted-foreground">
-                    {{ item.description }}
-                  </span>
-                </div>
-                <Badge variant="muted">
-                  {{ categoryCounts.get(item.key) ?? 0 }}
-                </Badge>
-              </button>
-            </CardContent>
-          </Card>
-        </div>
-
-        <!-- Right Column: Error Banner + Highlighted / Accessible / IR Inspector -->
-        <div class="lg:col-span-6 flex flex-col gap-6">
-          <Alert v-if="analysisState.error" variant="destructive">
-            <AlertTitle>Analysis halted ({{ analysisState.error.code }})</AlertTitle>
-            <AlertDescription>
-              {{ analysisState.error.message }} No partial output is shown.
-            </AlertDescription>
-          </Alert>
-
-          <Card>
-            <CardHeader>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle>Explore &amp; Inspect</CardTitle>
-                <div class="flex flex-wrap items-center gap-2">
-                  <Badge v-if="analysisState.status === 'analyzing'" variant="secondary">
-                    Analyzing…
-                  </Badge>
-                  <Badge v-else-if="analysisState.elapsedMs !== null" variant="outline">
-                    {{ analysisState.elapsedMs.toFixed(1) }} ms
-                  </Badge>
-                  <Badge v-if="analysisState.analysis" variant="muted">
-                    {{ projectedTokens.length }} tokens
-                  </Badge>
-                </div>
-              </div>
-              <CardDescription>
-                Switch between interactive highlights, a non-color text breakdown, and the canonical IR output.
-              </CardDescription>
-            </CardHeader>
-
-            <CardContent>
-              <Tabs v-model="activeTab" default-value="highlighted">
-                <TabsList class="w-full justify-start overflow-x-auto">
-                  <TabsTrigger value="highlighted">
-                    <Sparkles class="size-4" />
-                    Highlighted
-                  </TabsTrigger>
-                  <TabsTrigger value="accessible">
-                    <FileText class="size-4" />
-                    Text Equivalent
-                  </TabsTrigger>
-                  <TabsTrigger value="ir">
-                    <Code2 class="size-4" />
-                    Canonical IR
-                  </TabsTrigger>
-                </TabsList>
-
-                <!-- Highlighted Prose + Token Inspector -->
-                <TabsContent value="highlighted" class="flex flex-col gap-4 pt-2">
-                  <div
-                    class="min-h-44 rounded-lg border border-border bg-background p-4 sm:p-5 text-lg sm:text-xl leading-loose whitespace-pre-wrap break-words"
-                    role="region"
-                    aria-label="Grammatically highlighted prose"
-                    @keydown="handleTokenKeydown"
-                  >
-                    <template v-if="projectedTokens.length === 0 && prose.length === 0">
-                      <span class="text-base text-muted-foreground">
-                        Start typing in the editor to inspect grammatical highlights.
-                      </span>
-                    </template>
-                    <template v-else>
-                      <template v-for="seg in segments" :key="seg.key">
-                        <span v-if="seg.kind === 'gap'">{{ seg.text }}</span>
-                        <button
-                          v-else-if="seg.token"
-                          type="button"
-                          :aria-pressed="selectedToken?.occurrenceId === seg.token.occurrenceId"
-                          :aria-label="`${seg.text}: ${seg.token.detailLabel}`"
-                          :class="[
-                            'inline rounded px-1 py-0.5 mx-0.5 border-b-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            seg.token.swatchClass,
-                            seg.token.underlineClass,
-                            activeCategoryFilter && activeCategoryFilter !== seg.token.category
-                              ? 'opacity-30'
-                              : 'opacity-100',
-                            selectedToken?.occurrenceId === seg.token.occurrenceId
-                              ? 'ring-2 ring-primary font-semibold'
-                              : '',
-                          ]"
-                          @click="selectedOccurrenceId = seg.token.occurrenceId"
-                        >
-                          {{ seg.text }}
-                        </button>
-                      </template>
-                    </template>
-                  </div>
-
-                  <Separator />
-
-                  <!-- Selected Token Inspector -->
-                  <div
-                    v-if="selectedToken"
-                    class="rounded-lg border border-border bg-muted/40 p-4 flex flex-col gap-3"
-                    aria-live="polite"
-                  >
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div class="flex items-center gap-2.5">
-                        <Info class="size-4 text-primary" />
-                        <span class="text-sm font-semibold">Token #{{ selectedToken.occurrenceId }}</span>
-                        <code class="rounded bg-background px-2 py-0.5 text-sm font-mono border border-border">
-                          {{ selectedToken.surface }}
-                        </code>
-                      </div>
-                      <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span>Navigate:</span>
-                        <Kbd>←</Kbd>
-                        <Kbd>→</Kbd>
-                        <span>or</span>
-                        <Kbd>h</Kbd>
-                        <Kbd>l</Kbd>
-                      </div>
-                    </div>
-
-                    <dl class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-                      <div class="rounded-md bg-background p-2.5 border border-border">
-                        <dt class="text-xs text-muted-foreground">Role</dt>
-                        <dd class="font-medium">{{ selectedToken.detailLabel }}</dd>
-                      </div>
-                      <div class="rounded-md bg-background p-2.5 border border-border">
-                        <dt class="text-xs text-muted-foreground">Token Kind</dt>
-                        <dd class="font-mono text-xs sm:text-sm">{{ selectedToken.tokenKind }}</dd>
-                      </div>
-                      <div class="rounded-md bg-background p-2.5 border border-border">
-                        <dt class="text-xs text-muted-foreground">UTF-8 Bytes</dt>
-                        <dd class="font-mono text-xs sm:text-sm">
-                          {{ selectedToken.byteRange.startUtf8 }}..{{ selectedToken.byteRange.endUtf8 }}
-                        </dd>
-                      </div>
-                      <div class="rounded-md bg-background p-2.5 border border-border">
-                        <dt class="text-xs text-muted-foreground">Lexical Class</dt>
-                        <dd class="font-mono text-xs sm:text-sm">{{ selectedToken.lexicalClass ?? '—' }}</dd>
-                      </div>
-                      <div class="rounded-md bg-background p-2.5 border border-border">
-                        <dt class="text-xs text-muted-foreground">Open Class</dt>
-                        <dd class="font-mono text-xs sm:text-sm">{{ selectedToken.openClassKind ?? '—' }}</dd>
-                      </div>
-                      <div class="rounded-md bg-background p-2.5 border border-border">
-                        <dt class="text-xs text-muted-foreground">Function Kind</dt>
-                        <dd class="font-mono text-xs sm:text-sm">{{ selectedToken.functionKind ?? '—' }}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                </TabsContent>
-
-                <!-- Accessible Text-Equivalent Results -->
-                <TabsContent value="accessible" class="flex flex-col gap-3 pt-2">
-                  <p class="text-sm text-muted-foreground">
-                    Non-color text-equivalent breakdown: {{ structureCounts.paragraphs }} paragraph(s),
-                    {{ structureCounts.sentences }} sentence(s), {{ projectedTokens.length }} token(s).
-                  </p>
-                  <div class="max-h-96 overflow-auto rounded-lg border border-border">
-                    <table class="w-full text-left text-sm">
-                      <thead class="bg-muted text-muted-foreground text-xs uppercase">
-                        <tr>
-                          <th class="px-3 py-2 font-semibold">#</th>
-                          <th class="px-3 py-2 font-semibold">Token</th>
-                          <th class="px-3 py-2 font-semibold">Classification</th>
-                          <th class="px-3 py-2 font-semibold">Token Kind</th>
-                          <th class="px-3 py-2 font-semibold">UTF-8 Range</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-border bg-background">
-                        <tr v-for="tok in projectedTokens" :key="tok.occurrenceId">
-                          <td class="px-3 py-2 font-mono text-xs text-muted-foreground">
-                            {{ tok.occurrenceId }}
-                          </td>
-                          <td class="px-3 py-2 font-mono font-medium">{{ tok.surface }}</td>
-                          <td class="px-3 py-2">{{ tok.detailLabel }}</td>
-                          <td class="px-3 py-2 font-mono text-xs">{{ tok.tokenKind }}</td>
-                          <td class="px-3 py-2 font-mono text-xs text-muted-foreground">
-                            [{{ tok.byteRange.startUtf8 }}, {{ tok.byteRange.endUtf8 }})
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </TabsContent>
-
-                <!-- Expandable Canonical IR Inspector -->
-                <TabsContent value="ir" class="flex flex-col gap-3 pt-2">
-                  <div v-if="analysisState.analysis" class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{{ analysisState.analysis.contractVersion }}</Badge>
-                      <Badge variant="muted">
-                        {{ analysisState.analysis.source.contentHash.slice(0, 19) }}…
-                      </Badge>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <Button variant="outline" size="sm" @click="irExpanded = !irExpanded">
-                        {{ irExpanded ? 'Collapse JSON' : 'Expand JSON' }}
-                      </Button>
-                      <Button variant="secondary" size="sm" @click="copyCanonicalIr">
-                        <Check v-if="copiedIr" />
-                        <Copy v-else />
-                        {{ copiedIr ? 'Copied' : 'Copy IR' }}
-                      </Button>
-                    </div>
-                  </div>
-                  <pre
-                    v-if="analysisState.analysis"
-                    :class="[
-                      'overflow-auto rounded-lg border border-border bg-muted/40 p-4 font-mono text-xs leading-relaxed',
-                      irExpanded ? 'max-h-[34rem]' : 'max-h-56',
-                    ]"
-                  >{{ formattedIr }}</pre>
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-
-            <CardFooter class="text-xs text-muted-foreground border-t border-border pt-4">
-              <span>Schema: {{ analysisState.analysis?.contractVersion ?? 'colorful.syntax/v1' }}</span>
-              <span>ABI v1 · Pure Rust → wasm32-unknown-unknown</span>
-            </CardFooter>
-          </Card>
-        </div>
-      </div>
+            </div>
+            <pre
+              v-if="analysisState.analysis"
+              :class="[
+                'flex-1 overflow-auto p-6 font-mono text-xs leading-relaxed',
+                irExpanded ? 'max-h-none' : 'max-h-[28rem]',
+              ]"
+            >{{ formattedIr }}</pre>
+          </TabsContent>
+        </Tabs>
+      </section>
     </main>
-  </div>
+
+    <!-- Quiet Monospace Footer -->
+    <footer data-gsap="footer" class="shrink-0 border-t border-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+      <span>Local WASM · Zero network · Zero telemetry</span>
+      <span>
+        Copyright © {{ currentYear }} 🎨
+        <a
+          href="https://github.com/flyingrobots/colorful-language"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-foreground"
+        >
+          <RainbowHoverText text="FlyingRobots" />
+        </a>
+      </span>
+      <span>
+        {{ analysisState.analysis?.contractVersion ?? 'colorful.syntax/v1' }}
+        <template v-if="analysisState.version"> · {{ analysisState.version }}</template>
+      </span>
+    </footer>
+    </div>
+  </TooltipProvider>
 </template>

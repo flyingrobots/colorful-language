@@ -66,6 +66,7 @@ export interface CategoryLegendItem {
   description: string;
   swatchClass: string;
   underlineClass: string;
+  dotClass: string;
 }
 
 export interface CuratedExample {
