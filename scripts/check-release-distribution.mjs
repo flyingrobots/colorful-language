@@ -522,10 +522,12 @@ function validateReleaseJob(job) {
     "Set up formula syntax Ruby",
     context,
   );
-  if (!isDeepStrictEqual(formulaRuby, {
-    name: "Set up formula syntax Ruby",
-    ...EXPECTED_FORMULA_RUBY,
-  })) {
+  requirePinnedAction(formulaRuby, "ruby/setup-ruby", context);
+  const allowedRubyKeys = new Set(["name", "uses", "with"]);
+  if (
+    !Object.keys(formulaRuby).every((key) => allowedRubyKeys.has(key)) ||
+    !isDeepStrictEqual(formulaRuby.with, EXPECTED_FORMULA_RUBY.with)
+  ) {
     throw new Error(
       `${context} must use the reviewed formula syntax Ruby setup`,
     );
