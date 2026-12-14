@@ -10,6 +10,10 @@
 
 # Node
 /node_modules/
+**/node_modules/
+/playground/dist/
+.parley/
+.parley-vous/
 
 # macOS
 .DS_Store

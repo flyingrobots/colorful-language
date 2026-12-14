@@ -85,6 +85,25 @@ The workspace publishes eight crates in lock-step:
 language server. Library crates are internal building blocks but still publish as
 ordinary crates.io packages.
 
+## Experimental WASM playground
+
+The `playground/` workspace builds a static Vite + Vue + TypeScript application
+that runs `colorful-wasm` (`colorful.ir()`) locally inside a Web Worker with
+`base: '/colorful-language/'` for static hosting. Build the WASM module and
+static bundle from a clean checkout:
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo build --locked --release -p colorful-wasm --target wasm32-unknown-unknown
+npm --prefix playground ci
+npm --prefix playground run build
+```
+
+See `crates/colorful-wasm/examples/browser/index.html` for the minimal
+zero-build integration reference. Public GitHub Pages deployment, browser
+conformance testing, and lint diagnostics export remain tracked separately
+under [#175](https://github.com/flyingrobots/colorful-language/issues/175).
+
 ## Known gaps
 
 There is no public Homebrew tap yet. The tag workflow can generate and attest
