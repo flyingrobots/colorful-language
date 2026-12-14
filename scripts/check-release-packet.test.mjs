@@ -2037,21 +2037,21 @@ test("the checked-in v0.4.2 packet follows the never-published v0.4.1", () => {
   assert.match(status, /\bthe last published release is `v0\.3\.0`/u);
 });
 
-test("documentation spine links the planned v0.4.2 packet and witness", () => {
+test("documentation spine links the published v0.4.2 packet and witness", () => {
   const documentationIndex = readFileSync(
     new URL("../docs/README.md", import.meta.url),
     "utf8",
   );
-  const plannedEntry = documentationIndex
+  const publishedEntry = documentationIndex
     .split("\n- ")
-    .find((entry) => entry.startsWith("**Planned v0.4.2:**"));
-  assert.ok(plannedEntry, "docs/README.md must list planned v0.4.2");
-  assert.match(plannedEntry, /\(goalposts\/v0\.4\.2\/release\.md\)/u);
+    .find((entry) => entry.startsWith("**Published v0.4.2:**"));
+  assert.ok(publishedEntry, "docs/README.md must list published v0.4.2");
+  assert.match(publishedEntry, /\(goalposts\/v0\.4\.2\/release\.md\)/u);
   assert.match(
-    plannedEntry,
+    publishedEntry,
     /\(goalposts\/v0\.4\.2\/verification\.md\)/u,
   );
-  assert.match(plannedEntry, /\bnot yet tagged or\s+published\b/u);
+  assert.match(publishedEntry, /\bTagged at `4036247` and\s+published\b/u);
 });
 
 test("documentation spine records the abandoned v0.4.1", () => {

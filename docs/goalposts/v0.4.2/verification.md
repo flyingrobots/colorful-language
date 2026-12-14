@@ -17,12 +17,15 @@ after its command or public oracle has been observed.
   The `v0.4.1` witness is at the terminal `abandoned` phase with `v0.4.2`
   named as its forward version
   ([v0.4.1 witness](../v0.4.1/verification.md)).
-- Release phase: pre-publication.
+- Release phase: published.
 - Release-preparation issue:
   [#455](https://github.com/flyingrobots/colorful-language/issues/455)
-- Release tracker: `[release] v0.4.2` does not exist yet. It is created from
-  the reviewed packet after merge, and `#283` is then closed as superseded.
-- Annotated `v0.4.2` tag: not available.
+- Release tracker:
+  [#457](https://github.com/flyingrobots/colorful-language/issues/457) (`#283`
+  closed as superseded).
+- Annotated `v0.4.2` tag: available. Tag object
+  `0c895db780a20ff24c6973795197e89e1aff7f28` resolves to commit
+  `40362470d1802e0643fcdb6217fd21f3e07b8b5a`.
 
 ## Pre-publication evidence
 
@@ -37,23 +40,21 @@ after its command or public oracle has been observed.
 
 ## Publication evidence
 
-Evidence state: unavailable.
+Evidence state: completed.
 
-Publication evidence is not available. The following rows are filled from
-the immutable tag workflow; this packet does not authorize or claim those
-side effects.
-
-| Surface | Required evidence | Result |
-| --- | --- | --- |
-| Tag | Annotated `v0.4.2` tag and target commit | Not available. |
-| Publish workflow | GitHub Actions run URL and final conclusion | Not available. |
-| crates.io | All eight `cargo info <crate>@0.4.2` registry oracles | Not available. |
-| Native archives | Three archive URLs, SHA-256 sidecars, and GitHub attestation verification | Not available. |
-| VS Code VSIX | GitHub Release asset URL, SHA-256 sidecar, attestation, and downloaded-byte parity with the smoke witness | Not available. |
-| Zed | Versioned GitHub Release source archive and attestation; optional registry pull-request state | Not available. |
-| Homebrew formula | Attested GitHub Release formula asset | Not available. |
-| Software bill of materials | Two CycloneDX assets, one per shipped binary, with JSON well-formedness and GitHub attestation verification | Not available. |
-| GitHub Release | Release URL and full asset inventory | Not available. |
+- Tag target commit: 40362470d1802e0643fcdb6217fd21f3e07b8b5a
+- Publish workflow:
+  [run 49232959625](https://github.com/flyingrobots/colorful-language/actions/runs/49232959625)
+  (`success` across `Validate release admission`, all three `Native binaries`
+  jobs, and `Build and publish release`).
+- GitHub Release:
+  [v0.4.2](https://github.com/flyingrobots/colorful-language/releases/tag/v0.4.2)
+  (13 assets: three native archives + `.sha256`, VSIX + `.sha256`, Zed source
+  archive + `.sha256`, `colorful.rb`, and two CycloneDX SBOMs).
+- crates.io: all eight crates (`colorful-core`, `colorful-lexicon`,
+  `colorful-parse`, `colorful-ir`, `colorful-lint`, `colorful-projection`,
+  `colorful-lsp`, `colorful-cli`) published at `0.4.2` inside `Publish to
+  crates.io` (`49232959625`).
 
 ## Public verification
 
