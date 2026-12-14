@@ -186,6 +186,20 @@ Verification for install paths and published artifacts.
   release must record both asset filenames, their JSON validation results, and
   their attestation verification results in the v0.4.1 publication witness,
   because the v0.4.0 tag workflow failed before publication.
+- **DIST-10a** — *Requirement:* DIST-1, DIST-5. *Behavior:* `scripts/install.sh`
+  provides a single interactive entry point that validates `--editor` choices
+  before touching the network or `--bin-dir`, installs matching-version
+  `colorful` and `colorful-lsp` binaries (via native release archive or
+  `cargo install --root` fallback honoring `--bin-dir`), and installs or
+  prints configuration for VS Code, Cursor, Zed, Neovim (`0.9+`), Helix,
+  Emacs, Sublime Text, and Kate. *Oracle:* `scripts/test-install.sh` verifies
+  `--help`, early rejection of invalid `--editor` before directory creation,
+  mocked archive + VSIX installation to `--bin-dir`, and interactive menu
+  selection. *Evidence type:* offline deterministic shell test suite.
+  *Tracking:*
+  [#458](https://github.com/flyingrobots/colorful-language/issues/458).
+  *Evidence:* `scripts/install.sh` and `scripts/test-install.sh`.
+  *Status:* implemented.
 
 ## Open verification gaps
 
