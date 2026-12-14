@@ -294,14 +294,14 @@ observe public-contract regressions before they ship.
   evidence explicitly unavailable until real public oracles exist
   [#280](https://github.com/flyingrobots/colorful-language/issues/280).
   <!-- roadmap-primary: delivered #280 -->
-- **Active v0.4.0 release train, superseded by v0.4.2:** the tracker keeps the
+- **Closed v0.4.0 release train, superseded by v0.4.2:** the tracker keeps the
   reviewed packet and the abandoned `v0.4.0` publication on record; as the
   owner decided on
-  [#381](https://github.com/flyingrobots/colorful-language/issues/381), it is
-  closed as superseded when the `[release] v0.4.2` tracker is created from the
-  reviewed v0.4.2 packet after that packet merges
+  [#381](https://github.com/flyingrobots/colorful-language/issues/381), it was
+  closed as superseded by `[release] v0.4.2`
+  ([#457](https://github.com/flyingrobots/colorful-language/issues/457))
   [#283](https://github.com/flyingrobots/colorful-language/issues/283).
-  <!-- roadmap-primary: active #283 -->
+  <!-- roadmap-primary: delivered #283 -->
 - **Delivered the v0.4.0 tag:** after final preflight passed from clean,
   aligned `main`, the owner pushed the annotated `v0.4.0` tag at that commit;
   the witness records only the publication, public verification, and
