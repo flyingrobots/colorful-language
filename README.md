@@ -130,10 +130,10 @@ the exact contract):
 > [!note]
 > The integrations exist, build in CI, and have isolated pre-publication
 > package smoke evidence; they are **not yet published** as editor marketplace
-> packages. The tag workflow is prepared to publish one smoke-tested VSIX to
-> both VS Code registries and package licensed Zed source, but no current
-> reference claims those destinations before public URLs and rollback evidence
-> exist. Install from source today.
+> packages. The tag workflow is prepared to attach one smoke-tested VSIX and
+> licensed Zed source to the GitHub Release without marketplace credentials,
+> but no current reference claims those assets before public URLs and rollback
+> evidence exist. Install from source today.
 
 The real magic is the **Language Server** (`colorful-lsp`), which gives live
 coloring — and, as of Goalpost 1, live lint diagnostics — in any LSP editor:
@@ -278,16 +278,17 @@ producer/consumer boundary.
 
 ## Project Status
 
-**Latest published release — `v0.3.0`. Current `main` workspace version —
-`0.4.0`, prepared but not yet tagged.** Colorful ships deterministic open-class
-noun/verb/adjective/adverb roles through the CLI, IR, LSP, and editor adapters.
-The 0.4.0 snapshot adds the IR hardening pass — producer `PassIdentity`, the
-`colorful-projection` crate, and structured, path-aware `ValidationError`s —
-together with an attested CycloneDX bill of materials for every tagged release.
-The breaking API changes it carries are recorded under **0.4.0** in the
-changelog. Until the annotated `v0.4.0` tag exists, the
-[v0.4.0 verification witness](docs/goalposts/v0.4.0/verification.md) is the
-authority on what has and has not been published.
+**Latest published release: `v0.4.2` (`4036247`).** Colorful ships
+deterministic open-class noun/verb/adjective/adverb roles through the CLI, IR,
+LSP, and editor adapters. The 0.4 line adds the IR hardening pass (producer
+`PassIdentity`, the `colorful-projection` crate, and structured, path-aware
+`ValidationError`s) together with an attested CycloneDX bill of materials for
+every tagged release. The breaking API changes it carries are recorded under
+**0.4.0** in the changelog. Both `v0.4.0` (`bc17f09`) and `v0.4.1`
+(`3cd2772`) were tagged and never published; `v0.4.2` is the first published
+release of the 0.4 line. See the
+[v0.4.2 verification witness](docs/goalposts/v0.4.2/verification.md) for the
+publication record.
 
 See the [Releases](https://github.com/flyingrobots/colorful-language/releases)
 page for downloads, the [CHANGELOG](CHANGELOG.md) for the ledger, and the full

@@ -23,7 +23,7 @@ boring facts automation can check:
 - the eight crates published to crates.io;
 - native Linux x86-64, Apple Silicon, and Windows x86-64 server/CLI
   distribution targets;
-- the one-smoke-tested-VSIX policy for VS Code Marketplace and Open VSX;
+- the one-smoke-tested-VSIX policy for the GitHub Release asset;
 - GitHub/Sigstore provenance, Zed registry-source packaging, and the named
   publication/rollback owner;
 - release signposts such as `CHANGELOG.md`, `README.md`, `ROADMAP.md`,
@@ -33,7 +33,9 @@ boring facts automation can check:
   `scripts/check-editor-version-policy.mjs`,
   `scripts/release-prep.sh`, and `scripts/release-preflight.sh`;
 - current publication by pushing a `v*` tag, which triggers
-  [`.github/workflows/release.yml`](../.github/workflows/release.yml).
+  [`.github/workflows/release.yml`](../.github/workflows/release.yml); a
+  manual run of the same workflow on `main` is a dry run that publishes
+  nothing.
 
 The profile is enforced by CI and by the release workflow through:
 
@@ -66,7 +68,8 @@ programmer errors remain visible.
 Colorful currently uses:
 
 ```text
-release branch -> PR -> merge to main -> manual annotated tag -> tag workflow
+release branch -> PR -> merge to main -> final preflight -> release dry run
+-> manual annotated tag -> tag workflow
 -> native/editor build and attestation -> crates.io + editor publication
 -> GitHub Release -> Zed registry PR -> public verification -> retrospective
 ```
@@ -97,10 +100,9 @@ that passed release prep.
 | `docs/goalposts/vX.Y.Z/verification.md` | Witness: commands, results, tag/commit SHAs, workflow URL, registry evidence, release URL. |
 | `CHANGELOG.md` | Historical ledger of externally meaningful change. |
 | Git tag `vX.Y.Z` | Immutable public source anchor. |
-| GitHub Release | Public release surface for checksummed native archives, the exact smoke-tested VSIX, and Zed registry source. |
+| GitHub Release | Public release surface for checksummed native archives, the exact smoke-tested VSIX, and Zed source. |
 | Homebrew formula | Attested GitHub Release asset derived from the exact Linux x86-64 and Apple Silicon archives; not a public tap claim. |
 | GitHub attestations | Sigstore-backed provenance for every native archive, the Homebrew formula, the VSIX, and the Zed source archive. |
-| Editor registry records | Public VS Code Marketplace, Open VSX, and Zed extension entries for the synchronized version. |
 | Retrospective | Plan-versus-actual record, fallout issues, next recommendation. |
 
 `README.md` may link to durable release surfaces, but it must not become a
@@ -147,8 +149,9 @@ release-prep validation. The merge commit becomes the candidate release commit.
 
 ### tagged
 
-The release is tagged when final preflight passes from aligned `main` and an
-annotated tag is created at the candidate commit:
+The release is tagged when final preflight passes from aligned `main`, a
+[release workflow dry run](#release-workflow-dry-run) on that commit is green,
+and an annotated tag is created at the candidate commit:
 
 ```bash
 git tag -a vX.Y.Z -m "release: vX.Y.Z"
@@ -164,13 +167,13 @@ Publication happens from the tag. In this repo, pushing `vX.Y.Z` triggers
 `main`, and completes the release-profile, editor-compatibility, Rust, build,
 and package-witness admission gates before any provenance-producing native job
 starts. It then builds and attests the native matrix, clean-installs one VSIX,
-publishes those exact VSIX bytes to both editor registries, publishes crates,
-and creates the GitHub Release. The workflow also packages and attests the
-exact Zed registry-source tree; submission to
+copies those exact VSIX bytes into the attested release assets, publishes
+crates, creates the GitHub Release, and verifies the public VSIX digest. The
+workflow also packages and attests the exact Zed source tree; submission to
 `zed-industries/extensions` remains a maintainer pull request because that
-registry owns publication. The workflow derives and attests `colorful.rb` from
-the verified native archives; public tap publication remains a separate
-maintainer-owned channel.
+registry owns optional discovery-channel publication. The workflow derives and
+attests `colorful.rb` from the verified native archives; public tap publication
+remains a separate maintainer-owned channel.
 
 ### verified
 
@@ -197,24 +200,42 @@ The active `docs/goalposts/vX.Y.Z/verification.md` witness declares exactly one
 phase under `## Status`:
 
 ```text
-Release phase: pre-publication | published | verified | retrospected
+Release phase: pre-publication | tagged | published | verified | retrospected | abandoned
 ```
 
+The phases run in order: `pre-publication`, `tagged`, then either
+`published`, `verified`, and `retrospected`, or the terminal `abandoned`.
+`abandoned` is for a public tag whose publication was abandoned: only a
+`tagged` witness may move to it, and an `abandoned` witness may not move to
+any other phase.
+
 The annotated target tag is unavailable or pending only during
-`pre-publication`; every later phase requires it to be available. The three
-staged evidence sections each declare exactly one structured state:
+`pre-publication`; every later phase requires it to be available.
+`pre-publication` is admitted while the target tag does not resolve, and on the
+exact commit the annotated target tag resolves to, which is the commit the tag
+workflow validates. On any later commit, a resolving target tag rejects
+`pre-publication`, so the witness must declare `tagged`. `tagged` means the
+annotated tag exists and publication has not completed: the check admits it
+only while the annotated target tag resolves from the checked history, and
+rejects it when that tag is absent, lightweight, or not reachable from `HEAD`.
+`abandoned` carries the same tag requirement.
+The three staged evidence sections each declare exactly one structured state:
 
 | Phase | `Publication evidence` | `Public verification` | `Retrospective` |
 | --- | --- | --- | --- |
 | `pre-publication` | unavailable | unavailable | unavailable |
+| `tagged` | unavailable | unavailable | unavailable |
 | `published` | completed | unavailable | unavailable |
 | `verified` | completed | completed | unavailable |
 | `retrospected` | completed | completed | completed |
+| `abandoned` | not applicable | not applicable | completed |
 
 Write unavailable gates as `Evidence state: unavailable.` or, before
 publication, the equivalent `pending` or `not available` state. Do not add
 completed claims, commit identifiers, or public links to an unavailable
-section.
+section. Write a not-applicable gate as `Evidence state: not applicable.`;
+only `abandoned` admits that state, and the same rule applies: no completed
+claims, commit identifiers, or public links.
 
 When publication completes, change its state to `Evidence state: completed.`
 and record the commit resolved from the annotated target tag:
@@ -240,13 +261,33 @@ retrospective state to completed, declare `Retrospective status: completed.`,
 and add non-empty list entries labeled `Planned versus actual`, `Fallout`,
 `Repeatable wins`, and `Next recommendation`.
 
+When publication of a tag is abandoned, move the `tagged` witness to
+`abandoned`: change both publication and public-verification states to
+`Evidence state: not applicable.`, complete the retrospective as above, and
+add exactly one line to the Retrospective section naming the version that
+carries the work forward, which must be newer than the witness's own:
+
+```text
+Forward version: vX.Y.Z.
+```
+
+That line is the only `Forward version:` line the witness may carry, in any
+section. No other phase accepts a `Forward version:` line anywhere in the
+witness.
+
 Run the packet self-test and live check after every transition. Invalid
 ordering, skipped evidence, later-phase claims, stale unavailable placeholders,
-incomplete identities, or a phase below the available `origin/main` merge-base
-witness fail with `E_RELEASE_PACKET_EVIDENCE`. This active state machine does
+incomplete identities, a phase below the available `origin/main` merge-base
+witness, `abandoned` after any merge-base phase other than `tagged`, or any
+other phase after a merge-base `abandoned` witness fail with
+`E_RELEASE_PACKET_EVIDENCE`. This active state machine does
 not rewrite historical packets: v0.1.0 through v0.3.0 remain readable in their
-original shapes, and only the immediate predecessor's completed retrospective
-is required when admitting a new train. A clone without an `origin/main`
+original shapes, and when one of them is the immediate predecessor only its
+completed retrospective is required when admitting a new train. A later
+immediate predecessor's witness must pass this state machine for its own
+version, previous public tag, and annotated tag commit, and must be at
+`retrospected` or `abandoned`; a predecessor witness at any other phase, or one whose
+evidence contradicts its phase, fails with `E_RELEASE_PACKET_EVIDENCE`. A clone without an `origin/main`
 remote-tracking ref, or a new packet absent from that ref, has no comparison
 baseline. If the ref and packet exist, failure to resolve their merge base or
 read the witness is `E_RELEASE_PACKET_IO`; regression protection never silently
@@ -272,8 +313,12 @@ changes bump the minor version.
 ## Editor adapter versioning
 
 The Cargo workspace, VS Code extension manifest and lockfile, Zed extension
-manifest, and standalone Zed crate and lockfile share the release version. A
-release-preparation version update changes them as one reviewed set.
+manifest, standalone Zed crate and lockfile, and the workspace crate entries in
+`fuzz/Cargo.lock` share the release version. A release-preparation version
+update changes them as one reviewed set; the drift check names `fuzz/Cargo.lock`,
+the crate, and both versions when one is stale. Dependabot cannot resync
+`fuzz/Cargo.lock` (`.github/dependabot.yml` limits `/fuzz` to `libfuzzer-sys`),
+so regenerate it by hand during the version bump.
 
 For an adapter version `0.Y.Z`, compatible `colorful-lsp` versions are stable
 releases in:
@@ -565,8 +610,7 @@ Manual actor required: yes, for the public tag push
 Targets:
 - crates.io
 - GitHub Releases
-- VS Code Marketplace
-- Open VSX
+Optional follow-up:
 - zed-industries/extensions
 ```
 
@@ -581,7 +625,13 @@ git pull --ff-only
 bash scripts/release-preflight.sh vX.Y.Z
 ```
 
-If preflight passes, create and push the annotated tag:
+If preflight passes, run the [release workflow dry run](#release-workflow-dry-run)
+on `main` at that same commit and wait for it to finish green. Do not tag
+until it does. If the dry run fails, fix the defect on a branch, merge it, and
+start again from final preflight; the tag must point at the commit whose
+preflight and dry run both passed.
+
+When both have passed, create and push the annotated tag:
 
 ```bash
 git tag -a vX.Y.Z -m "release: vX.Y.Z"
@@ -590,6 +640,105 @@ git push origin vX.Y.Z
 
 The pushed tag triggers publication. The tag must point at the exact `main`
 commit that passed preflight.
+
+The tag workflow checks out that commit, whose witness still declares
+`Release phase: pre-publication`, and runs the packet check with the tag
+present. The check admits `pre-publication` there because the annotated tag
+resolves to exactly the commit being checked. Every later commit on `main`
+must carry a witness in the `tagged` phase or beyond: change the phase to
+`tagged` and the status line to `Annotated vX.Y.Z tag: available.`, and keep
+the three staged evidence sections unavailable until publication completes.
+See [Witness phase transitions](#witness-phase-transitions).
+
+## Release workflow dry run
+
+A tag run uses the workflow and scripts from the tagged commit, and a public
+tag cannot be moved, so a defect found only by a tag run costs a version
+number. The dry run exercises the same workflow on `main` without publishing.
+Run it after final preflight passes and before every release tag, and after
+any change to `.github/workflows/release.yml` or the scripts it runs.
+
+A dry run is a manual (`workflow_dispatch`) run of
+`.github/workflows/release.yml`. The mode is selected by the event, not by an
+input: the workflow has no dispatch inputs, and a pushed tag always runs the
+full release. Start it on `main` and watch it:
+
+```bash
+gh workflow run release.yml --repo flyingrobots/colorful-language --ref main
+gh run list --repo flyingrobots/colorful-language --workflow release.yml \
+  --event workflow_dispatch --limit 1
+gh run watch RUN_ID --repo flyingrobots/colorful-language --exit-status
+```
+
+Replace `RUN_ID` with the run ID that `gh run list` prints, and check that the
+run's commit is the commit that passed final preflight. Admission refuses a
+dry run started on any ref other than `main`, and refuses a dispatched commit
+that is not on `origin/main`.
+
+A dry run runs:
+
+- admission validation: release metadata, the commit's ancestry on
+  `origin/main`, the release profile, the release packet, editor version
+  compatibility, the distribution policy, formatting, lints, tests, the release
+  build, and the package witness;
+- the three native builds, their archives and checksums, and their upload as
+  artifacts of the run itself;
+- SBOM generation, Homebrew formula generation and its Ruby syntax check, and
+  the packaged VS Code smoke and Zed source archive.
+
+A dry run has no tag, so admission derives the release tag as `v` plus the
+`Cargo.toml` workspace version, and every artifact it builds is named from
+that tag. A tag run takes the release tag from the pushed tag and still
+requires the workspace version, changelog section, and release packet to
+match it.
+
+A dry run skips every step guarded by `github.event_name == 'push'`, so it does
+not cover:
+
+- native and editor attestation: GitHub/Sigstore attestations are public,
+  permanent records, so a dry run never writes one, and the Sigstore signing
+  identity is not exercised;
+- crates.io publication, the `CARGO_REGISTRY_TOKEN` secret, and the
+  registry-index polling;
+- GitHub Release creation and the upload of the release assets;
+- the download of the public VSIX and its byte comparison with the smoke
+  witness;
+- tag-specific admission: reading the version from the pushed tag name, and
+  resolving that tag to its commit;
+- the release packet check in the state a tag run sees it, with the annotated
+  target tag resolving to the commit being checked;
+- the tag run's own checkout of the tag ref and its concurrency group.
+
+No repository secret reaches a step a dry run can run, and no dry-run step is
+passed the job token explicitly. The distribution policy enforces both in
+every expression form, including bracket access and the whole `secrets` or
+`github` context, and in the workflow-level and job-level `env` and
+`defaults` that every step inherits.
+
+The job token still reaches three actions a dry run runs, through inputs
+whose default is `github.token`. Read from each action's `action.yml` at the
+pinned commit:
+
+| Action a dry run reaches | Default job-token use |
+| --- | --- |
+| `actions/checkout` | `token` defaults to `github.token` and fetches the repository. Every checkout sets `persist-credentials: false`, so the token is not left in the git configuration; the policy requires that setting. |
+| `actions/setup-node` | `token` defaults to `github.token` on github.com and is used to download Node.js distributions. |
+| `ruby/setup-ruby` | `token` defaults to `github.token` on github.com and is used to download Ruby release assets. |
+| `dtolnay/rust-toolchain` | No token input and no `github.token` reference. |
+| `taiki-e/install-action` | Passes `github.token` only when `fallback` is `cargo-binstall`; the workflow pins `fallback: none`, which the policy requires. |
+| `actions/upload-artifact` | No token input. |
+| `actions/download-artifact` | `github-token` has no default and is needed only for another repository or run; this workflow does not set it. |
+
+Neither artifact action takes the job token by default. The policy rejects any
+token, SSH-key, or password input set explicitly on a dry-run step.
+
+GitHub Actions cannot vary a job's permissions by event, so a dry run's
+native and release jobs still hold their reviewed `contents`, `id-token`, and
+`attestations` write grants, as the permissions comments in the workflow
+say. The steps that need those grants are tag-only, but every step in those
+jobs runs with the grant in place: the job token the three actions above
+receive carries it, and with `id-token: write` any step in the job can
+request a GitHub OIDC token. The policy cannot narrow that inside one job.
 
 ## Publication
 
@@ -654,11 +803,10 @@ do not add a Homebrew install claim until that public evidence exists.
 
 The release job runs the packaged editor smoke once. That smoke builds,
 clean-installs, and exercises one exact VSIX, then stages and compiles the Zed
-registry source. The workflow publishes the smoke witness's VSIX bytes to VS
-Code Marketplace and Open VSX with duplicate-version retries treated as a
-verification path. It attaches the VSIX and Zed source archive plus checksums to
-the GitHub Release and publishes provenance for both. It does not build a
-second marketplace artifact.
+source. The workflow attaches the smoke witness's exact VSIX and the Zed source
+archive plus checksums to the GitHub Release, publishes provenance for both,
+and downloads the public VSIX to prove byte equality. It does not require a
+marketplace account or build a second editor artifact.
 
 The crates.io publish step is rerun-safe for already-published crate versions:
 it checks the crates.io registry index before each crate and continues when that
@@ -689,28 +837,25 @@ versions are immutable; a bad published version is fixed by patching forward.
 
 Publication and rollback owner: `@flyingrobots`.
 
-The tag workflow fails before any crate or editor package is published unless
-both editor identities authenticate. After publication or a duplicate-version
-skip, it downloads that exact version from both registries and requires each
-SHA-256 digest to equal the smoke-tested VSIX before crates are published:
+The required VS Code channel is the versioned `.vsix` attached to the GitHub
+Release. The package smoke clean-installs that exact file before the workflow
+copies it into `dist/`, writes its SHA-256 sidecar, and attests the release
+asset. After creating the release, the workflow downloads the public asset and
+requires its digest to equal the smoke witness.
 
-- `VSCE_PAT` is a repository secret with publish rights for the
-  `flyingrobots` VS Code publisher. Microsoft Entra authentication can replace
-  this secret only through a separately reviewed workflow change.
-- `OVSX_PAT` is a repository secret with publish rights for the
-  `flyingrobots` Open VSX namespace.
+No `VSCE_PAT`, `OVSX_PAT`, Microsoft publisher identity, or Open VSX namespace
+is a release prerequisite. VS Code Marketplace and Open VSX may be added later
+as separately reviewed discovery channels, but their accounts, credentials,
+availability, and package URLs must not gate this release path. The pinned
+`@vscode/vsce` dependency remains a package builder only.
 
-Validate the identities with the exact lockfile-backed tools before tagging:
-
-```bash
-npm --prefix editors/vscode exec -- vsce verify-pat flyingrobots
-npm --prefix editors/vscode exec -- ovsx verify-pat flyingrobots
-```
-
-Zed publication is not token-driven from this repository. The owner submits a
-pull request to `zed-industries/extensions` that adds this repository as a
-submodule and selects `path = "editors/zed"`. The selected directory carries
-its own byte-identical `LICENSE`, manifest, lockfile, source, and README.
+The required Zed artifact is
+`colorful-language-vX.Y.Z-zed-source.tar.gz` on the GitHub Release. An optional
+registry listing remains owner-submitted: a pull request to
+`zed-industries/extensions` adds this repository as a submodule and selects
+`path = "editors/zed"`. The selected directory carries its own byte-identical
+`LICENSE`, manifest, lockfile, source, and README. External registry acceptance
+does not block the tagged release.
 
 ## Post-publication verification
 
@@ -749,11 +894,10 @@ cargo info colorful-cli@X.Y.Z
 cargo install colorful-cli --version X.Y.Z --locked
 colorful --version
 colorful diagnose --json crates/colorful-cli/fixtures/editor-smoke-prose.txt
-npm --prefix editors/vscode exec -- vsce show \
-  flyingrobots.colorful-language --json
-npm --prefix editors/vscode exec -- ovsx get \
-  flyingrobots.colorful-language --versionRange X.Y.Z --metadata
-gh api repos/zed-industries/extensions/contents/extensions/colorful-language
+code --install-extension colorful-language-X.Y.Z.vsix --force
+code --list-extensions --show-versions
+code --uninstall-extension flyingrobots.colorful-language
+tar -tzf colorful-language-vX.Y.Z-zed-source.tar.gz
 ```
 
 Download every release archive and its sidecar, recompute SHA-256, and run
@@ -764,8 +908,11 @@ server does not expose a CLI version flag. Syntax-check and attest
 channel exists. Download the release VSIX, verify its attestation, install it
 into an isolated VS Code profile, and rerun the packaged Plain Text, Markdown,
 diagnostics, semantic-token, incremental-edit, shutdown, and missing-server
-oracles. Zed is verified only after the external registry entry resolves and a
-clean Zed profile activates the synchronized extension/server pair.
+oracles. Record manual removal and, when a previous compatible VSIX exists,
+reinstallation of that previous release asset. Verify the Zed source archive's
+inventory and isolated Wasm build from the release bytes; a clean Zed profile
+and external registry URL are optional follow-up evidence only after that
+listing resolves.
 
 The packaged editor witness records an
 `installation-to-first-highlight` measurement from immediately before isolated
@@ -790,25 +937,55 @@ Record evidence in `docs/goalposts/vX.Y.Z/verification.md`:
 - crates.io evidence;
 - install / CLI / import smoke evidence;
 - native archive checksums and `gh attestation verify` results;
-- `vsce show`, `ovsx get`, and `zed-industries/extensions` evidence;
+- the exact GitHub Release VSIX URL, digest, manual install, and removal result;
+- the Zed source-archive URL, digest, and optional external-registry state;
 - clean-machine editor activation and observational timing;
 - rollback rehearsal against the previous compatible set;
 - known omissions or follow-up issues.
 
 ## Failure handling
 
-- **Tag exists, no registry published:** Do not move the tag. Fix the workflow
-  or credentials and rerun publication for the same tag.
+- **Tag exists, no GitHub Release published:** Do not move the tag. Fix the
+  workflow and rerun publication for the same tag. Until publication
+  completes, the witness on `main` stays in the `tagged` phase with its
+  publication evidence unavailable; the packet check rejects
+  `pre-publication` on any commit after the tagged one. This applies only
+  when the defect is outside the tagged tree; if the tagged tree itself cannot
+  pass admission, follow the next entry instead.
+- **Tag exists, and its own tree cannot pass admission:** a tag run checks out
+  the tagged commit and runs the workflow and scripts from that commit
+  (`.github/workflows/release.yml`), so a fix on `main` is never seen by a
+  rerun of the same tag. Recognise the case when the failure is in the
+  `Validate release admission` job and the same check fails when you run it
+  from a clone checked out at the tag (for example
+  `node scripts/check-release-packet.mjs` and
+  `node --test scripts/check-release-packet.test.mjs`), while the same check
+  passes on `main`. `v0.4.0` is this case: its packet self-test and packet
+  check reject the tagged tree. In this case:
+  - Do not rerun the tag workflow; the rerun cannot pass.
+  - Do not move, delete, or recreate the tag, and publish nothing from it.
+  - Patch forward: fix the defect on `main`, and release under a new version
+    through the normal flow. The abandoned tag stays the baseline for scope
+    reconciliation, because its tree holds the reviewed scope; the last
+    published version stays the baseline for user-facing notes and the
+    changelog preface, because users never received the abandoned version.
+  - Move the witness for the abandoned tag from `tagged` to the terminal
+    `abandoned` phase on `main`, as
+    [Witness phase transitions](#witness-phase-transitions) describes: record
+    publication and public verification as not applicable, complete the
+    retrospective, and name the forward version. `v0.4.0` is at `abandoned`
+    today, with `v0.4.1` as its forward version
+    ([#387](https://github.com/flyingrobots/colorful-language/issues/387)).
 - **Some crates published, another failed:** Do not move the tag. Fix the
   failing path and rerun. Already-published crates should be verified, not
   republished with different contents.
-- **Editor publication partially succeeded:** Do not move the tag or rebuild
-  the VSIX. If public bytes differ from the smoke-tested digest, stop: immutable
-  version identity has been violated and requires a patch release plus incident
-  documentation. Otherwise repair credentials or permissions and rerun the
-  same tag so `--skip-duplicate` preserves the verified bytes.
-- **Zed submission failed review:** keep the GitHub Release and editor registry
-  records intact, correct the source extension on `main`, and patch forward.
+- **Editor release verification failed:** Do not move the tag, rebuild the
+  VSIX, or replace the public asset with different bytes. If the GitHub Release
+  VSIX differs from the smoke-tested digest, mark the release affected and cut
+  a patch release plus incident documentation. If the bytes match, record the
+  verification and continue the clean-install and removal witness.
+- **Zed submission failed review:** keep the GitHub Release records intact,
+  correct the source extension on `main`, and patch forward.
   Do not retarget the external submodule to unreviewed or moving source.
 - **GitHub Release failed:** Do not move the tag. Rerun release creation or fix
   the workflow for the same tag.

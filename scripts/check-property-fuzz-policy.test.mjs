@@ -26,12 +26,12 @@ const FUZZ_CLIPPY_COMMAND =
 const VALID_SNAPSHOT = Object.freeze({
   rootManifest: `
 [workspace.dependencies]
-proptest = "=1.11.0"
+proptest = "=1.12.0"
 `,
   rootLock: `
 [[package]]
 name = "proptest"
-version = "1.11.0"
+version = "1.12.0"
 `,
   cliManifest: `
 [dev-dependencies]
@@ -139,7 +139,7 @@ test("rejects a floating property-test dependency", () => {
     {
       ...VALID_SNAPSHOT,
       rootManifest: VALID_SNAPSHOT.rootManifest.replace(
-        '"=1.11.0"',
+        '"=1.12.0"',
         '"1.11"',
       ),
     },

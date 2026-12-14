@@ -121,6 +121,10 @@ each page's own status note before trusting a specific finding.
   separation from MSRV and time-based compatibility signals.
 - [release process](workflows/release-process/README.md) — the release runbook,
   profile adapter, automation boundary, publication, and witness discipline.
+  - [skipped v0.4.0 publication map](workflows/release-process/skipped-v0.4.0-publication-map.md):
+    which release rules apply to v0.4.1 when the previous public tag,
+    `v0.4.0`, was never published, with file and line references at one
+    commit.
 - [PR size reporting](workflows/pr-size-reporting/README.md) — informational line-count
   diff advisory signal and exclusions in CI.
 - [merge gate](workflows/merge-gate/README.md) — protected-branch requirements,
@@ -133,10 +137,26 @@ each page's own status note before trusting a specific finding.
 
 ## Releases
 
-- **Planned v0.4.0:** [release packet](goalposts/v0.4.0/release.md) — hardened
-  public boundaries, responsive editor analysis, reproducible evidence, and
-  signed distribution preparation. It is not yet tagged or published
-  ([pre-publication verification witness](goalposts/v0.4.0/verification.md)).
+- **Published v0.4.2:** [release packet](goalposts/v0.4.2/release.md): the
+  first installable release of the 0.4 line, carrying the `0.4` source plus
+  the SBOM working-tree cleanup, security/dependency refreshes, and CI policy
+  fixes after `v0.4.1` failed during `cargo publish`. Tagged at `4036247` and
+  published; the
+  [verification witness](goalposts/v0.4.2/verification.md)
+  records its publication evidence.
+- **Abandoned v0.4.1:** [release packet](goalposts/v0.4.1/release.md):
+  the annotated `v0.4.1` tag exists at `3cd2772`, but the release was tagged
+  and never published, because its publish workflow failed during `cargo
+  publish` on an untracked `crates/colorful-core/sbom.json`; its
+  [verification witness](goalposts/v0.4.1/verification.md) is at the terminal
+  `abandoned` phase, and `v0.4.2` carries its work forward.
+- **Abandoned v0.4.0:** [release packet](goalposts/v0.4.0/release.md):
+  hardened public boundaries, responsive editor analysis, reproducible
+  evidence, and signed distribution preparation. The annotated `v0.4.0` tag
+  exists at `bc17f09`, but the release was tagged and never published, because
+  its publish workflow failed at admission validation; its
+  [verification witness](goalposts/v0.4.0/verification.md) is at the terminal
+  `abandoned` phase, and `v0.4.1` carries its work forward.
 - [v0.3.0](goalposts/v0.3.0/release.md) — deterministic open-class POS roles
   (noun/verb/adjective/adverb), contextual disambiguation, diagnostic JSON, and
   Plain Text editor activation fixes

@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { parse as parseYaml } from "yaml";
+
 import {
   RepositoryMaintenanceError,
   repositoryCandidate,
@@ -67,17 +69,16 @@ const EDITOR_TOOL_LICENSES = [
 ];
 const EDITOR_TOOL_LICENSE_EXCEPTIONS = [
   "pkg:npm/@azu/style-format@1.0.1",
-  "pkg:npm/@vscode/vsce-sign@2.0.9",
-  "pkg:npm/@vscode/vsce-sign-alpine-arm64@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-alpine-x64@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-darwin-arm64@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-darwin-x64@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-linux-arm@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-linux-arm64@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-linux-x64@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-win32-arm64@2.0.6",
-  "pkg:npm/@vscode/vsce-sign-win32-x64@2.0.6",
-  "pkg:npm/ovsx@1.0.2",
+  "pkg:npm/@vscode/vsce-sign@2.1.1",
+  "pkg:npm/@vscode/vsce-sign-alpine-arm64@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-alpine-x64@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-darwin-arm64@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-darwin-x64@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-linux-arm@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-linux-arm64@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-linux-x64@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-win32-arm64@2.0.8",
+  "pkg:npm/@vscode/vsce-sign-win32-x64@2.0.8",
   "pkg:npm/typed-rest-client@1.8.11",
   "pkg:npm/xmlbuilder@11.0.1",
 ];
@@ -96,18 +97,6 @@ function fixture() {
     jobs: {
       release: {
         steps: [
-          {
-            name: "Verify and publish VS Marketplace extension",
-            env: {
-              VSCE_PAT: "${{ secrets.VSCE_PAT }}",
-            },
-          },
-          {
-            name: "Verify and publish Open VSX extension",
-            env: {
-              OVSX_PAT: "${{ secrets.OVSX_PAT }}",
-            },
-          },
           {
             name: "Publish to crates.io",
             env: {
@@ -139,11 +128,7 @@ function fixture() {
         owner: "@flyingrobots",
         credential_owner: "@flyingrobots",
         rollback_owner: "@flyingrobots",
-        credential_secrets: [
-          "CARGO_REGISTRY_TOKEN",
-          "OVSX_PAT",
-          "VSCE_PAT",
-        ],
+        credential_secrets: ["CARGO_REGISTRY_TOKEN"],
         evidence: [
           "bash scripts/release-prep.sh",
           "node scripts/verify-editor-publication.mjs",
@@ -249,22 +234,6 @@ allow-git = []
           reason: "The release environment is not configured yet.",
           remove_when: "A protected release environment is configured.",
         },
-        {
-          rule: "secrets-outside-env",
-          path: ".github/workflows/release.yml:jobs.release.steps[Verify and publish VS Marketplace extension].env.VSCE_PAT",
-          selector: "VSCE_PAT",
-          owner: "@flyingrobots",
-          reason: "The release environment is not configured yet.",
-          remove_when: "A protected release environment is configured.",
-        },
-        {
-          rule: "secrets-outside-env",
-          path: ".github/workflows/release.yml:jobs.release.steps[Verify and publish Open VSX extension].env.OVSX_PAT",
-          selector: "OVSX_PAT",
-          owner: "@flyingrobots",
-          reason: "The release environment is not configured yet.",
-          remove_when: "A protected release environment is configured.",
-        },
       ],
     },
     maintenanceReference: [
@@ -275,8 +244,6 @@ allow-git = []
       "@flyingrobots owns release execution",
       "rollback decisions",
       "CARGO_REGISTRY_TOKEN",
-      "OVSX_PAT",
-      "VSCE_PAT",
       "bash scripts/release-prep.sh",
       "node scripts/verify-editor-publication.mjs",
       "npm --prefix editors/vscode run smoke:package",
@@ -837,16 +804,6 @@ test("accepts the exact editor package-tool license policy", () => {
   assert.doesNotThrow(() => validateRepositoryMaintenance(candidate));
 });
 
-test("accepts the exact Open VSX publisher license exception", () => {
-  const candidate = fixture();
-  const step = dependencyReviewStep(candidate);
-  assert.match(
-    step.with["allow-dependencies-licenses"],
-    /(?:^|, )pkg:npm\/ovsx@1\.0\.2(?:,|$)/u,
-  );
-  assert.doesNotThrow(() => validateRepositoryMaintenance(candidate));
-});
-
 test("rejects a missing editor package-tool license exception", () => {
   expectCode((candidate) => {
     const step = dependencyReviewStep(candidate);
@@ -1014,29 +971,6 @@ test("rejects a missing reviewed workflow-security exception", () => {
   }, "E_WORKFLOW_SECURITY_EXCEPTION");
 });
 
-test("rejects a publisher token missing from its reviewed step", () => {
-  expectCode(({ workflowFiles }) => {
-    const release =
-      workflowFiles[".github/workflows/release.yml"];
-    const publish = release.jobs.release.steps.find(
-      (step) =>
-        step.name === "Verify and publish VS Marketplace extension",
-    );
-    delete publish.env.VSCE_PAT;
-  }, "E_WORKFLOW_SECURITY_EXCEPTION");
-});
-
-test("rejects a publisher token used by an additional release step", () => {
-  expectCode(({ workflowFiles }) => {
-    const release =
-      workflowFiles[".github/workflows/release.yml"];
-    release.jobs.release.steps.push({
-      name: "Unreviewed publication",
-      env: { VSCE_PAT: "${{ secrets.VSCE_PAT }}" },
-    });
-  }, "E_WORKFLOW_SECURITY_EXCEPTION");
-});
-
 test("rejects a second use of an excepted workflow secret", () => {
   expectCode(({ workflowFiles }) => {
     workflowFiles[".github/workflows/other.yml"] = {
@@ -1047,24 +981,6 @@ test("rejects a second use of an excepted workflow secret", () => {
               env: {
                 CARGO_REGISTRY_TOKEN:
                   "${{ secrets.CARGO_REGISTRY_TOKEN }}",
-              },
-            },
-          ],
-        },
-      },
-    };
-  }, "E_WORKFLOW_SECURITY_EXCEPTION");
-});
-
-test("rejects a second use of an excepted publisher secret", () => {
-  expectCode(({ workflowFiles }) => {
-    workflowFiles[".github/workflows/other.yml"] = {
-      jobs: {
-        other: {
-          steps: [
-            {
-              env: {
-                OVSX_PAT: "${{ secrets.OVSX_PAT }}",
               },
             },
           ],
@@ -1275,6 +1191,25 @@ test("rejects missing release-preparation closure-contract fixtures", () => {
       "",
     );
   }, "E_CLOSURE_WIRING");
+});
+
+test("RM-17a: .coderabbit.yaml is well formed and its label list omits slice and epic", () => {
+  const config = parseYaml(
+    readFileSync(new URL("../.coderabbit.yaml", import.meta.url), "utf8"),
+  );
+  const labeling = config?.issue_enrichment?.labeling;
+  assert.equal(labeling?.auto_apply_labels, true);
+  const entries = labeling?.labeling_instructions;
+  assert.ok(Array.isArray(entries) && entries.length > 0);
+  for (const entry of entries) {
+    for (const key of ["label", "instructions"]) {
+      assert.equal(typeof entry?.[key], "string", `${key} must be a string`);
+      assert.notEqual(entry[key].trim(), "", `${key} must not be empty`);
+    }
+  }
+  const labels = entries.map(({ label }) => label.toLowerCase());
+  assert.ok(!labels.includes("slice"), "slice must not be listed");
+  assert.ok(!labels.includes("epic"), "epic must not be listed");
 });
 
 test("the repository satisfies the maintenance policy", () => {

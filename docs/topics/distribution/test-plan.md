@@ -39,6 +39,21 @@ Verification for install paths and published artifacts.
   checked with Cargo. *Oracle:* script exits zero. *Evidence:*
   `scripts/package-witness.sh`; CI `Cargo package witness` job. *Status:*
   implemented.
+- **DIST-1b** — *Requirement:* DIST-1. *Behavior:* the extracted package
+  workspace resolves the reviewed root `Cargo.lock`, not a fresh resolution of
+  the newest compatible registry releases, so the packaged crates are checked
+  and tested against the dependency graph that `cargo fetch --locked` cached
+  and that the dependency policy reviewed. *Oracle:* the extracted workspace's
+  `Cargo.lock` is byte-identical to the root `Cargo.lock` before the locked
+  check and again after the locked check and test, and the packaged
+  `cross_stage_benchmark_report` test's `cargo metadata --locked --offline`
+  succeeds. *Evidence type:* package witness script assertion and packaged
+  integration test. *Evidence:* `assert_reviewed_lockfile` in
+  `scripts/package-witness.sh`; the packaged
+  `cross_stage_benchmark_report_is_complete_and_advisory` test; CI
+  `Cargo package witness` job. *Tracking:*
+  [#334](https://github.com/flyingrobots/colorful-language/issues/334).
+  *Status:* implemented.
 - **DIST-2a** — *Requirement:* DIST-2. *Behavior:* crates publish in dependency
   order after a `v*` tag on `main`; the release profile and workflow agree, and
   every internal normal, build, or dev dependency precedes its dependent.
@@ -85,13 +100,36 @@ Verification for install paths and published artifacts.
   script, and release witness. *Tracking:*
   [#37](https://github.com/flyingrobots/colorful-language/issues/37).
   *Status:* planned.
-- **DIST-7a** — *Requirement:* DIST-7. *Behavior:* signed VS Code/Open VSX and
-  Zed packages plus the reviewed platform server matrix install from public
-  destinations and can be rolled back to the previous compatible version.
-  *Oracle:* public URL resolution, integrity verification, clean-install
-  activation, binary version, and rollback result equality. *Evidence type:*
-  release-matrix witness and clean-machine process tests. *Tracking:*
+- **DIST-7a** — *Requirement:* DIST-7. *Behavior:* the tag workflow promotes the
+  exact smoke-tested VSIX, reviewed Zed source archive, and reviewed platform
+  server matrix into the attested GitHub Release asset set. Marketplace
+  credentials and publisher commands cannot enter the required tag path.
+  *Oracle:* policy mutations reject a rebuilt or misdirected VSIX, missing
+  checksum or attestation, narrowed asset upload, verification before release
+  creation, or any marketplace secret or publisher command. *Evidence type:*
+  deterministic release-policy mutation tests. *Tracking:*
   [#154](https://github.com/flyingrobots/colorful-language/issues/154).
+  *Evidence:* `.continuum/release.yml`; `.github/workflows/release.yml`;
+  `scripts/check-release-distribution.mjs`;
+  `scripts/check-release-distribution.test.mjs`
+  `repository makes the GitHub Release VSIX the credential-free required
+  channel`, `rejects marketplace credentials and publisher commands`,
+  `requires one smoke-tested VSIX in the GitHub Release assets`, and
+  `requires the GitHub Release to attach every reviewed asset`;
+  `scripts/verify-editor-publication.mjs`;
+  `scripts/verify-editor-publication.test.mjs`.
+  *Status:* implemented.
+- **DIST-7b** — *Requirement:* DIST-7. *Behavior:* the public GitHub Release
+  URLs resolve and match the admitted checksums and provenance; a clean VS Code
+  profile installs the downloaded VSIX with `code --install-extension`,
+  activates it against the compatible server, and can uninstall it or
+  reinstall the previous compatible release asset. Marketplace and
+  editor-registry publication remain optional follow-up channels. *Oracle:*
+  exact release-asset URL resolution, checksum and provenance verification,
+  clean-install activation, binary version, and rollback result equality.
+  *Evidence type:* release-matrix witness and clean-machine process tests.
+  *Tracking:*
+  [#283](https://github.com/flyingrobots/colorful-language/issues/283).
   *Status:* planned.
 - **DIST-8a** — *Requirement:* DIST-8. *Behavior:* an exact release version,
   Linux x86-64 and Apple Silicon archive URLs, and their SHA-256 sidecars
@@ -150,7 +188,22 @@ Verification for install paths and published artifacts.
   it rather than DIST-7a, which covers editor and server artifacts and would
   otherwise leave the SBOM unrecorded in the release witness. The first tagged
   release must record both asset filenames, their JSON validation results, and
-  their attestation verification results in the v0.4.0 publication witness.
+  their attestation verification results in the v0.4.1 publication witness,
+  because the v0.4.0 tag workflow failed before publication.
+- **DIST-10a** — *Requirement:* DIST-1, DIST-5. *Behavior:* `scripts/install.sh`
+  provides a single interactive entry point that validates `--editor` choices
+  before touching the network or `--bin-dir`, installs matching-version
+  `colorful` and `colorful-lsp` binaries (via native release archive or
+  `cargo install --root` fallback honoring `--bin-dir`), and installs or
+  prints configuration for VS Code, Cursor, Zed, Neovim (`0.9+`), Helix,
+  Emacs, Sublime Text, and Kate. *Oracle:* `scripts/test-install.sh` verifies
+  `--help`, early rejection of invalid `--editor` before directory creation,
+  mocked archive + VSIX installation to `--bin-dir`, and interactive menu
+  selection. *Evidence type:* offline deterministic shell test suite.
+  *Tracking:*
+  [#458](https://github.com/flyingrobots/colorful-language/issues/458).
+  *Evidence:* `scripts/install.sh` and `scripts/test-install.sh`.
+  *Status:* implemented.
 
 - **DIST-10a** — *Requirement:* DIST-10. *Behavior:* the `colorful-wasm`
   module built for `wasm32-unknown-unknown` returns bytes identical to

@@ -27,6 +27,21 @@ const PUBLISH_WORKFLOW =
   "https://github.com/flyingrobots/colorful-language/actions/runs/123456";
 const GITHUB_RELEASE =
   "https://github.com/flyingrobots/colorful-language/releases/tag/v0.4.0";
+const ABANDONED_PUBLICATION = `Evidence state: not applicable.
+
+- Publication of v0.4.0 was abandoned; the forward version carries its work.`;
+const ABANDONED_PUBLIC_VERIFICATION = `Evidence state: not applicable.
+
+- Public verification does not apply to an abandoned tag.`;
+const ABANDONED_RETROSPECTIVE = `Evidence state: completed.
+
+Retrospective status: completed.
+
+- Planned versus actual: the tag run failed admission and nothing shipped.
+- Fallout: the tag stays unpublished.
+- Repeatable wins: a release dry run before the tag.
+- Next recommendation: release the same work as v0.4.1.
+- Forward version: v0.4.1.`;
 const PREVIOUS_VERIFICATION = `# v0.3.0 verification
 
 ## Retrospective
@@ -205,6 +220,10 @@ function snapshotForPhase(phase) {
     return snapshot;
   }
   snapshot.targetCommit = TARGET_COMMIT;
+  if (phase === "abandoned") {
+    snapshot.verification = abandonedVerification(snapshot.verification);
+    return snapshot;
+  }
   snapshot.verification = snapshot.verification
     .replace("Release phase: pre-publication.", `Release phase: ${phase}.`)
     .replace(
@@ -296,6 +315,7 @@ test("accepts one canonical witness for every release phase", () => {
     "published",
     "verified",
     "retrospected",
+    "abandoned",
   ]) {
     assert.deepEqual(validateReleasePacket(snapshotForPhase(phase)), {
       version: "0.4.0",
@@ -1252,23 +1272,818 @@ test("ignores release tags that are not reachable from HEAD", (t) => {
   assert.equal(loadRepositorySnapshot(root).previousTag, "v0.3.0");
 });
 
-test("the checked-in v0.4.0 release packet satisfies the policy", () => {
+function taggedVerification(source) {
+  return source
+    .replace("Release phase: pre-publication.", "Release phase: tagged.")
+    .replace(
+      "Annotated v0.4.0 tag: not available.",
+      "Annotated v0.4.0 tag: available.",
+    );
+}
+
+function abandonedVerification(source) {
+  let verification = taggedVerification(source).replace(
+    "Release phase: tagged.",
+    "Release phase: abandoned.",
+  );
+  verification = replaceLevelTwoSection(
+    verification,
+    "Publication evidence",
+    ABANDONED_PUBLICATION,
+  );
+  verification = replaceLevelTwoSection(
+    verification,
+    "Public verification",
+    ABANDONED_PUBLIC_VERIFICATION,
+  );
+  return replaceLevelTwoSection(
+    verification,
+    "Retrospective",
+    ABANDONED_RETROSPECTIVE,
+  );
+}
+
+function taggedSnapshot() {
+  const snapshot = validSnapshot();
+  snapshot.targetCommit = TARGET_COMMIT;
+  snapshot.verification = taggedVerification(snapshot.verification);
+  return snapshot;
+}
+
+function assertPolicyRejection(action, code, pattern) {
+  assert.throws(
+    action,
+    (error) =>
+      error instanceof ReleasePacketPolicyError &&
+      error.code === code &&
+      pattern.test(error.message),
+  );
+}
+
+function releaseRepository(t) {
+  const root = mkdtempSync(join(tmpdir(), "colorful-release-packet-"));
+  t.after(() => rmSync(root, { recursive: true }));
+  writeRepositorySnapshot(root);
+  git(root, "init", "-b", "main");
+  git(root, "config", "user.email", "release-packet@example.invalid");
+  git(root, "config", "user.name", "Release Packet Test");
+  git(root, "add", ".");
+  git(root, "commit", "-m", "previous release");
+  git(root, "tag", "--no-sign", "v0.3.0");
+  writeFileSync(join(root, "release-target.txt"), "release target\n");
+  git(root, "add", ".");
+  git(root, "commit", "-m", "release target");
+  return { root, targetCommit: gitOutput(root, "rev-parse", "HEAD") };
+}
+
+function annotateTargetTag(root, commit = "HEAD") {
+  git(
+    root,
+    "tag",
+    "--no-sign",
+    "-a",
+    "v0.4.0",
+    commit,
+    "-m",
+    "release: v0.4.0",
+  );
+}
+
+function commitWitness(root, verification, message) {
+  writeFileSync(join(root, VERIFICATION_PATH), verification);
+  git(root, "add", ".");
+  git(root, "commit", "--allow-empty", "-m", message);
+}
+
+test("accepts pre-publication on the commit the annotated target tag resolves to", (t) => {
+  const { root, targetCommit } = releaseRepository(t);
+  annotateTargetTag(root);
+
+  const loaded = loadRepositorySnapshot(root);
+  assert.equal(loaded.targetCommit, targetCommit);
+  assert.equal(validateReleasePacket(loaded).phase, "pre-publication");
+});
+
+test("rejects pre-publication on a commit after the annotated target tag", (t) => {
+  const { root, targetCommit } = releaseRepository(t);
+  annotateTargetTag(root);
+  writeFileSync(join(root, "after-tag.txt"), "after the tag\n");
+  git(root, "add", ".");
+  git(root, "commit", "-m", "after the tag");
+
+  assertPolicyRejection(
+    () => validateReleasePacket(loadRepositorySnapshot(root)),
+    "E_RELEASE_PACKET_EVIDENCE",
+    new RegExp(`already resolves to ${targetCommit}`, "u"),
+  );
+});
+
+test("accepts the tagged phase while the annotated target tag resolves", (t) => {
+  const { root, targetCommit } = releaseRepository(t);
+  annotateTargetTag(root);
+  commitWitness(
+    root,
+    taggedVerification(validSnapshot().verification),
+    "record the tag",
+  );
+
+  const loaded = loadRepositorySnapshot(root);
+  assert.equal(loaded.targetCommit, targetCommit);
+  assert.equal(validateReleasePacket(loaded).phase, "tagged");
+  assert.equal(validateReleasePacket(taggedSnapshot()).phase, "tagged");
+});
+
+test("rejects the tagged phase when the annotated target tag does not resolve", (t) => {
+  const tagged = taggedVerification(validSnapshot().verification);
+  const unresolved = /requires annotated tag v0\.4\.0 to resolve/u;
+
+  const absent = releaseRepository(t);
+  commitWitness(absent.root, tagged, "claim an absent tag");
+  assertPolicyRejection(
+    () => validateReleasePacket(loadRepositorySnapshot(absent.root)),
+    "E_RELEASE_PACKET_EVIDENCE",
+    unresolved,
+  );
+
+  const lightweight = releaseRepository(t);
+  git(lightweight.root, "tag", "--no-sign", "v0.4.0");
+  commitWitness(lightweight.root, tagged, "claim a lightweight tag");
+  assertPolicyRejection(
+    () => validateReleasePacket(loadRepositorySnapshot(lightweight.root)),
+    "E_RELEASE_PACKET_EVIDENCE",
+    unresolved,
+  );
+
+  const unreachable = releaseRepository(t);
+  git(unreachable.root, "switch", "-c", "abandoned-release");
+  writeFileSync(join(unreachable.root, "abandoned.txt"), "not merged\n");
+  git(unreachable.root, "add", ".");
+  git(unreachable.root, "commit", "-m", "abandoned");
+  annotateTargetTag(unreachable.root);
+  git(unreachable.root, "switch", "main");
+  assert.equal(
+    validateReleasePacket(loadRepositorySnapshot(unreachable.root)).phase,
+    "pre-publication",
+  );
+  commitWitness(unreachable.root, tagged, "claim an unreachable tag");
+  assertPolicyRejection(
+    () => validateReleasePacket(loadRepositorySnapshot(unreachable.root)),
+    "E_RELEASE_PACKET_EVIDENCE",
+    unresolved,
+  );
+
+  const source = releaseRepository(t);
+  annotateTargetTag(source.root);
+  commitWitness(source.root, tagged, "record the tag");
+  const shallow = mkdtempSync(join(tmpdir(), "colorful-release-packet-"));
+  t.after(() => rmSync(shallow, { recursive: true }));
+  git(
+    shallow,
+    "clone",
+    "--quiet",
+    "--depth",
+    "1",
+    "--no-tags",
+    `file://${source.root}`,
+    ".",
+  );
+  assertPolicyRejection(
+    () => validateReleasePacket(loadRepositorySnapshot(shallow)),
+    "E_RELEASE_PACKET_IDENTITY",
+    /no public release tag precedes 0\.4\.0/u,
+  );
+  assertPolicyRejection(
+    () =>
+      validateReleasePacket(
+        loadRepositorySnapshot(shallow, { publicTags: ["v0.3.0"] }),
+      ),
+    "E_RELEASE_PACKET_EVIDENCE",
+    unresolved,
+  );
+});
+
+test("rejects a tagged witness with an unavailable tag or completed publication", () => {
+  assertPolicyRejection(
+    () => {
+      const snapshot = taggedSnapshot();
+      snapshot.verification = snapshot.verification.replace(
+        "Annotated v0.4.0 tag: available.",
+        "Annotated v0.4.0 tag: not available.",
+      );
+      validateReleasePacket(snapshot);
+    },
+    "E_RELEASE_PACKET_EVIDENCE",
+    /keep annotated target tag v0\.4\.0 available during the tagged phase/u,
+  );
+  assertPolicyRejection(
+    () => {
+      const snapshot = taggedSnapshot();
+      snapshot.verification = replaceLevelTwoSection(
+        snapshot.verification,
+        "Publication evidence",
+        sectionBody(
+          snapshotForPhase("published").verification,
+          "Publication evidence",
+        ),
+      );
+      validateReleasePacket(snapshot);
+    },
+    "E_RELEASE_PACKET_EVIDENCE",
+    /'Publication evidence' must declare exactly one unavailable evidence state/u,
+  );
+});
+
+test("rejects regression through the tagged phase", (t) => {
+  const regression = /cannot regress from branch-base phase/u;
+  const backToPrePublication = validSnapshot();
+  backToPrePublication.previousPhase = "tagged";
+  assertPolicyRejection(
+    () => validateReleasePacket(backToPrePublication),
+    "E_RELEASE_PACKET_EVIDENCE",
+    regression,
+  );
+  const backToTagged = taggedSnapshot();
+  backToTagged.previousPhase = "published";
+  assertPolicyRejection(
+    () => validateReleasePacket(backToTagged),
+    "E_RELEASE_PACKET_EVIDENCE",
+    regression,
+  );
+
+  const forwardToTagged = taggedSnapshot();
+  forwardToTagged.previousPhase = "pre-publication";
+  assert.equal(validateReleasePacket(forwardToTagged).phase, "tagged");
+  const forwardToPublished = snapshotForPhase("published");
+  forwardToPublished.previousPhase = "tagged";
+  assert.equal(validateReleasePacket(forwardToPublished).phase, "published");
+
+  const { root } = releaseRepository(t);
+  annotateTargetTag(root);
+  commitWitness(
+    root,
+    taggedVerification(validSnapshot().verification),
+    "record the tag",
+  );
+  git(
+    root,
+    "update-ref",
+    "refs/remotes/origin/main",
+    gitOutput(root, "rev-parse", "HEAD"),
+  );
+  writeFileSync(join(root, "later.txt"), "later work on main\n");
+  git(root, "add", ".");
+  git(root, "commit", "-m", "later work");
+  const loaded = loadRepositorySnapshot(root);
+  assert.equal(loaded.previousPhase, "tagged");
+  assert.equal(validateReleasePacket(loaded).phase, "tagged");
+});
+
+const PREDECESSOR_VERIFICATION_PATH = "docs/goalposts/v0.4.0/verification.md";
+
+function successorSnapshot() {
+  const snapshot = validSnapshot();
+  snapshot.version = "0.4.1";
+  snapshot.previousTag = "v0.4.0";
+  snapshot.releasePath = "docs/goalposts/v0.4.1/release.md";
+  snapshot.verificationPath = "docs/goalposts/v0.4.1/verification.md";
+  snapshot.release = snapshot.release
+    .replace("# colorful-language v0.4.0", "# colorful-language v0.4.1")
+    .replace("Release 0.4.0 after v0.3.0", "Release 0.4.1 after v0.4.0");
+  snapshot.verification = snapshot.verification
+    .replace("# colorful-language v0.4.0", "# colorful-language v0.4.1")
+    .replace("Target version: 0.4.0", "Target version: 0.4.1")
+    .replace("Previous public tag: v0.3.0", "Previous public tag: v0.4.0")
+    .replace("Annotated v0.4.0 tag:", "Annotated v0.4.1 tag:");
+  return snapshot;
+}
+
+function writeSuccessorFiles(root) {
+  writeRepositorySnapshot(root, successorSnapshot());
+  mkdirSync(join(root, dirname(RELEASE_PATH)), { recursive: true });
+  writeFileSync(join(root, RELEASE_PATH), validSnapshot().release);
+}
+
+function successorRepository(t, predecessorWitness) {
+  const root = mkdtempSync(join(tmpdir(), "colorful-release-packet-"));
+  t.after(() => rmSync(root, { recursive: true }));
+  writeSuccessorFiles(root);
+  git(root, "init", "-b", "main");
+  git(root, "config", "user.email", "release-packet@example.invalid");
+  git(root, "config", "user.name", "Release Packet Test");
+  git(root, "add", ".");
+  git(root, "commit", "-m", "previous release");
+  git(root, "tag", "--no-sign", "-a", "v0.3.0", "-m", "release: v0.3.0");
+  writeFileSync(join(root, "predecessor-target.txt"), "predecessor\n");
+  git(root, "add", ".");
+  git(root, "commit", "-m", "predecessor target");
+  annotateTargetTag(root);
+  const predecessorCommit = gitOutput(root, "rev-parse", "HEAD");
+  writeFileSync(
+    join(root, PREDECESSOR_VERIFICATION_PATH),
+    predecessorWitness(predecessorCommit),
+  );
+  git(root, "add", ".");
+  git(root, "commit", "-m", "record the predecessor witness");
+  return { root };
+}
+
+function predecessorAtPhase(phase) {
+  return (predecessorCommit) =>
+    (phase === "tagged"
+      ? taggedVerification(validSnapshot().verification)
+      : snapshotForPhase(phase).verification
+    ).replace(TARGET_COMMIT, predecessorCommit);
+}
+
+test("rejects a predecessor witness that contradicts its own phase", (t) => {
+  const { root } = successorRepository(
+    t,
+    (commit) =>
+      `${predecessorAtPhase("tagged")(commit)}\nRetrospective status: completed.\n`,
+  );
+  assertPolicyRejection(
+    () => loadRepositorySnapshot(root),
+    "E_RELEASE_PACKET_EVIDENCE",
+    /v0\.4\.0\/verification\.md: section 'Retrospective' contradicts its unavailable state with completed or public evidence/u,
+  );
+});
+
+test("admits a predecessor witness only at a predecessor phase", (t) => {
+  for (const phase of ["tagged", "verified"]) {
+    const { root } = successorRepository(t, predecessorAtPhase(phase));
+    assertPolicyRejection(
+      () => loadRepositorySnapshot(root),
+      "E_RELEASE_PACKET_EVIDENCE",
+      new RegExp(
+        `previous release v0\\.4\\.0 is at release phase ${phase}; a new train is admitted only after release phase: retrospected`,
+        "u",
+      ),
+    );
+  }
+
+  const unbound = successorRepository(
+    t,
+    () => snapshotForPhase("retrospected").verification,
+  );
+  assertPolicyRejection(
+    () => loadRepositorySnapshot(unbound.root),
+    "E_RELEASE_PACKET_EVIDENCE",
+    /must contain the full commit behind annotated tag v0\.4\.0/u,
+  );
+
+  const { root } = successorRepository(t, predecessorAtPhase("retrospected"));
+  const loaded = loadRepositorySnapshot(root);
+  assert.equal(loaded.previousTag, "v0.4.0");
+  assert.equal(validateReleasePacket(loaded).phase, "pre-publication");
+});
+
+test("requires an earlier public tag behind a phase-machine predecessor", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "colorful-release-packet-"));
+  t.after(() => rmSync(root, { recursive: true }));
+  writeSuccessorFiles(root);
+  writeFileSync(
+    join(root, PREDECESSOR_VERIFICATION_PATH),
+    predecessorAtPhase("retrospected")(TARGET_COMMIT),
+  );
+  assertPolicyRejection(
+    () => loadRepositorySnapshot(root, { publicTags: ["v0.4.0"] }),
+    "E_RELEASE_PACKET_IDENTITY",
+    /no public release tag precedes predecessor v0\.4\.0/u,
+  );
+});
+
+test("admits the abandoned phase only from tagged and keeps it terminal", (t) => {
+  for (const previousPhase of [undefined, "tagged", "abandoned"]) {
+    const snapshot = snapshotForPhase("abandoned");
+    snapshot.previousPhase = previousPhase;
+    assert.equal(validateReleasePacket(snapshot).phase, "abandoned");
+  }
+  for (const previousPhase of [
+    "pre-publication",
+    "published",
+    "verified",
+    "retrospected",
+  ]) {
+    const snapshot = snapshotForPhase("abandoned");
+    snapshot.previousPhase = previousPhase;
+    assertPolicyRejection(
+      () => validateReleasePacket(snapshot),
+      "E_RELEASE_PACKET_EVIDENCE",
+      new RegExp(
+        `release phase abandoned can follow only branch-base phase tagged, not ${previousPhase}`,
+        "u",
+      ),
+    );
+  }
+  for (const phase of [
+    "pre-publication",
+    "tagged",
+    "published",
+    "verified",
+    "retrospected",
+  ]) {
+    const snapshot =
+      phase === "tagged" ? taggedSnapshot() : snapshotForPhase(phase);
+    snapshot.previousPhase = "abandoned";
+    assertPolicyRejection(
+      () => validateReleasePacket(snapshot),
+      "E_RELEASE_PACKET_EVIDENCE",
+      new RegExp(
+        `release phase ${phase} cannot follow branch-base phase abandoned, which is terminal`,
+        "u",
+      ),
+    );
+  }
+
+  const { root } = releaseRepository(t);
+  annotateTargetTag(root);
+  commitWitness(
+    root,
+    taggedVerification(validSnapshot().verification),
+    "record the tag",
+  );
+  git(
+    root,
+    "update-ref",
+    "refs/remotes/origin/main",
+    gitOutput(root, "rev-parse", "HEAD"),
+  );
+  commitWitness(
+    root,
+    abandonedVerification(validSnapshot().verification),
+    "abandon the tag",
+  );
+  const abandoned = loadRepositorySnapshot(root);
+  assert.equal(abandoned.previousPhase, "tagged");
+  assert.equal(validateReleasePacket(abandoned).phase, "abandoned");
+  git(
+    root,
+    "update-ref",
+    "refs/remotes/origin/main",
+    gitOutput(root, "rev-parse", "HEAD"),
+  );
+  commitWitness(
+    root,
+    taggedVerification(validSnapshot().verification),
+    "regress to tagged",
+  );
+  const regressed = loadRepositorySnapshot(root);
+  assert.equal(regressed.previousPhase, "abandoned");
+  assertPolicyRejection(
+    () => validateReleasePacket(regressed),
+    "E_RELEASE_PACKET_EVIDENCE",
+    /release phase tagged cannot follow branch-base phase abandoned, which is terminal/u,
+  );
+});
+
+test("requires the abandoned phase's evidence", () => {
+  const appendToSection = (heading, line) => (source) =>
+    replaceLevelTwoSection(
+      source,
+      heading,
+      `${sectionBody(source, heading)}\n${line}`,
+    );
+  const notApplicable = (name) =>
+    new RegExp(
+      `section '${name}' must declare exactly one not applicable evidence state`,
+      "u",
+    );
+  const contradicted = (name) =>
+    new RegExp(
+      `section '${name}' contradicts its not applicable state with completed or public evidence`,
+      "u",
+    );
+  const oneForwardVersion =
+    /section 'Retrospective' must contain exactly one 'Forward version' line/u;
+  const newerForwardVersion =
+    /forward version v0\.(?:4\.0|3\.9) must be newer than v0\.4\.0/u;
+  const cases = [
+    [
+      (source) =>
+        source.replace(
+          "Annotated v0.4.0 tag: available.",
+          "Annotated v0.4.0 tag: not available.",
+        ),
+      /keep annotated target tag v0\.4\.0 available during the abandoned phase/u,
+    ],
+    [
+      (source) =>
+        replaceLevelTwoSection(
+          source,
+          "Publication evidence",
+          sectionBody(
+            snapshotForPhase("published").verification,
+            "Publication evidence",
+          ),
+        ),
+      notApplicable("Publication evidence"),
+    ],
+    [
+      (source) =>
+        replaceLevelTwoSection(
+          source,
+          "Publication evidence",
+          "Evidence state: unavailable.\n\n- Tag and registries: not available.",
+        ),
+      notApplicable("Publication evidence"),
+    ],
+    [
+      appendToSection(
+        "Publication evidence",
+        `- Publish workflow: ${PUBLISH_WORKFLOW}.`,
+      ),
+      contradicted("Publication evidence"),
+    ],
+    [
+      appendToSection(
+        "Publication evidence",
+        `- Tag target commit: ${TARGET_COMMIT}.`,
+      ),
+      contradicted("Publication evidence"),
+    ],
+    [
+      (source) =>
+        replaceLevelTwoSection(
+          source,
+          "Public verification",
+          sectionBody(
+            snapshotForPhase("verified").verification,
+            "Public verification",
+          ),
+        ),
+      notApplicable("Public verification"),
+    ],
+    [
+      appendToSection(
+        "Public verification",
+        "- Verification result: passed on 2026-07-30.",
+      ),
+      contradicted("Public verification"),
+    ],
+    [
+      (source) =>
+        source.replace(
+          "## Retrospective\n\nEvidence state: completed.",
+          "## Retrospective\n\nEvidence state: unavailable.",
+        ),
+      /section 'Retrospective' must declare exactly one completed evidence state/u,
+    ],
+    [
+      (source) => source.replace("Retrospective status: completed.\n\n", ""),
+      /section 'Retrospective' must contain exactly one completed retrospective status/u,
+    ],
+    [
+      (source) =>
+        source.replace(
+          "Retrospective status: completed.",
+          "Retrospective status: completed.\n\nRetrospective status: completed.",
+        ),
+      /section 'Retrospective' must contain exactly one completed retrospective status/u,
+    ],
+    ...[
+      "Planned versus actual",
+      "Fallout",
+      "Repeatable wins",
+      "Next recommendation",
+    ].map((label) => [
+      (source) => source.replace(new RegExp(`^- ${label}:.*\\n?`, "mu"), ""),
+      new RegExp(
+        `section 'Retrospective' must contain exactly one non-empty '${label}' entry`,
+        "u",
+      ),
+    ]),
+    [
+      (source) => source.replace("\n- Forward version: v0.4.1.", ""),
+      oneForwardVersion,
+    ],
+    [
+      (source) =>
+        source.replace(
+          "- Forward version: v0.4.1.",
+          "- Forward version: v0.4.1.\n- Forward version: v0.4.2.",
+        ),
+      oneForwardVersion,
+    ],
+    [
+      (source) =>
+        source.replace(
+          "- Forward version: v0.4.1.",
+          "- Forward version: v0.4.1-rc.1.",
+        ),
+      /section 'Retrospective' must name its forward version as one stable vX\.Y\.Z version/u,
+    ],
+    [
+      (source) =>
+        source.replace(
+          "- Forward version: v0.4.1.",
+          "- Forward version: v0.4.0.",
+        ),
+      newerForwardVersion,
+    ],
+    [
+      (source) =>
+        source.replace(
+          "- Forward version: v0.4.1.",
+          "- Forward version: v0.3.9.",
+        ),
+      newerForwardVersion,
+    ],
+  ];
+  for (const [mutate, message] of cases) {
+    const snapshot = snapshotForPhase("abandoned");
+    snapshot.verification = mutate(snapshot.verification);
+    assertPolicyRejection(
+      () => validateReleasePacket(snapshot),
+      "E_RELEASE_PACKET_EVIDENCE",
+      message,
+    );
+  }
+
+  const taggedNotApplicable = taggedSnapshot();
+  taggedNotApplicable.verification = replaceLevelTwoSection(
+    taggedNotApplicable.verification,
+    "Publication evidence",
+    ABANDONED_PUBLICATION,
+  );
+  assertPolicyRejection(
+    () => validateReleasePacket(taggedNotApplicable),
+    "E_RELEASE_PACKET_EVIDENCE",
+    /section 'Publication evidence' must declare exactly one unavailable evidence state/u,
+  );
+  const retrospectedForward = snapshotForPhase("retrospected");
+  retrospectedForward.verification = retrospectedForward.verification.replace(
+    "- Next recommendation: begin held-out validation.",
+    "- Next recommendation: begin held-out validation.\n- Forward version: v0.4.1.",
+  );
+  assertPolicyRejection(
+    () => validateReleasePacket(retrospectedForward),
+    "E_RELEASE_PACKET_EVIDENCE",
+    /only the abandoned phase names a forward version; release phase retrospected does not/u,
+  );
+});
+
+test("admits the abandoned phase only while the annotated target tag resolves", (t) => {
+  const abandoned = abandonedVerification(validSnapshot().verification);
+  const unresolved =
+    /release phase abandoned requires annotated tag v0\.4\.0 to resolve/u;
+
+  const annotated = releaseRepository(t);
+  annotateTargetTag(annotated.root);
+  commitWitness(annotated.root, abandoned, "abandon the tag");
+  assert.equal(
+    validateReleasePacket(loadRepositorySnapshot(annotated.root)).phase,
+    "abandoned",
+  );
+
+  const absent = releaseRepository(t);
+  commitWitness(absent.root, abandoned, "abandon an absent tag");
+  assertPolicyRejection(
+    () => validateReleasePacket(loadRepositorySnapshot(absent.root)),
+    "E_RELEASE_PACKET_EVIDENCE",
+    unresolved,
+  );
+
+  const lightweight = releaseRepository(t);
+  git(lightweight.root, "tag", "--no-sign", "v0.4.0");
+  commitWitness(lightweight.root, abandoned, "abandon a lightweight tag");
+  assertPolicyRejection(
+    () => validateReleasePacket(loadRepositorySnapshot(lightweight.root)),
+    "E_RELEASE_PACKET_EVIDENCE",
+    unresolved,
+  );
+});
+
+test("admits an abandoned predecessor only with its retrospective and forward version", (t) => {
+  const { root } = successorRepository(t, predecessorAtPhase("abandoned"));
+  const loaded = loadRepositorySnapshot(root);
+  assert.equal(loaded.previousTag, "v0.4.0");
+  assert.equal(validateReleasePacket(loaded).phase, "pre-publication");
+
+  for (const [mutate, message] of [
+    [
+      (source) =>
+        source.replace(
+          "## Retrospective\n\nEvidence state: completed.",
+          "## Retrospective\n\nEvidence state: unavailable.",
+        ),
+      /v0\.4\.0\/verification\.md: section 'Retrospective' must declare exactly one completed evidence state/u,
+    ],
+    [
+      (source) => source.replace("\n- Forward version: v0.4.1.", ""),
+      /v0\.4\.0\/verification\.md: section 'Retrospective' must contain exactly one 'Forward version' line/u,
+    ],
+  ]) {
+    const incomplete = successorRepository(t, (commit) =>
+      mutate(predecessorAtPhase("abandoned")(commit)),
+    );
+    assertPolicyRejection(
+      () => loadRepositorySnapshot(incomplete.root),
+      "E_RELEASE_PACKET_EVIDENCE",
+      message,
+    );
+  }
+});
+
+test("rejects a forward version anywhere in a witness that is not abandoned", () => {
+  for (const [phase, heading] of [
+    ["tagged", "Status"],
+    ["tagged", "Pre-publication evidence"],
+    ["retrospected", "Publication evidence"],
+  ]) {
+    const snapshot =
+      phase === "tagged" ? taggedSnapshot() : snapshotForPhase(phase);
+    snapshot.verification = replaceLevelTwoSection(
+      snapshot.verification,
+      heading,
+      `${sectionBody(snapshot.verification, heading)}\n- Forward version: v0.4.1.`,
+    );
+    assertPolicyRejection(
+      () => validateReleasePacket(snapshot),
+      "E_RELEASE_PACKET_EVIDENCE",
+      new RegExp(
+        `only the abandoned phase names a forward version; release phase ${phase} does not`,
+        "u",
+      ),
+    );
+  }
+});
+
+test("admits only the Retrospective forward version in an abandoned witness", () => {
+  for (const heading of ["Status", "Pre-publication evidence"]) {
+    const snapshot = snapshotForPhase("abandoned");
+    snapshot.verification = replaceLevelTwoSection(
+      snapshot.verification,
+      heading,
+      `${sectionBody(snapshot.verification, heading)}\n- Forward version: v0.4.2.`,
+    );
+    assertPolicyRejection(
+      () => validateReleasePacket(snapshot),
+      "E_RELEASE_PACKET_EVIDENCE",
+      /witness must contain exactly one 'Forward version' line, in section 'Retrospective'/u,
+    );
+  }
+});
+
+test("the checked-in v0.4.1 release packet satisfies the policy", () => {
   assert.doesNotThrow(() => validateReleasePacket(loadRepositorySnapshot()));
 });
 
-test("documentation spine links the planned packet and witness", () => {
+test("the checked-in v0.4.2 packet follows the never-published v0.4.1", () => {
+  const snapshot = loadRepositorySnapshot();
+  assert.equal(snapshot.version, "0.4.2");
+  assert.equal(snapshot.previousTag, "v0.4.1");
+  const status = sectionBody(snapshot.verification, "Status");
+  assert.match(status, /`v0\.4\.1` was tagged[\s\S]*and never published\b/u);
+  assert.match(status, /\bthe last published release is `v0\.3\.0`/u);
+});
+
+test("documentation spine links the published v0.4.2 packet and witness", () => {
   const documentationIndex = readFileSync(
     new URL("../docs/README.md", import.meta.url),
     "utf8",
   );
-  const plannedEntry = documentationIndex
+  const publishedEntry = documentationIndex
     .split("\n- ")
-    .find((entry) => entry.startsWith("**Planned v0.4.0:**"));
-  assert.ok(plannedEntry, "docs/README.md must list planned v0.4.0");
-  assert.match(plannedEntry, /\(goalposts\/v0\.4\.0\/release\.md\)/u);
+    .find((entry) => entry.startsWith("**Published v0.4.2:**"));
+  assert.ok(publishedEntry, "docs/README.md must list published v0.4.2");
+  assert.match(publishedEntry, /\(goalposts\/v0\.4\.2\/release\.md\)/u);
   assert.match(
-    plannedEntry,
+    publishedEntry,
+    /\(goalposts\/v0\.4\.2\/verification\.md\)/u,
+  );
+  assert.match(publishedEntry, /\bTagged at `4036247` and\s+published\b/u);
+});
+
+test("documentation spine records the abandoned v0.4.1", () => {
+  const documentationIndex = readFileSync(
+    new URL("../docs/README.md", import.meta.url),
+    "utf8",
+  );
+  const abandonedEntry = documentationIndex
+    .split("\n- ")
+    .find((entry) => entry.startsWith("**Abandoned v0.4.1:**"));
+  assert.ok(abandonedEntry, "docs/README.md must list abandoned v0.4.1");
+  assert.match(abandonedEntry, /\(goalposts\/v0\.4\.1\/release\.md\)/u);
+  assert.match(
+    abandonedEntry,
+    /\(goalposts\/v0\.4\.1\/verification\.md\)/u,
+  );
+  assert.match(abandonedEntry, /\bwas tagged\s+and never published\b/u);
+});
+
+test("documentation spine records the abandoned v0.4.0", () => {
+  const documentationIndex = readFileSync(
+    new URL("../docs/README.md", import.meta.url),
+    "utf8",
+  );
+  const abandonedEntry = documentationIndex
+    .split("\n- ")
+    .find((entry) => entry.startsWith("**Abandoned v0.4.0:**"));
+  assert.ok(abandonedEntry, "docs/README.md must list abandoned v0.4.0");
+  assert.match(abandonedEntry, /\(goalposts\/v0\.4\.0\/release\.md\)/u);
+  assert.match(
+    abandonedEntry,
     /\(goalposts\/v0\.4\.0\/verification\.md\)/u,
   );
-  assert.match(plannedEntry, /\bnot yet tagged or published\b/u);
+  assert.match(abandonedEntry, /\bwas tagged\s+and never published\b/u);
 });

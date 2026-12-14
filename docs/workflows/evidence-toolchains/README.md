@@ -15,7 +15,7 @@ These checked-in versions are the reproducibility oracle:
 | TypeScript | 5.9.3 | root and VS Code `package.json` / `package-lock.json` pairs |
 | Ruby | 3.4.10 | `.github/workflows/release.yml` |
 | cargo-mutants | 27.0.0 | `scripts/check-ir-validator-mutants.sh` |
-| proptest | 1.11.0 | root `Cargo.toml` / `Cargo.lock` pair |
+| proptest | 1.12.0 | root `Cargo.toml` / `Cargo.lock` pair |
 | libfuzzer-sys | 0.4.13 | `fuzz/Cargo.toml` / `fuzz/Cargo.lock` pair |
 | cargo-fuzz | 0.13.2 | `scripts/check-property-fuzz-policy.mjs` |
 
@@ -32,7 +32,8 @@ the IR topic owns the behavioral evidence.
 Ruby is a release-only evidence runtime. The tag workflow installs Ruby 3.4.10
 through the reviewed full-SHA `ruby/setup-ruby` action before syntax-checking
 the generated Homebrew formula. `scripts/check-release-distribution.mjs`
-rejects a different action commit, Ruby release, or setup input; normal
+validates the `ruby/setup-ruby` action identity, full-SHA pin syntax,
+allowed step fields, and `ruby-version` (`3.4.10`) input; normal
 repository JavaScript and Rust evidence does not depend on Ruby.
 
 ## Property and fuzz evidence
@@ -146,7 +147,7 @@ Dependabot checks six independent weekly dependency sources from
 | `zed-cargo` | Standalone Zed Cargo workspace and lockfile | Zed-only revert |
 | `fuzz-cargo` | Direct standalone fuzz-runtime dependencies and fuzz lockfile | Fuzz-runtime-only revert |
 | `root-node` | Root evidence tooling except TypeScript | Evidence-tooling revert |
-| `vscode` | VS Code packages except TypeScript and the host-pinned `@types/node` release | Editor-adapter revert |
+| `vscode` | VS Code packages except TypeScript, the host-pinned `@types/node` release, and `@types/vscode` | Editor-adapter revert |
 
 For the `github-actions` group, the checked-in workflow family is the action
 pin authority.
@@ -239,7 +240,12 @@ same reviewed pull request. Both npm update sources explicitly ignore
 cross-graph exact-version invariant. The VS Code source also ignores every
 `@types/node` update because the exact declaration release and minimum-host API
 compile are one extension-host compatibility policy. Any declaration update
-requires a coordinated policy and package-smoke change. A Dependabot lockfile
+requires a coordinated policy and package-smoke change. The VS Code source
+likewise ignores every `@types/vscode` update: the extension's `engines.vscode`
+floor is 1.91 and `vsce` refuses to package an extension whose `@types/vscode`
+is newer than its engine, so a newer declaration fails the whole `vscode`
+group. Raise the engine floor and the declaration together, in a reviewed
+runtime-support change, rather than through Dependabot. A Dependabot lockfile
 update must not silently move that pin.
 
 Run the update-policy evidence directly with:

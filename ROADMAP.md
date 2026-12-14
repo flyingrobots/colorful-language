@@ -30,7 +30,7 @@ compile only what the target can prove.*
 | # | Depth | Reach | Milestone / epic | Status |
 | --- | --- | --- | --- | --- |
 | 0 | Closed-class lexical highlighting | CLI (ANSI) + LSP (semantic tokens) | [Goalpost 0](https://github.com/flyingrobots/colorful-language/milestone/1) | ✅ released v0.1.0 |
-| 1 | **Surface IR** — `colorful.syntax/v1`, a Wesley-generated GraphQL contract (Rust + TS) | graft (agent reads), jedit | [IR Spine](https://github.com/flyingrobots/colorful-language/milestone/4) · [#11](https://github.com/flyingrobots/colorful-language/issues/11) | 🚧 core IR released v0.2.1; consumers open; projection/artifact-hardening slices shipped [#57](https://github.com/flyingrobots/colorful-language/issues/57), [#58](https://github.com/flyingrobots/colorful-language/issues/58), [#59](https://github.com/flyingrobots/colorful-language/issues/59), [#60](https://github.com/flyingrobots/colorful-language/issues/60), [#61](https://github.com/flyingrobots/colorful-language/issues/61), [#62](https://github.com/flyingrobots/colorful-language/issues/62), [#63](https://github.com/flyingrobots/colorful-language/issues/63), [#64](https://github.com/flyingrobots/colorful-language/issues/64); a v0.4.0 hardening pass (producer `PassIdentity`, a `colorful-projection` crate, structured path-aware validation errors closing [#69](https://github.com/flyingrobots/colorful-language/issues/69); README architecture accuracy closing [#72](https://github.com/flyingrobots/colorful-language/issues/72); a documented, tested UTF-8 file/stdin input contract closing [#75](https://github.com/flyingrobots/colorful-language/issues/75); a validated IR-witness TypeScript leg closing [#77](https://github.com/flyingrobots/colorful-language/issues/77); a committed IR invariant fixture corpus closing [#101](https://github.com/flyingrobots/colorful-language/issues/101); a Wesley-generated contract outputs drift check closing [#103](https://github.com/flyingrobots/colorful-language/issues/103)) carries breaking API changes — staged for v0.4.0 and not yet tagged, see `CHANGELOG.md`'s 0.4.0 section |
+| 1 | **Surface IR** — `colorful.syntax/v1`, a Wesley-generated GraphQL contract (Rust + TS) | graft (agent reads), jedit | [IR Spine](https://github.com/flyingrobots/colorful-language/milestone/4) · [#11](https://github.com/flyingrobots/colorful-language/issues/11) | 🚧 core IR released v0.2.1; consumers open; projection/artifact-hardening slices shipped [#57](https://github.com/flyingrobots/colorful-language/issues/57), [#58](https://github.com/flyingrobots/colorful-language/issues/58), [#59](https://github.com/flyingrobots/colorful-language/issues/59), [#60](https://github.com/flyingrobots/colorful-language/issues/60), [#61](https://github.com/flyingrobots/colorful-language/issues/61), [#62](https://github.com/flyingrobots/colorful-language/issues/62), [#63](https://github.com/flyingrobots/colorful-language/issues/63), [#64](https://github.com/flyingrobots/colorful-language/issues/64); a v0.4.0 hardening pass (producer `PassIdentity`, a `colorful-projection` crate, structured path-aware validation errors closing [#69](https://github.com/flyingrobots/colorful-language/issues/69); README architecture accuracy closing [#72](https://github.com/flyingrobots/colorful-language/issues/72); a documented, tested UTF-8 file/stdin input contract closing [#75](https://github.com/flyingrobots/colorful-language/issues/75); a validated IR-witness TypeScript leg closing [#77](https://github.com/flyingrobots/colorful-language/issues/77); a committed IR invariant fixture corpus closing [#101](https://github.com/flyingrobots/colorful-language/issues/101); a Wesley-generated contract outputs drift check closing [#103](https://github.com/flyingrobots/colorful-language/issues/103)) carries breaking API changes — staged for v0.4.2, the first installable 0.4 release, because v0.4.0 and v0.4.1 were tagged and never published, see `CHANGELOG.md`'s 0.4.0 section |
 | 2 | Prose linter (Analyzer: passive voice, run-ons, weak words) | LSP diagnostics + CLI warnings | [Goalpost 1](https://github.com/flyingrobots/colorful-language/milestone/2) · [#6](https://github.com/flyingrobots/colorful-language/issues/6) | ✅ released v0.2.1 |
 | 3 | — | **VS Code extension** + Neovim / Helix / Zed / Emacs / JetBrains recipes | [Editor Reach](https://github.com/flyingrobots/colorful-language/milestone/5) · [#12](https://github.com/flyingrobots/colorful-language/issues/12) | 🚧 source integrations released v0.2.1; packaging open |
 | 4 | Open-class POS disambiguation (noun/verb/adj/adv) + custom legend + theme | richer color in every surface | [Goalpost 2](https://github.com/flyingrobots/colorful-language/milestone/3) · [#7](https://github.com/flyingrobots/colorful-language/issues/7) | 🚧 core/default path released v0.3.0; shipped slices [#38](https://github.com/flyingrobots/colorful-language/issues/38), [#40](https://github.com/flyingrobots/colorful-language/issues/40), [#44](https://github.com/flyingrobots/colorful-language/issues/44), [#46](https://github.com/flyingrobots/colorful-language/issues/46), and Unicode CLI/LSP position parity [#125](https://github.com/flyingrobots/colorful-language/issues/125); theme/package polish open |
@@ -170,11 +170,11 @@ observe public-contract regressions before they ship.
   [#207](https://github.com/flyingrobots/colorful-language/issues/207) after
   the public-API and workflow-security gates.
   <!-- roadmap-primary: delivered #207 -->
-- **Parked coverage presentation:** render the existing coverage policy and
+- **Delivered coverage presentation:** render the existing coverage policy and
   report as one deterministic local and hosted delta summary
   [#210](https://github.com/flyingrobots/colorful-language/issues/210) without
   creating a second coverage gate.
-  <!-- roadmap-primary: parked #210 -->
+  <!-- roadmap-primary: delivered #210 -->
 - **Delivered public-rustdoc hygiene:** replace public API links to private
   lexicon tables with stable public-facing documentation and make
   warning-denying package rustdoc a hosted and local release-preparation gate
@@ -190,11 +190,11 @@ observe public-contract regressions before they ship.
   roadmap's sole authority, fail-closed policy, and stable diagnostics
   [#250](https://github.com/flyingrobots/colorful-language/issues/250).
   <!-- roadmap-primary: delivered #250 -->
-- **Parked roadmap-checker decomposition:** restore meaningful maintenance
-  headroom by splitting one coherent policy owner from the checker after the
-  active distribution lane publishes its existing evidence machinery
+- **Delivered roadmap-checker decomposition:** restore meaningful maintenance
+  headroom by splitting architecture-accountability interpretation into a pure
+  policy owner with per-owner source budgets and exact process contracts
   [#257](https://github.com/flyingrobots/colorful-language/issues/257).
-  <!-- roadmap-primary: parked #257 -->
+  <!-- roadmap-primary: delivered #257 -->
 - **Delivered delivery-axis repair:** keep goalposts and versioned release trains
   independently representable before formal v0.4.0 planning begins
   [#261](https://github.com/flyingrobots/colorful-language/issues/261).
@@ -240,6 +240,33 @@ observe public-contract regressions before they ship.
   [#291](https://github.com/flyingrobots/colorful-language/issues/291), before
   the v0.4.0 packet freezes the shipping graph.
   <!-- roadmap-primary: delivered #291 -->
+- **Delivered merge-gate restoration:** clear the locked RustSec and VS Code
+  tooling advisories, make the package witness resolve the reviewed
+  `Cargo.lock`, restore the advisory stable-Rust lane, and carry the queued
+  Dependabot updates with the sibling lockfile edits Dependabot cannot make
+  [#334](https://github.com/flyingrobots/colorful-language/issues/334).
+  <!-- roadmap-primary: delivered #334 -->
+- **Delivered reviewed roadmap parser pins:** the roadmap inventory gate adopts
+  `mdast-util-from-markdown` 2.1.0 and `micromark-extension-gfm-table` 2.1.2,
+  with the exact pins, the lockfile, and the pinned-release self-test moving
+  together
+  [#336](https://github.com/flyingrobots/colorful-language/issues/336).
+- **Delivered the reviewed setup-ruby pin:** the release workflow,
+  `EXPECTED_FORMULA_RUBY`, and the release-distribution self-test move together
+  to `ruby/setup-ruby` v1.335.0
+  [#337](https://github.com/flyingrobots/colorful-language/issues/337).
+- **Delivered the `@types/vscode` ignore:** the VS Code Dependabot source stops
+  proposing `@types/vscode` updates above the `engines.vscode` floor, with the
+  policy checker and its self-test moving together
+  [#352](https://github.com/flyingrobots/colorful-language/issues/352).
+- **Delivered the Vale timeout test warm-up:** the timeout test pays the
+  first-launch cost of its fake script in setup, through the adapter's own
+  `ValeAnalyzer::discover` startup path and its busy-executable retry, so a
+  slow first launch cannot fail its discovery step and the warm-up cannot fail
+  on a briefly busy executable, with production deadlines and the test's
+  assertions unchanged
+  [#365](https://github.com/flyingrobots/colorful-language/issues/365),
+  [#367](https://github.com/flyingrobots/colorful-language/issues/367).
 - **Delivered the v0.4.0 snapshot preparation:** promote the accumulated
   `Unreleased` ledger into a dated `0.4.0` section, de-tense entries that
   described shipped work as still queued, refresh the pre-publication witness
@@ -253,6 +280,13 @@ observe public-contract regressions before they ship.
   the release boundary before final preflight
   [#301](https://github.com/flyingrobots/colorful-language/issues/301).
   <!-- roadmap-primary: delivered #301 -->
+- **Delivered the pre-tag v0.4.0 packet reconciliation:** move the entries
+  that merged after the 0.4.0 stamp into the dated 0.4.0 ledger, retake the
+  witness scope inventory against current `main`, admit the work that merged
+  instead of holding it, and record the failed 2026-11-24 final preflight
+  without authorizing a tag
+  [#359](https://github.com/flyingrobots/colorful-language/issues/359).
+  <!-- roadmap-primary: delivered #359 -->
 - **Delivered v0.4.0 packet admission:** derive the planned packet from current
   workspace and completed-release identity; require exact version tokens,
   uniquely labeled goalposts with observable acceptance oracles, and an
@@ -260,19 +294,85 @@ observe public-contract regressions before they ship.
   evidence explicitly unavailable until real public oracles exist
   [#280](https://github.com/flyingrobots/colorful-language/issues/280).
   <!-- roadmap-primary: delivered #280 -->
-- **Active v0.4.0 release train:** keep the reviewed packet, current phase,
-  public evidence, fallout, and final closure under one versioned tracker while
-  slice issues retain their architectural goalposts
+- **Closed v0.4.0 release train, superseded by v0.4.2:** the tracker keeps the
+  reviewed packet and the abandoned `v0.4.0` publication on record; as the
+  owner decided on
+  [#381](https://github.com/flyingrobots/colorful-language/issues/381), it was
+  closed as superseded by `[release] v0.4.2`
+  ([#457](https://github.com/flyingrobots/colorful-language/issues/457))
   [#283](https://github.com/flyingrobots/colorful-language/issues/283).
-  <!-- roadmap-primary: active #283 -->
+  <!-- roadmap-primary: delivered #283 -->
+- **Delivered the v0.4.0 tag:** after final preflight passed from clean,
+  aligned `main`, the owner pushed the annotated `v0.4.0` tag at that commit;
+  the witness records only the publication, public verification, and
+  retrospective evidence actually observed
+  [#345](https://github.com/flyingrobots/colorful-language/issues/345).
+  <!-- roadmap-primary: delivered #345 -->
+- **Delivered tag-time packet admission:** admit `pre-publication` on the
+  exact commit the annotated target tag resolves to, reject it on any later
+  commit, and add a `tagged` witness phase for a tag that exists before
+  publication completes; the v0.4.0 witness records its failed tag workflow
+  and that nothing was published
+  [#370](https://github.com/flyingrobots/colorful-language/issues/370).
+  <!-- roadmap-primary: delivered #370 -->
+- **Delivered the release workflow dry run:** a manual run of the release
+  workflow on `main` exercises admission, the native builds, and packaging
+  without publishing, so final preflight is followed by a green dry run before
+  the v0.4.1 tag
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+- **Documented the unrecoverable-tag path:** the release runbook says that a
+  tag whose own tree cannot pass admission is not republished or moved, is
+  patched forward under a new version, and how to recognise the case
+  [#384](https://github.com/flyingrobots/colorful-language/issues/384).
+- **Delivered current references for the tagged v0.4.0:** the documentation
+  index, README, roadmap, and v0.4.0 witness state that the annotated tag
+  exists and that nothing was published for it
+  [#386](https://github.com/flyingrobots/colorful-language/issues/386).
 - **Delivered release-witness transitions:** extend the pre-publication admission
   state machine with explicit published, verified, and retrospective evidence
   gates before the public distribution authority closes
   [#281](https://github.com/flyingrobots/colorful-language/issues/281).
   <!-- roadmap-primary: delivered #281 -->
-- **Roadmap follow-up triage:** keep the checker decomposition behind active
-  distribution and the cursor-complete transport idea in the scale-triggered
-  experiment backlog
+- **Review bot label allowlist:** configure CodeRabbit's issue labelling in
+  `.coderabbit.yaml` with a list that omits `slice`, because the roadmap check
+  treats that label as authoritative; the hosted check that the bot honours it
+  is recorded on the issue
+  [#371](https://github.com/flyingrobots/colorful-language/issues/371).
+- **Fuzz lockfile version source:** list `fuzz/Cargo.lock` in the release
+  profile and check its workspace crate versions against the workspace version,
+  so a stale entry is named before the `--locked` lockfile error
+  [#385](https://github.com/flyingrobots/colorful-language/issues/385).
+- **Predecessor witness judged by the phase rules:** a predecessor newer than
+  v0.3.0 must pass the witness phase matrix and be at `retrospected` before a
+  new train is admitted, so a contradictory witness can no longer stand in for
+  a completed release; the terminal phase for an abandoned tag is
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387)
+  [#383](https://github.com/flyingrobots/colorful-language/issues/383).
+- **Abandoned witness phase:** a tagged witness whose publication was abandoned
+  moves to the terminal `abandoned` phase, with publication and public
+  verification not applicable, a completed retrospective, and a forward
+  version; the predecessor rule accepts it, and the v0.4.0 witness is there
+  with `v0.4.1` as its forward version
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387).
+- **v0.4.1 release preparation:** set every release version source to 0.4.1,
+  admit the v0.4.1 packet and pre-publication witness with `v0.4.0` as the
+  scope baseline and `v0.3.0` as the baseline for the user-facing notes, cut
+  the `0.4.1` changelog section, and pass release preparation; final
+  preflight, the release dry run, the tag, and the `[release] v0.4.1` tracker
+  follow the merge
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388).
+- **v0.4.2 release preparation:** after `v0.4.1` was abandoned at
+  `3cd2772` ([#453](https://github.com/flyingrobots/colorful-language/issues/453))
+  and `release.yml` SBOM cleanup landed
+  ([#447](https://github.com/flyingrobots/colorful-language/issues/447)), set
+  every release version source to `0.4.2`, admit the `v0.4.2` packet and
+  pre-publication witness, and cut the `0.4.2` changelog section; final
+  preflight, the release dry run, the tag, and the `[release] v0.4.2` tracker
+  follow the merge
+  [#455](https://github.com/flyingrobots/colorful-language/issues/455).
+- **Roadmap follow-up triage:** retain the cursor-complete transport idea in the
+  scale-triggered experiment backlog; checker decomposition shipped through
+  [#257](https://github.com/flyingrobots/colorful-language/issues/257)
   [#260](https://github.com/flyingrobots/colorful-language/issues/260).
   <!-- roadmap-primary: delivered #260 -->
 - **Delivered process-test determinism:** replace the Vale timeout fixture's
@@ -419,9 +519,8 @@ was installed, and reach the first useful editor result.
   [#141](https://github.com/flyingrobots/colorful-language/issues/141).
   <!-- roadmap-primary: delivered #141 -->
 - **Delivered package evidence:** one scripted LSP transcript now covers Plain
-  Text and Markdown; a bundled VSIX clean-installs in pinned VS Code; the same
-  bytes are the Open VSX input; and the isolated Zed registry source builds to
-  Wasm
+  Text and Markdown; a bundled VSIX clean-installs in pinned VS Code and becomes
+  the sole future GitHub Release VSIX; and the isolated Zed source builds to Wasm
   [#136](https://github.com/flyingrobots/colorful-language/issues/136).
   <!-- roadmap-primary: delivered #136 -->
 - **Delivered pre-publication Markdown correctness:** suppress diagnostics and
@@ -429,16 +528,20 @@ was installed, and reach the first useful editor result.
   coordinate-preserving adapter shared by the CLI and LSP
   [#241](https://github.com/flyingrobots/colorful-language/issues/241).
   <!-- roadmap-primary: delivered #241 -->
-- **Active publication:** the tag workflow now encodes native Linux x86-64,
-  Apple Silicon, and Windows x86-64 archives, checksums, provenance, one
-  smoke-tested VSIX for both registries, licensed Zed source packaging, and an
-  observational first-highlight witness
-  [#245](https://github.com/flyingrobots/colorful-language/issues/245). Public
-  VS Code/Open VSX/Zed URLs, clean-machine release evidence, and rollback proof
-  remain open
-  [#154](https://github.com/flyingrobots/colorful-language/issues/154).
+- **Delivered publication machinery:** the tag workflow now encodes native
+  Linux x86-64, Apple Silicon, and Windows x86-64 archives, checksums,
+  provenance, one smoke-tested GitHub Release VSIX, licensed Zed source
+  packaging, and an observational first-highlight witness without requiring
+  marketplace credentials
+  ([#245](https://github.com/flyingrobots/colorful-language/issues/245) and
+  [#154](https://github.com/flyingrobots/colorful-language/issues/154)). The
+  `v0.4.0` tag was never published; the `v0.4.1` tag and public verification
+  belong to the `[release] v0.4.1` train that the v0.4.1 packet opens after
+  merge, succeeding
+  [#283](https://github.com/flyingrobots/colorful-language/issues/283);
+  external editor-registry listings are optional follow-up channels.
   <!-- roadmap-primary: delivered #245 -->
-  <!-- roadmap-primary: active #154 -->
+  <!-- roadmap-primary: delivered #154 -->
 - **Delivered operator-install machinery:** generate and verify one formula from
   synchronized native CLI/LSP archives
   [#251](https://github.com/flyingrobots/colorful-language/issues/251), then
@@ -601,7 +704,8 @@ editor adapters. The Goalpost 2 epic remains open for theme visibility and
 packaging polish. The v0.4.0 hardening pass under Phase 1 carries breaking API
 changes — producer `PassIdentity`, the `colorful-projection` crate, and
 structured, path-aware `ValidationError`s — each recorded in `CHANGELOG.md`'s
-0.4.0 section. See
+0.4.0 section. `v0.4.0` was tagged and never published, so that work is
+prepared for release as `v0.4.1`. See
 [`CHANGELOG.md`](CHANGELOG.md), the
 [v0.1.0 release packet](docs/goalposts/v0.1.0/release.md), the
 [v0.2.1 release packet](docs/goalposts/v0.2.1/release.md), and the

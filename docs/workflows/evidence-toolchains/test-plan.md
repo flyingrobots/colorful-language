@@ -208,6 +208,22 @@ bounded property/fuzz evidence tracked by
   `scripts/check-dependency-update-policy.test.mjs`, the `docs` job in
   `.github/workflows/ci.yml`, and `scripts/release-prep.sh`. *Status:*
   implemented.
+- **ETC-7b** — *Requirement:* ETC-9. *Behavior:* the VS Code Dependabot source
+  ignores every `@types/vscode` update, because the extension's
+  `engines.vscode` floor is 1.91 and `vsce` refuses to package an extension
+  whose `@types/vscode` is newer than its engine. *Oracle:* the dependency
+  update policy checker expects the `@types/vscode` all-update exclusion beside
+  `typescript` and `@types/node`, accepts the reviewed configuration, rejects
+  the repository when that exclusion is absent, and still rejects an
+  unexpected extra exclusion. *Evidence type:* executable policy checker and
+  mutation test. *Tracking:*
+  [#352](https://github.com/flyingrobots/colorful-language/issues/352).
+  *Evidence:* `.github/dependabot.yml`;
+  `scripts/check-dependency-update-policy.mjs`;
+  `scripts/check-dependency-update-policy.test.mjs` tests `rejects automatic
+  VS Code host declaration updates`, `rejects an unexpected extra VS Code
+  exclusion`, and `the checked-in update and workflow policy passes`.
+  *Status:* implemented.
 - **ETC-8a** — *Requirement:* ETC-10. *Behavior:* the workspace lockfile pins
   the property-test dependency, the standalone fuzz workspace lockfile pins the
   fuzz runtime, and one repository script owns the exact 32-byte seed,
@@ -224,15 +240,30 @@ bounded property/fuzz evidence tracked by
   [#134](https://github.com/flyingrobots/colorful-language/issues/134).
   *Status:* implemented.
 - **ETC-9a** — *Requirement:* ETC-11. *Behavior:* the release job installs one
-  reviewed Ruby release through one exact `ruby/setup-ruby` commit before
-  parsing the generated Homebrew formula. *Oracle:* repository-snapshot
-  evidence and policy mutations reject a missing setup step, a different
-  action commit, any Ruby-version drift, or extra setup inputs. *Evidence type:*
-  release workflow, deterministic policy checker, and mutation test.
-  *Tracking:*
-  [#251](https://github.com/flyingrobots/colorful-language/issues/251).
+  reviewed Ruby release (`3.4.10`) through a full-SHA-pinned `ruby/setup-ruby`
+  action before parsing the generated Homebrew formula, allowing coordinated
+  full-SHA pin rotations without editing duplicated checker constants.
+  *Oracle:* repository-snapshot evidence and policy mutations accept a
+  semantically equivalent full-SHA `ruby/setup-ruby` rotation and reject a
+  missing setup step, an unpinned ref, a changed action owner, any
+  Ruby-version drift, or extra setup fields/inputs. *Evidence type:* release
+  workflow, deterministic policy checker, and mutation test. *Tracking:*
+  [#251](https://github.com/flyingrobots/colorful-language/issues/251),
+  [#440](https://github.com/flyingrobots/colorful-language/issues/440).
   *Evidence:* `.github/workflows/release.yml`,
   `scripts/check-release-distribution.mjs`, and
   `scripts/check-release-distribution.test.mjs`
   `pins the Homebrew syntax parser to the reviewed Ruby release` and
   `rejects Homebrew syntax parser runtime drift`. *Status:* implemented.
+- **ETC-9b** — *Requirement:* ETC-11. *Behavior:* historical exact-commit pin
+  transition (`ruby/setup-ruby` v1.321.0 to v1.335.0, commit
+  `7f797815d8adceb1c412e7abefdd1ab4abc47a5f`, Ruby `3.4.10`); superseded by
+  **ETC-9a** under
+  [#440](https://github.com/flyingrobots/colorful-language/issues/440), which
+  validates `ruby/setup-ruby` by action identity, full-SHA pin syntax, allowed
+  step fields, and `ruby-version: "3.4.10"` independently of pin rotation.
+  *Tracking:*
+  [#337](https://github.com/flyingrobots/colorful-language/issues/337).
+  *Evidence:* `.github/workflows/release.yml`,
+  `scripts/check-release-distribution.mjs`, and
+  `scripts/check-release-distribution.test.mjs`. *Status:* implemented.

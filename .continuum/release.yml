@@ -43,6 +43,10 @@ version_sources:
     type: cargo-lock-package
     field: package[colorful-language-zed].version
     required: true
+  - path: fuzz/Cargo.lock
+    type: cargo-lock-workspace-crates
+    field: package[colorful-*].version
+    required: true
 docs:
   changelog: CHANGELOG.md
   front_door: README.md
@@ -168,13 +172,9 @@ distribution:
   editors:
     vscode:
       artifact: target/editor-smoke/colorful-language-{version}.vsix
-      registries:
-        - visual-studio-marketplace
-        - open-vsx
-      credential_secrets:
-        - VSCE_PAT
-        - OVSX_PAT
-      duplicate_policy: skip-existing-version
+      publication:
+        authority: github-release-asset
+        installation: manual-vsix
     zed:
       source_path: editors/zed
       registry: zed-industries/extensions

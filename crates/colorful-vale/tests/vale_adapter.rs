@@ -171,6 +171,25 @@ cat > 'input.txt'
     fn config(&self) -> ValeConfig {
         ValeConfig::new(&self.executable, &self.configuration)
     }
+
+    /// Runs the `--version` probe once through `ValeAnalyzer::discover` under
+    /// the default timeout and discards the analyzer.
+    ///
+    /// WHY: the first launch of a newly written executable is slow on macOS
+    /// (measured 130 to 580 ms, against about 4.5 ms on a repeat launch). A
+    /// test that discovers under a very short timeout would otherwise pay that
+    /// cost inside `ValeAnalyzer::discover` and fail before reaching the
+    /// behavior it checks. The `--version` path writes no file, so no other
+    /// test's recorded arguments, captured input, marker, or worker PID are
+    /// affected.
+    ///
+    /// WHY through `discover`: the adapter's startup retries a briefly busy
+    /// newly written executable on Linux (LINT-13s); a bare spawn does not, and
+    /// failed with `ETXTBSY` on a hosted run when another test thread forked.
+    fn warm_up(&self) {
+        ValeAnalyzer::discover(self.config())
+            .expect("fake Vale warm-up discovery under the default timeout");
+    }
 }
 
 impl Drop for FakeVale {
@@ -416,6 +435,7 @@ wait"#,
 #[test]
 fn timeout_and_process_failure_are_distinct() {
     let timeout = FakeVale::new("3.14.2", "while :; do :; done");
+    timeout.warm_up();
     let analyzer = ValeAnalyzer::discover(timeout.config().with_timeout(Duration::from_millis(50)))
         .expect("discover timeout fixture");
     assert_eq!(

@@ -88,6 +88,11 @@ Repository metadata, Discussion intake, and deployment ownership are tracked in
   workflow companions. Author identity and changed paths must come from GitHub
   metadata, not branch names, titles, or body text. Every admitted pull
   request must continue to reject closing keywords in commit messages.
+- **RM-17 - Review bot never owns the `slice` label.** The roadmap check treats
+  the `slice` label as authoritative, so only a maintainer may apply it. The
+  review bot's issue auto-labelling must be configured with a reviewed list of
+  labels that excludes `slice`, and that list must live in a versioned
+  repository file rather than in an account setting.
 
 ## Cases
 
@@ -190,9 +195,9 @@ Repository metadata, Discussion intake, and deployment ownership are tracked in
 - **RM-4c — Editor package-tool license admission.** *Requirement:* RM-4.
   *Behavior:* standard permissive SPDX licenses introduced by the lock-backed
   editor packaging toolchain join the reviewed cross-ecosystem allowlist.
-  Scanner-only composite licenses, the restricted VSCE signing runtime, and the
-  EPL-licensed Open VSX publisher use exact-version npm package URLs, and no
-  packaging-only dependency enters the extension archive. *Oracle:* the
+  Scanner-only composite licenses and the restricted VSCE signing runtime use
+  exact-version npm package URLs, and no packaging-only dependency enters the
+  extension archive. *Oracle:* the
   maintenance checker rejects a missing, unexpected, or version-broadened
   exception; the package smoke test proves the dependency-free package boundary
   excludes development dependencies. *Evidence type:*
@@ -362,12 +367,81 @@ Repository metadata, Discussion intake, and deployment ownership are tracked in
   deterministic source/dependency policy, and measured maintained-source
   inventory. *Evidence:*
   `scripts/check-roadmap-inventory.mjs`,
+  `scripts/roadmap-accountability-policy.mjs`,
   `scripts/roadmap-inventory-runner.mjs`,
   `scripts/check-roadmap-inventory.test.mjs`, `package.json`, and
-  `package-lock.json`. The parser-owning checker measures 899 lines and 23
-  top-level helpers, down from 1,429 lines and 38 helpers; the transport runner
-  contains no Markdown interpretation. *Tracking:*
+  `package-lock.json`. The inventory owner measures 267 lines and 7 top-level
+  helpers, the pure accountability owner measures 640 lines and 17 top-level
+  helpers, and the transport owner measures 249 lines and 1 top-level helper,
+  down from 1,429 lines and 38 helpers in one checker. *Tracking:*
   [#250](https://github.com/flyingrobots/colorful-language/issues/250).
+  *Status:* implemented.
+- **RM-15b — Characterized roadmap-policy ownership seam.** *Requirements:*
+  RM-9, RM-14, RM-15. *Behavior:* architecture-accountability interpretation
+  and validation live behind one pure policy module, primary issue disposition
+  and reconciliation remain in the inventory owner, and the transport-only
+  `scripts/roadmap-inventory-runner.mjs` retains file, GitHub, argument, JSON,
+  and success-output adaptation. Moving the policy must preserve the existing
+  offline success bytes, stable `E_ROADMAP_*` categories, path-and-line
+  addresses, Markdown escape and comment behavior, and the live/offline
+  boundary. *Oracle:* a process-level characterization matrix records exact
+  stdout and stderr for structural success, duplicate-mechanism failure,
+  malformed marker failure, and issue-state mismatch, while source-policy
+  assertions reject Markdown interpretation in either the inventory owner or
+  transport runner. *Evidence type:* deterministic fixture-backed Node tests
+  plus source-boundary mutation tests. *Evidence:* `pins exact process bytes
+  across the roadmap ownership seam` and `delegates roadmap policy to bounded
+  pure owners` in `scripts/check-roadmap-inventory.test.mjs`, exercising
+  `scripts/check-roadmap-inventory.mjs`,
+  `scripts/roadmap-accountability-policy.mjs`, and
+  `scripts/roadmap-inventory-runner.mjs`. *Tracking:*
+  [#257](https://github.com/flyingrobots/colorful-language/issues/257).
+  *Status:* implemented.
+- **RM-15c — Per-owner roadmap-policy budgets.** *Requirements:* RM-15.
+  *Behavior:* the inventory, architecture-accountability, and transport owners
+  each carry a reviewed line and top-level-helper budget with meaningful
+  maintenance headroom; no aggregate budget can hide one owner regrowing into
+  a monolith. The inventory owner must import and invoke the pure policy rather
+  than retain a duplicate implementation. *Oracle:* the checked-in owners pass
+  their individual budgets, while one minimal mutation that duplicates a
+  policy helper across the ownership boundary fails deterministically. The
+  complete pre-existing roadmap suite remains green. *Evidence type:* source
+  inventory assertions, cross-owner mutation test, and the ordinary roadmap
+  regression suite. *Evidence:* `delegates roadmap policy to bounded pure
+  owners` in `scripts/check-roadmap-inventory.test.mjs` measures the inventory
+  owner at 267 lines and 7 top-level helpers under a 350-line and 10-helper
+  ceiling, the accountability owner at 640 lines and 17 top-level helpers under
+  a 700-line and 20-helper ceiling, and the transport runner at 249 lines and 1
+  top-level helper under a 320-line and 4-helper ceiling. It checks
+  `scripts/check-roadmap-inventory.mjs`,
+  `scripts/roadmap-accountability-policy.mjs`, and
+  `scripts/roadmap-inventory-runner.mjs`; `pins exact process bytes across the
+  roadmap ownership seam` records the preserved process contract. *Tracking:*
+  [#257](https://github.com/flyingrobots/colorful-language/issues/257).
+  *Status:* implemented.
+- **RM-15d — Reviewed parser pin advance.** *Requirements:* RM-4, RM-15.
+  *Behavior:* roadmap parser `devDependencies` (`mdast-util-from-markdown`,
+  `mdast-util-gfm-table`, `mdast-util-to-string`,
+  `micromark-extension-gfm-table`) remain exact `major.minor.patch` SemVer pins
+  on their reviewed major versions (`2`, `2`, `4`, `2`), allowing Dependabot
+  patch and minor updates within those majors without duplicated test-constant
+  edits while keeping SemVer ranges and major bumps rejected. *Oracle:*
+  `delegates roadmap policy to bounded pure owners` rejects any range
+  specifier, leading-zero component, or unexpected major version, and the
+  existing roadmap characterization and regression tests verify that the
+  checker's exact process bytes, `E_ROADMAP_*` categories, and path-and-line
+  addresses are preserved. *Evidence type:* exact-pin dependency policy and
+  fixture-backed characterization suite. *Evidence:* in
+  `scripts/check-roadmap-inventory.test.mjs`, `delegates roadmap policy to
+  bounded pure owners`, `pins exact process bytes across the roadmap ownership seam`
+  (exact stdout, stderr, and exit status), `reports identical failure addresses
+  for LF and CRLF roadmaps`, `rejects duplicate primary homes`, `rejects a
+  second architecture-accountability mechanism table`, `ignores accountability
+  tables inside raw HTML blocks`, `escaped comment syntax cannot hide a
+  duplicate accountability table`, and `accepts canonical leading-pipe rows
+  without trailing pipes`.
+  *Tracking:*
+  [#336](https://github.com/flyingrobots/colorful-language/issues/336).
   *Status:* implemented.
 - **RM-10a — Pinned workspace coverage report.** *Requirement:* RM-10.
   *Behavior:* one exact `cargo-llvm-cov` release instruments the workspace with
@@ -426,6 +500,64 @@ Repository metadata, Discussion intake, and deployment ownership are tracked in
   `30395535174`'s `rust-coverage` artifact. *Tracking:*
   [#223](https://github.com/flyingrobots/colorful-language/issues/223).
   *Status:* implemented.
+- **RM-10e — Deterministic coverage delta summary.** *Requirement:* RM-10.
+  *Behavior:* the existing coverage policy checker renders one table for the
+  workspace and every monitored transport file, in policy order, with current
+  covered/total lines, current percentage, measured baseline, signed percentage
+  delta, floor, uncovered lines, uncovered-line ceiling, and signed uncovered
+  delta. The same rows render as stable Markdown for `$GITHUB_STEP_SUMMARY` and
+  as a plain stdout table for local runs, with no wall-clock data. *Oracle:* a
+  golden Markdown and plain-text rendering of the fixture policy and report;
+  rendering the same report twice, or with its file records reordered, is
+  byte-identical, including with absolute or repository-relative report paths
+  and under different clock times. *Evidence type:* golden rendering tests.
+  *Evidence:* `scripts/check-coverage-policy.test.mjs`
+  `renders the golden passing coverage delta summary`,
+  `renders the golden regressed coverage delta summary`,
+  `marks a missing monitored file without inventing measurements`, and
+  `renders the same report deterministically in local and hosted runs`.
+  *Tracking:*
+  [#210](https://github.com/flyingrobots/colorful-language/issues/210).
+  *Status:* implemented.
+- **RM-10f — Summary fields cannot disappear or disagree.** *Requirement:*
+  RM-10. *Behavior:* every policy field and monitored path reaches both
+  renderings, and every delta is derived from the validated policy and LLVM
+  report rather than a second parser or baseline. *Oracle:* structural tests
+  require exactly one row per policy surface, each path exactly once, the
+  policy's baseline, floor, and ceiling values in that row, and deltas equal to
+  the report minus the policy; adding or removing a monitored file adds or
+  removes exactly its row. *Evidence type:* structural rendering tests.
+  *Evidence:* `scripts/check-coverage-policy.test.mjs`
+  `markdown and plain summaries carry identical cells`,
+  `summary keeps exactly one row per policy surface in policy order`,
+  `summary rows carry every policy field for their surface`,
+  `summary deltas equal the validated report minus the policy`, and
+  `adding or removing a monitored file adds or removes exactly its row`.
+  *Tracking:*
+  [#210](https://github.com/flyingrobots/colorful-language/issues/210).
+  *Status:* implemented.
+- **RM-10g — Summary is advisory, not a second gate.** *Requirement:* RM-10.
+  *Behavior:* a regression is marked on its surface with the existing machine
+  error category, while the checker's thrown category, stderr message, and
+  exit status stay those of the validator. *Oracle:* for each floor, ratchet,
+  and missing-file mutation, the summary's failing row and verdict name the
+  same category the validator throws; the command exits 0 on the reviewed
+  report and 1 on a regression, appends the Markdown summary only when
+  `GITHUB_STEP_SUMMARY` is set, and prints the plain table either way.
+  An unwritable job summary leaves the exit status unchanged, and a workspace
+  regression keeps precedence over a malformed file record.
+  *Evidence type:* rendering mutation tests and command-level tests.
+  *Evidence:* `scripts/check-coverage-policy.mjs` and
+  `scripts/check-coverage-policy.test.mjs`
+  `summary verdicts agree with the validator's machine category`,
+  `command prints the plain summary and appends Markdown in CI`,
+  `command prints the plain summary without a step summary file`,
+  `command keeps the validator's error and exit status on a regression`,
+  `an unwritable step summary cannot change the gate's verdict`, and
+  `a workspace regression keeps precedence over malformed file records`.
+  *Tracking:*
+  [#210](https://github.com/flyingrobots/colorful-language/issues/210).
+  *Status:* implemented.
 - **RM-11a — Explicit workspace doctest evidence.** *Requirement:* RM-11.
   *Behavior:* the normal Rust CI job runs
   `cargo test --doc --workspace --locked` as a visible, unconditional, blocking
@@ -458,14 +590,14 @@ Repository metadata, Discussion intake, and deployment ownership are tracked in
   workflow in local evidence, a read-only hosted security job, and release
   preparation while `actionlint` remains the syntax and schema oracle. Any
   analyzer exception names one exact rule and workflow location, rationale,
-  owner, and removal trigger. The Cargo, Marketplace, and Open VSX release
-  selectors are each admitted at one named step and may occur only once across
-  all workflows. *Oracle:* safe fixtures and the live repository pass; minimal
+  owner, and removal trigger. The Cargo release selector is admitted at one
+  named step and may occur only once across all workflows. *Oracle:* safe
+  fixtures and the live repository pass; minimal
   persisted-checkout-credential and workflow-level write-permission fixtures
   fail with stable, path-addressed categories; a deterministic hanging analyzer
   fails with a stable timeout category before its process-level watchdog;
   policy mutations reject a floating version, weakened thresholds, broadened or
-  missing exceptions, moved or duplicated publisher tokens, missing hosted
+  missing exceptions, a moved or duplicated publication token, missing hosted
   command, or missing release-preparation command.
   *Evidence type:* pinned analyzer execution, deterministic process fixtures,
   and configuration mutation tests. *Evidence:*
@@ -497,6 +629,31 @@ Repository metadata, Discussion intake, and deployment ownership are tracked in
   commands. *Tracking:*
   [#153](https://github.com/flyingrobots/colorful-language/issues/153).
   *Status:* implemented.
+- **RM-17a - Bot label allowlist omits `slice`.** *Requirement:* RM-17.
+  *Behavior:* `.coderabbit.yaml` turns on CodeRabbit issue auto-labelling with
+  an explicit `labeling_instructions` list that does not contain `slice` or
+  `epic`. CodeRabbit's documentation says the bot then suggests only the listed
+  labels; that behavior belongs to the hosted bot and is not proven by the file
+  alone. *Oracle, local:* the file parses with the root `yaml` dependency,
+  `issue_enrichment.labeling.auto_apply_labels` is `true`, the list is
+  non-empty, every entry has a non-empty string `label` and `instructions`, and
+  no label equals `slice` or `epic` case-insensitively. *Oracle, hosted:* a test
+  issue whose body describes a small deliverable, filed after the file is on
+  `main` and edited once, shows no `labeled` event for `slice` by
+  `coderabbitai[bot]` in
+  `gh api repos/flyingrobots/colorful-language/issues/<N>/events` at least 15
+  minutes after creation and at least 15 minutes after the edit. *Evidence
+  type:* deterministic configuration test for the local oracle; hosted observed
+  check for the bot behavior, because the bot is an external oracle.
+  *Evidence:* local, `.coderabbit.yaml` and the test named `RM-17a:
+  .coderabbit.yaml is well formed and its label list omits slice and epic` in
+  `scripts/check-repository-maintenance.test.mjs`; hosted, the observed-check
+  result recorded on
+  [#371](https://github.com/flyingrobots/colorful-language/issues/371).
+  *Tracking:*
+  [#371](https://github.com/flyingrobots/colorful-language/issues/371).
+  *Status:* local oracle implemented; hosted oracle planned, pending until the
+  observed check runs after merge.
 
 ## Hosted evidence boundary
 

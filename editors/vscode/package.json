@@ -2,7 +2,7 @@
   "name": "colorful-language",
   "displayName": "Colorful Language",
   "description": "Part-of-speech syntax highlighting for English prose, via the colorful-lsp language server.",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "publisher": "flyingrobots",
   "license": "Apache-2.0",
   "repository": {
@@ -124,15 +124,17 @@
     "vscode:prepublish": "npm run compile"
   },
   "dependencies": {
-    "vscode-languageclient": "^10.1.0"
+    "vscode-languageclient": "^11.0.1"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
     "@types/vscode": "^1.91.0",
     "@vscode/test-electron": "3.1.0",
-    "@vscode/vsce": "3.9.2",
-    "esbuild": "0.28.1",
-    "ovsx": "1.0.2",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "minimatch": "^11.0.9"
   }
 }

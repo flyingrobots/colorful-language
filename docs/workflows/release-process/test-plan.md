@@ -25,9 +25,10 @@ Verification for release preparation, tag automation, and release witnesses.
 - **REL-12** A release tag must build `colorful` and `colorful-lsp` for the
   reviewed native platform matrix, publish checksums, and attach signed
   provenance to the exact archives created from that tag.
-- **REL-13** One clean-install-tested VSIX must be the sole input to both VS
-  Code Marketplace and Open VSX publication, with credentials verified before
-  immutable publication and duplicate-version retries handled explicitly.
+- **REL-13** One clean-install-tested VSIX must be the sole VS Code artifact
+  attached to the GitHub Release, with checksum and provenance bound to those
+  exact bytes and public-asset verification after publication. Marketplace
+  credentials must not gate the required release path.
 - **REL-14** The Zed registry source path must carry the complete accepted
   inventory and license required by the external registry PR.
 - **REL-15** Distribution verification and rollback must name an owner, public
@@ -45,9 +46,15 @@ Verification for release preparation, tag automation, and release witnesses.
   verification witness must distinguish pre-publication proof from public
   release evidence that does not yet exist.
 - **REL-19** A release witness must advance monotonically through
-  pre-publication, published, verified, and retrospected evidence states; each
-  phase must carry the minimum immutable identity and completed-or-unavailable
-  section shape required at that point.
+  pre-publication, tagged, published, verified, and retrospected evidence
+  states, or leave that order from tagged for the terminal abandoned state;
+  each phase must carry the minimum immutable identity and
+  completed, unavailable, or not-applicable section shape required at that
+  point.
+- **REL-20** A maintainer can run the release workflow by hand on `main` as a
+  dry run that executes admission, the native builds, packaging, and the
+  checks on the assembled artifact set, and reaches no step with an outside
+  effect, while a tag run still reaches every publication step.
 
 ## Cases
 
@@ -154,6 +161,30 @@ Verification for release preparation, tag automation, and release witnesses.
   `requires policy dependencies before the checker in every release gate`
   prove serialization independence and clean-environment dependency ordering.
   *Status:* implemented.
+- **REL-11b:** *Requirement:* REL-11. *Behavior:* the release profile also
+  lists `fuzz/Cargo.lock` as a version source, and the drift check reads the
+  eight workspace crate versions in it (`colorful-core`, `colorful-lexicon`,
+  `colorful-parse`, `colorful-ir`, `colorful-lint`, `colorful-projection`,
+  `colorful-cli`, `colorful-lsp`) so a stale entry fails with a message that
+  names `fuzz/Cargo.lock`, the crate, and both versions, instead of a late
+  `--locked` lockfile error. *Oracle:* golden: every source, including all
+  eight `fuzz/Cargo.lock` crates, at the workspace version passes; edges: a
+  `fuzz/Cargo.lock` crate at an older version fails with
+  `fuzz/Cargo.lock has <crate> <old>; expected <workspace>`, and a missing
+  workspace crate fails with `fuzz/Cargo.lock is missing package <crate>`;
+  known failure mode: the profile and `EXPECTED_VERSION_SOURCES` drifting
+  apart fails with the existing inventory message. *Evidence type:*
+  release-policy checker and mutation test. *Tracking:*
+  [#385](https://github.com/flyingrobots/colorful-language/issues/385).
+  *Evidence:* `scripts/check-editor-version-policy.test.mjs`
+  `fuzz/Cargo.lock is a reviewed version source`,
+  `accepts a fuzz/Cargo.lock whose workspace crates match the workspace`,
+  `a fuzz/Cargo.lock crate at a different version fails by name`,
+  `a fuzz/Cargo.lock missing a workspace crate fails by name`,
+  `rejects drift in fuzz/Cargo.lock`, and
+  `rejects missing, duplicated, unexpected, or reordered version sources`;
+  `.continuum/release.yml`; `scripts/check-editor-version-policy.mjs`.
+  *Status:* implemented.
 - **REL-12a** — *Requirement:* REL-12. *Behavior:* the tag workflow builds the
   two public binaries natively on `ubuntu-24.04` /
   `x86_64-unknown-linux-gnu`, `macos-15` /
@@ -176,35 +207,37 @@ Verification for release preparation, tag automation, and release witnesses.
   and `requires signed checksummed native archives`. *Status:* implemented in
   workflow; hosted release evidence remains planned.
 - **REL-13a** — *Requirement:* REL-13. *Behavior:* the tag workflow runs the
-  packaged VS Code smoke once, publishes that witness's exact VSIX path to both
-  registries, isolates each registry credential to its own verification and
-  publication step, verifies both credentials before crates or editor packages
-  are published, and treats an already-present version as a rerun-safe success
-  only when both downloaded registry packages match the witness SHA-256.
-  Packaging normalizes ZIP timestamps to the immutable source commit, so
-  ambient time cannot change the VSIX bytes. *Oracle:* workflow and lockfile
-  mutations reject shared publisher credentials, a second package command,
-  different publication paths, missing credential or byte verification,
-  floating publisher tooling, absent duplicate handling, a mismatched remote
-  package, or time-dependent packaging. *Evidence type:* deterministic
+  packaged VS Code smoke once, copies that witness's exact VSIX into the
+  release asset set, writes its SHA-256 sidecar, attests it with GitHub/Sigstore
+  provenance, creates the GitHub Release, and then downloads the public asset
+  to prove its bytes equal the smoke witness. Marketplace credentials and
+  publisher commands are absent from the required tag path. Packaging
+  normalizes ZIP timestamps to the immutable source commit, so ambient time
+  cannot change the VSIX bytes. *Oracle:* workflow, profile, and lockfile
+  mutations reject a second package command, a different asset path, a missing
+  checksum or attestation, release creation that omits the asset set, public
+  verification before release creation, any required marketplace secret or
+  publisher command, floating package tooling, a mismatched public asset, or
+  time-dependent packaging. *Evidence type:* deterministic
   distribution-policy checker and mutation tests. *Tracking:*
   [#154](https://github.com/flyingrobots/colorful-language/issues/154).
-  *Evidence:* `.github/workflows/release.yml`;
+  *Evidence:* `.continuum/release.yml`; `.github/workflows/release.yml`;
   `editors/vscode/smoke/run-packaged-smoke.mjs`;
   `editors/vscode/package.json`; `editors/vscode/package-lock.json`;
   `scripts/verify-editor-publication.mjs`;
-  `scripts/verify-editor-publication.test.mjs`;
+  `scripts/verify-editor-publication.test.mjs` `accepts exact bytes from the
+  public GitHub Release asset`, `rejects a GitHub Release VSIX with different
+  bytes`, and `retries bounded eventual GitHub Release propagation`;
   `scripts/check-release-distribution.test.mjs`
-  `isolates each editor registry credential to its publisher step`,
-  `requires publisher credential verification before crates`,
-  `rejects credentials shared between editor publisher steps`,
-  `requires one smoke-tested VSIX for both rerun-safe publishers`, and
-  `requires published registry bytes to match the smoke-tested VSIX`, and
-  `requires exact lockfile-backed publisher tools`;
-  `scripts/check-editor-package-smoke.test.mjs`
-  `VSIX packaging is reproducible across ambient build times` and
-  `clean gates install editor dependencies before package policy`. *Status:*
-  implemented in workflow; public registry evidence remains planned.
+  `repository makes the GitHub Release VSIX the credential-free required
+  channel`, `rejects marketplace credentials and publisher commands`,
+  `requires one smoke-tested VSIX in the GitHub Release assets`,
+  `requires public GitHub Release bytes to match the smoke-tested VSIX`, and
+  `requires the GitHub Release to attach every reviewed asset`;
+  `scripts/check-editor-package-smoke.test.mjs` `VSIX packaging is reproducible
+  across ambient build times`. *Status:* implemented in the workflow; public
+  release evidence remains planned under
+  [#283](https://github.com/flyingrobots/colorful-language/issues/283).
 - **REL-14a** — *Requirement:* REL-14. *Behavior:* the repository-owned
   `editors/zed` path and its staged clean-room copy carry the same accepted
   license, synchronized manifest and crate versions, lockfile, source, and
@@ -221,10 +254,11 @@ Verification for release preparation, tag automation, and release witnesses.
   submission remains planned.
 - **REL-15a** — *Requirement:* REL-15. *Behavior:* the release runbook names
   `@flyingrobots` as publication and rollback owner; gives exact verification
-  commands for GitHub attestations, registry metadata, clean installation, and
-  Zed registry status; and requires patch-forward recovery without moving a
-  public tag. Install-to-first-highlight measurements record their start/end
-  events and environment but do not enforce a wall-clock threshold.
+  commands for GitHub Release metadata, checksums, attestations, manual VSIX
+  installation and removal, and Zed source-archive status; and requires
+  patch-forward recovery without moving a public tag.
+  Install-to-first-highlight measurements record their start/end events and
+  environment but do not enforce a wall-clock threshold.
   *Oracle:* documentation/policy mutations reject a missing owner, channel,
   integrity command, rollback rule, or an observational measurement presented
   as a correctness gate. *Evidence type:* deterministic distribution-policy
@@ -241,7 +275,8 @@ Verification for release preparation, tag automation, and release witnesses.
   `downloads every release asset before integrity verification` and
   `verifies checksums and provenance for the complete release matrix`.
   *Status:* implemented in the runbook and package witness; public rollback
-  rehearsal remains planned.
+  rehearsal remains planned under
+  [#283](https://github.com/flyingrobots/colorful-language/issues/283).
 - **REL-16a** — *Requirement:* REL-16. *Behavior:* after the release job
   downloads the native archive and checksum set, the generator verifies the
   Linux x86-64 and Apple Silicon formula inputs and derives one deterministic
@@ -361,8 +396,10 @@ Verification for release preparation, tag automation, and release witnesses.
   stable category when the target packet is missing`,
   `derives the previous release from public tags, not packet directories`,
   `rejects a target behind the latest public release`, `ignores release tags
-  that are not reachable from HEAD`, and `the checked-in v0.4.0 release packet
-  satisfies the policy`;
+  that are not reachable from HEAD`, and `the checked-in v0.4.1 release packet
+  satisfies the policy` (named for v0.4.0 until
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388) moved
+  the workspace to 0.4.1);
   `docs/goalposts/v0.4.0/release.md`;
   `docs/goalposts/v0.4.0/verification.md`; `.github/workflows/ci.yml`;
   `.github/workflows/release.yml`; and `scripts/release-prep.sh`. *Status:*
@@ -382,8 +419,10 @@ Verification for release preparation, tag automation, and release witnesses.
 - **REL-18c — Planned packet discoverability.** *Requirement:* REL-18.
   *Behavior:* the documentation spine links the planned release packet and its
   verification witness without presenting the target as tagged or published.
-  *Oracle:* removing either v0.4.0 link or its explicit pre-publication wording
-  fails a deterministic documentation-index assertion. *Evidence type:*
+  *Oracle:* removing either link of the planned entry, v0.4.1 since
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388)
+  (REL-18j), or its explicit pre-publication wording fails a deterministic
+  documentation-index assertion. *Evidence type:*
   release-packet policy test. *Tracking:*
   [#280](https://github.com/flyingrobots/colorful-language/issues/280).
   *Evidence:* `scripts/check-release-packet.test.mjs`
@@ -436,11 +475,95 @@ Verification for release preparation, tag automation, and release witnesses.
   *Evidence:* `scripts/check-release-packet.mjs`;
   `scripts/check-release-packet.test.mjs`
   `shell comments cannot hide later packet commands`. *Status:* implemented.
+- **REL-18h: Packet reconciled with the commit to be tagged.** *Requirement:*
+  REL-18. *Behavior:* before final preflight, every release-visible changelog
+  entry that merged after the dated `0.4.0` section was stamped sits in that
+  section under its original subsection and wording, and `Unreleased` keeps
+  only the coverage-baseline note that the coverage policy requires; the
+  witness scope inventory, held-work statements, and final-preflight row agree
+  with current `main` and still authorize no tag or publication; and the
+  packet's scoped slices name the slice work that merged. *Oracle:* the
+  `CHANGELOG.md` entry count is equal before and after the move; each changed
+  witness claim is checked against `git log --first-parent` and the live pull
+  request and issue state; and `node --test scripts/check-release-packet.test.mjs`,
+  `node scripts/check-release-packet.mjs`,
+  `bash scripts/release-profile-check.sh`, and
+  `node --test scripts/check-coverage-policy.test.mjs` pass on the reconciled
+  packet. *Evidence type:* release-packet policy checks plus documentation
+  review. *Tracking:*
+  [#359](https://github.com/flyingrobots/colorful-language/issues/359).
+  *Evidence:* `CHANGELOG.md` holds 119 top-level entries before and after the
+  move, with 12 under `Unreleased` and 80 under `0.4.0` before, and 1 and 91
+  after; `scripts/check-coverage-policy.test.mjs`
+  `unreleased coverage note matches the machine policy`;
+  `scripts/check-release-packet.test.mjs`
+  `the checked-in v0.4.0 release packet satisfies the policy`, renamed
+  `the checked-in v0.4.1 release packet satisfies the policy` when
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388) moved
+  the workspace to 0.4.1;
+  `docs/goalposts/v0.4.0/release.md`; and
+  `docs/goalposts/v0.4.0/verification.md`. *Status:* implemented.
+- **REL-18i: v0.4.1 packet admitted after the abandoned v0.4.0.**
+  *Requirement:* REL-18. *Behavior:* at workspace version 0.4.1 the
+  checked-in v0.4.1 packet and pre-publication witness name `v0.4.0` as the
+  previous public tag and reconcile scope against it, while the witness
+  Status says that `v0.4.0` was tagged and never published and that the last
+  published release is `v0.3.0`, as the owner decided on
+  [#380](https://github.com/flyingrobots/colorful-language/issues/380).
+  *Oracle:* `node scripts/check-release-packet.mjs` prints
+  `v0.4.1 pre-publication packet satisfied`; the live packet test passes; a
+  test that loads the repository snapshot finds version `0.4.1`, previous tag
+  `v0.4.0`, and the never-published statement in the witness Status, and
+  fails while the workspace is at 0.4.0 or the statement is missing.
+  *Evidence type:* live repository check plus release-packet policy test.
+  *Tracking:*
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `the checked-in v0.4.1
+  release packet satisfies the policy` and `the checked-in v0.4.1 packet
+  follows the never-published v0.4.0`;
+  `docs/goalposts/v0.4.1/release.md`; and
+  `docs/goalposts/v0.4.1/verification.md`. *Status:* implemented.
+- **REL-18j: Documentation spine names the planned v0.4.1 and the abandoned
+  v0.4.0.** *Requirement:* REL-18. *Behavior:* the Releases list in the
+  documentation index has a `Planned v0.4.1:` entry that links the v0.4.1
+  packet and witness and says the release is not yet tagged or published, and
+  an `Abandoned v0.4.0:` entry that links the v0.4.0 packet and witness and
+  says the tag was tagged and never published. *Oracle:* the documentation
+  spine test requires the entry starting `**Planned v0.4.1:**`, both v0.4.1
+  links, and the phrase `not yet tagged or published`; a second test requires
+  the entry starting `**Abandoned v0.4.0:**`, both v0.4.0 links, and the
+  phrase `was tagged and never published`. Each fails while the index still
+  has only the `Tagged v0.4.0:` entry. *Evidence type:* documentation spine
+  test. *Tracking:*
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `documentation spine
+  links the planned packet and witness` and `documentation spine records the
+  abandoned v0.4.0`; `docs/README.md`. This supersedes the `Tagged v0.4.0:`
+  expectation of REL-19j. *Status:* implemented.
+- **REL-18k: Release preparation passes at 0.4.1.** *Requirement:* REL-18.
+  *Behavior:* the eight release version sources carry 0.4.1, the regenerated
+  lockfiles change only the workspace crates' own version lines, the changelog
+  has a `## [0.4.1]` section while `Unreleased` keeps the coverage-baseline
+  note, and the full release-preparation gate passes and is recorded in the
+  v0.4.1 witness. *Oracle:* `bash scripts/release-profile-check.sh` prints
+  `Release profile OK for workspace version 0.4.1`;
+  `node scripts/check-editor-version-policy.mjs` reports the sources at 0.4.1;
+  `unreleased coverage note matches the machine policy` passes; and
+  `mise exec node@22.23.1 -- bash scripts/release-prep.sh` prints
+  `RELEASE PREP PASSED`. *Evidence type:* release-preparation gate run plus
+  lockfile diff review. *Tracking:*
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388).
+  *Evidence:* the `Version sources` and `Unified release preparation` rows of
+  `docs/goalposts/v0.4.1/verification.md`;
+  `scripts/check-coverage-policy.test.mjs`
+  `unreleased coverage note matches the machine policy`; and `CHANGELOG.md`.
+  *Status:* implemented.
 - **REL-19a — Supported release-phase matrix.** *Requirement:* REL-19.
   *Behavior:* one canonical witness fixture for each supported phase carries
   exactly the completed and unavailable section states admitted at that point.
-  *Oracle:* pre-publication, published, verified, and retrospected fixtures all
-  pass, while changing the declared phase without changing its evidence fails
+  *Oracle:* pre-publication, published, verified, retrospected, and abandoned
+  fixtures all pass, while changing the declared phase without changing its
+  evidence fails
   with `E_RELEASE_PACKET_EVIDENCE`. *Evidence type:* deterministic witness
   phase-matrix test. *Tracking:*
   [#281](https://github.com/flyingrobots/colorful-language/issues/281).
@@ -503,10 +626,336 @@ Verification for release preparation, tag automation, and release witnesses.
   `requires a completed predecessor retrospective`, and
   `keeps historical v0.1.0 through v0.3.0 witnesses readable`. *Status:*
   implemented.
+- **REL-19e: Pre-publication admitted on the tagged commit.** *Requirement:*
+  REL-19. *Behavior:* when the annotated target tag resolves to exactly the
+  commit being checked (`HEAD`), a witness that still declares
+  `Release phase: pre-publication` with an unavailable target tag is admitted.
+  This is the state the tag workflow validates: the witness was written before
+  the tag existed, and the tag points at that commit. *Oracle:* a temporary
+  repository whose annotated `v0.4.0` tag points at `HEAD`, with the canonical
+  pre-publication witness, loads and validates as `pre-publication`. *Evidence
+  type:* temporary-repository release-packet policy test. *Tracking:*
+  [#370](https://github.com/flyingrobots/colorful-language/issues/370).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `accepts pre-publication
+  on the commit the annotated target tag resolves to`. *Status:* implemented.
+- **REL-19f: Pre-publication rejected after the tag.** *Requirement:* REL-19.
+  *Behavior:* when the annotated target tag resolves to an earlier commit than
+  the one being checked, a witness that still declares `pre-publication` is
+  rejected, so the rule is not satisfied merely because the tag is an ancestor.
+  *Oracle:* a temporary repository with one commit after the annotated
+  `v0.4.0` tag and the canonical pre-publication witness fails with
+  `E_RELEASE_PACKET_EVIDENCE`. *Evidence type:* temporary-repository
+  release-packet policy test. *Tracking:*
+  [#370](https://github.com/flyingrobots/colorful-language/issues/370).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `rejects pre-publication
+  on a commit after the annotated target tag`. *Status:* implemented.
+- **REL-19g: Tagged phase before publication.** *Requirement:* REL-19.
+  *Behavior:* the witness can declare `Release phase: tagged`, between
+  `pre-publication` and `published`: the annotated target tag is available and
+  publication, public verification, and retrospective evidence are all
+  unavailable. The check admits that phase only while the annotated target tag
+  resolves from the checked history. *Oracle:* a temporary repository with a
+  commit after the annotated `v0.4.0` tag and a tagged witness is admitted as
+  `tagged`; the same witness fails with `E_RELEASE_PACKET_EVIDENCE` when the
+  target tag is absent while the predecessor tag is present, lightweight, or
+  not reachable from `HEAD`; a shallow clone fetched without tags fails closed
+  earlier with `E_RELEASE_PACKET_IDENTITY`, because no predecessor tag
+  resolves; a tagged witness that declares the target tag
+  unavailable, or that claims completed publication evidence, fails with
+  `E_RELEASE_PACKET_EVIDENCE`. *Evidence type:* temporary-repository and
+  snapshot release-packet policy tests. *Tracking:*
+  [#370](https://github.com/flyingrobots/colorful-language/issues/370).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `accepts the tagged
+  phase while the annotated target tag resolves`, `rejects the tagged phase
+  when the annotated target tag does not resolve`, and `rejects a tagged
+  witness with an unavailable tag or completed publication`. The checked-in
+  `docs/goalposts/v0.4.0/verification.md` held this phase until
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387) moved
+  it to `abandoned` (REL-19p). *Status:* implemented.
+- **REL-19h: No regression through the tagged phase.** *Requirement:* REL-19.
+  *Behavior:* the phase order is pre-publication, tagged, published, verified,
+  retrospected; a witness cannot move from `tagged` back to `pre-publication`
+  or from `published` back to `tagged`, while moving forward through `tagged`
+  is admitted. *Oracle:* branch-base phase `tagged` with current phase
+  `pre-publication`, and branch-base phase `published` with current phase
+  `tagged`, each fail with `E_RELEASE_PACKET_EVIDENCE`; branch-base
+  `pre-publication` to `tagged` and `tagged` to `published` pass. *Evidence
+  type:* deterministic witness phase-order test. *Tracking:*
+  [#370](https://github.com/flyingrobots/colorful-language/issues/370).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `rejects regression
+  through the tagged phase`. *Status:* implemented.
+- **REL-19i: Runbook path for a tag whose own tree cannot pass admission.**
+  *Requirement:* REL-19. *Behavior:* the failure-handling section of
+  `docs/RELEASING.md` says that a same-tag rerun cannot pass when the defect is
+  inside the tagged tree, because a tag run uses the workflow and scripts of
+  the tagged commit; that the tag is not moved or republished; that the release
+  is patched forward under a new version; how to recognise the case; and where
+  the witness stands today, without describing a terminal witness phase that is
+  not implemented. *Oracle:* the entry exists and names no unimplemented phase.
+  *Evidence type:* documentation review plus the repository documentation
+  checks (`markdownlint-cli2`, `scripts/check-internal-links.mjs`,
+  `scripts/check-doc-citations.mjs`, `scripts/check-repository-maintenance.mjs`).
+  *Tracking:*
+  [#384](https://github.com/flyingrobots/colorful-language/issues/384).
+  *Evidence:* the `Tag exists, and its own tree cannot pass admission` entry
+  under `## Failure handling` in `docs/RELEASING.md`, and the passing
+  `scripts/check-repository-maintenance.mjs` and
+  `scripts/check-release-distribution.test.mjs` runs. *Status:* implemented.
+- **REL-19j: Documentation spine states the tagged, unpublished v0.4.0.**
+  *Requirement:* REL-19. *Behavior:* the v0.4.0 entry in `docs/README.md`,
+  labelled `Tagged v0.4.0:`, links the release packet and the witness and says
+  the release is tagged and not published, so a reader is not told the tag is
+  missing. *Oracle:* the entry starts with `**Tagged v0.4.0:**` and contains
+  the phrase `is tagged and has not been published`, which replaces the phrase
+  `not yet tagged or published`. *Evidence type:* documentation spine test.
+  *Tracking:*
+  [#386](https://github.com/flyingrobots/colorful-language/issues/386).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `documentation spine
+  links the planned packet and witness`. *Status:* implemented; superseded by
+  REL-18j, which since
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388)
+  expects an `Abandoned v0.4.0:` entry and a `Planned v0.4.1:` entry instead.
+- **REL-19k: Predecessor witness judged by the phase rules.** *Requirement:*
+  REL-19. *Behavior:* when a new train is admitted, an immediate predecessor
+  newer than v0.3.0 is validated by the same phase rules as a current witness,
+  with its own version, its own previous public tag, and the commit its
+  annotated tag resolves to, and is admitted only at a phase the predecessor
+  phase list names. That list holds `retrospected` and, since
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387), the
+  terminal `abandoned` phase (REL-19o).
+  Historical predecessors from v0.1.0 through v0.3.0 keep the narrower
+  completed-retrospective check. *Oracle:* in a temporary repository with
+  annotated `v0.3.0` and `v0.4.0` tags and the workspace at 0.4.1, a v0.4.0
+  predecessor witness at `tagged` whose Retrospective section declares
+  `Evidence state: unavailable.` and also contains
+  `Retrospective status: completed.` fails packet loading with
+  `E_RELEASE_PACKET_EVIDENCE` and the unavailable-state contradiction message;
+  a consistent `tagged` or `verified` predecessor fails with
+  `E_RELEASE_PACKET_EVIDENCE` because its phase is not in the predecessor
+  phase list; a consistent `retrospected` predecessor is admitted and the
+  v0.4.1 packet validates; a phase-machine predecessor with no earlier public
+  tag fails with `E_RELEASE_PACKET_IDENTITY`. *Evidence type:*
+  temporary-repository release-history mutation test. *Tracking:*
+  [#383](https://github.com/flyingrobots/colorful-language/issues/383).
+  *Evidence:* `scripts/check-release-packet.mjs`;
+  `scripts/check-release-packet.test.mjs` `rejects a predecessor witness that
+  contradicts its own phase`, `admits a predecessor witness only at a
+  predecessor phase`, `requires an earlier public tag behind a phase-machine
+  predecessor`, and `requires a completed predecessor retrospective`.
+  *Status:* implemented.
+- **REL-19l: Abandoned phase entered only from tagged, and terminal.**
+  *Requirement:* REL-19. *Behavior:* the witness can declare
+  `Release phase: abandoned` for a public tag whose publication was abandoned.
+  The phase order is `pre-publication`, `tagged`, then either `published`,
+  `verified`, `retrospected`, or the terminal `abandoned`. Only a `tagged`
+  branch-base witness may move to `abandoned`, and an `abandoned` branch-base
+  witness may not move to any other phase. *Oracle:* the canonical `abandoned`
+  fixture is admitted in the phase matrix; branch-base `tagged` to `abandoned`
+  and `abandoned` to `abandoned` pass; branch-base `pre-publication`,
+  `published`, `verified`, or `retrospected` to `abandoned`, and branch-base
+  `abandoned` to `pre-publication`, `tagged`, `published`, `verified`, or
+  `retrospected`, each fail with `E_RELEASE_PACKET_EVIDENCE` and a message
+  naming the transition rule; a temporary repository whose `origin/main`
+  witness is `tagged` admits a committed `abandoned` witness, and one whose
+  `origin/main` witness is `abandoned` rejects a committed `tagged` witness.
+  *Evidence type:* deterministic witness phase-order test plus
+  temporary-repository release-packet policy test. *Tracking:*
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387).
+  *Evidence:* `scripts/check-release-packet.mjs`;
+  `scripts/check-release-packet.test.mjs` `accepts one canonical witness for
+  every release phase` and `admits the abandoned phase only from tagged and
+  keeps it terminal`. *Status:* implemented.
+- **REL-19m: Abandoned evidence gate.** *Requirement:* REL-19. *Behavior:* in
+  the `abandoned` phase the annotated target tag is available; publication
+  evidence and public verification each declare exactly one
+  `Evidence state: not applicable.` and carry no completed or public evidence;
+  the retrospective is completed with exactly one
+  `Retrospective status: completed.` and the four required entries; and the
+  Retrospective section contains exactly one `Forward version:` line naming a
+  stable version greater than the witness's own, and it is the only such line
+  anywhere in the witness. No other phase accepts a `not applicable` evidence
+  state, or a `Forward version:` line in any section. *Oracle:*
+  starting from the canonical `abandoned` fixture, each of these fails with
+  `E_RELEASE_PACKET_EVIDENCE` and a message naming the missing rule: the
+  target tag unavailable; publication or public verification declared
+  completed or unavailable; a commit identifier, public URL, or completed claim
+  inside a not-applicable section; the retrospective unavailable, its status
+  missing or duplicated, or a required entry missing; the forward version
+  missing, duplicated, not a stable version, equal to the witness's own, or
+  lower than it; a second `Forward version:` line in the Status or
+  Pre-publication evidence section. A `tagged` witness with a not-applicable
+  section, a `retrospected` witness with a `Forward version:` line in its
+  Retrospective or Publication evidence section, and a `tagged` witness with
+  one in its Status or Pre-publication evidence section each fail with
+  `E_RELEASE_PACKET_EVIDENCE`. *Evidence type:* minimal abandoned-evidence
+  mutations. *Tracking:*
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `requires the abandoned
+  phase's evidence`, `rejects a forward version anywhere in a witness that is
+  not abandoned`, and `admits only the Retrospective forward version in an
+  abandoned witness`. *Status:* implemented.
+- **REL-19n: Abandoned phase requires a resolving annotated tag.**
+  *Requirement:* REL-19. *Behavior:* like `tagged`, the `abandoned` phase is
+  admitted only while the annotated target tag resolves from the checked
+  history. *Oracle:* a temporary repository with an annotated `v0.4.0` tag and
+  a committed `abandoned` witness is admitted; the same witness fails with
+  `E_RELEASE_PACKET_EVIDENCE` and the tag-resolution message when the target
+  tag is absent or lightweight. *Evidence type:* temporary-repository
+  release-packet policy test. *Tracking:*
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387).
+  *Evidence:* `scripts/check-release-packet.test.mjs` `admits the abandoned
+  phase only while the annotated target tag resolves`. *Status:* implemented.
+- **REL-19o: Abandoned predecessor admits a successor.** *Requirement:*
+  REL-19. *Behavior:* the predecessor phase list holds `retrospected` and
+  `abandoned`, so a consistent `abandoned` immediate predecessor admits a new
+  train, while an `abandoned` predecessor without a completed retrospective or
+  without its forward version is rejected by the phase rules before it can
+  admit one. *Oracle:* in a temporary repository with annotated `v0.3.0` and
+  `v0.4.0` tags and the workspace at 0.4.1, a v0.4.0 predecessor witness at
+  `abandoned` loads with previous tag `v0.4.0` and the v0.4.1 packet validates;
+  the same predecessor with its retrospective unavailable, or with its
+  `Forward version:` line removed, fails packet loading with
+  `E_RELEASE_PACKET_EVIDENCE`. *Evidence type:* temporary-repository
+  release-history test. *Tracking:*
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387).
+  *Evidence:* `scripts/check-release-packet.mjs`;
+  `scripts/check-release-packet.test.mjs` `admits an abandoned predecessor
+  only with its retrospective and forward version`. *Status:* implemented.
+- **REL-19p: The v0.4.0 witness is abandoned.** *Requirement:* REL-19.
+  *Behavior:* the checked-in v0.4.0 witness declares `abandoned`, with
+  publication and public verification not applicable, a completed
+  retrospective of the failed publication, and `v0.4.1` as its forward
+  version; the live packet check admits it on every commit of the change, and
+  a throwaway clone with the workspace at 0.4.1 and a minimal v0.4.1 packet no
+  longer fails on the predecessor rule. *Oracle:*
+  `node scripts/check-release-packet.mjs` prints
+  `v0.4.0 abandoned packet satisfied`; the live test passes; the throwaway
+  clone experiment, recorded on the pull request, shows the predecessor
+  rejection gone. *Evidence type:* live repository check plus a recorded
+  throwaway-clone experiment. *Tracking:*
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387).
+  *Evidence:* `docs/goalposts/v0.4.0/verification.md`;
+  `scripts/check-release-packet.test.mjs` `the checked-in v0.4.0 release
+  packet satisfies the policy`, renamed `the checked-in v0.4.1 release packet
+  satisfies the policy` under
+  [#388](https://github.com/flyingrobots/colorful-language/issues/388), where
+  the live check validates the v0.4.0 witness as the v0.4.1 predecessor; and
+  the throwaway-clone experiment recorded on
+  [PR #393](https://github.com/flyingrobots/colorful-language/pull/393#issuecomment-7184935813).
+  *Status:* implemented.
+- **REL-20a: Manual dry-run trigger.** *Requirement:* REL-20. *Behavior:* the
+  release workflow triggers on a pushed `v*` tag and on `workflow_dispatch`
+  with no inputs, so the dry run is selected by the event and no free-form
+  input that a tag run could also carry; workflow-level permissions stay
+  empty. *Oracle:* removing the manual trigger, adding a dispatch input,
+  adding another trigger, widening the tag filter, or granting workflow-level
+  permissions fails the distribution policy. *Evidence type:* deterministic
+  distribution-policy mutation test. *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Evidence:* `scripts/check-release-distribution.test.mjs` `triggers on a
+  version tag push and an input-free manual dry run`. *Status:* implemented.
+- **REL-20b: Outside effects unreachable in a dry run.** *Requirement:* REL-20.
+  *Behavior:* exactly the steps with an effect outside the run, `Attest native
+  archive`, `Attest Homebrew and editor artifacts`, `Publish to crates.io`,
+  `Create GitHub Release`, and `Verify GitHub Release VSIX`, carry the
+  condition `github.event_name == 'push'`, which is false for a manual run.
+  *Oracle:* removing the condition from any of those steps, or replacing it
+  with an input-based, inverted, or always-true expression, fails the
+  distribution policy. *Evidence type:* deterministic distribution-policy
+  mutation test. *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Evidence:* `scripts/check-release-distribution.test.mjs` `keeps every
+  outside-effect step unreachable in a dry run` and `the checked-in release
+  workflow offers an event-keyed dry run`. *Status:* implemented.
+- **REL-20c: Publication reachable on a tag run.** *Requirement:* REL-20.
+  *Behavior:* no job carries a condition and the publication steps carry no
+  condition other than the event guard, which is true for a tag push, so the
+  dry-run mode cannot switch publication off for a real release. *Oracle:* a
+  job-level condition, a publication condition that also requires a dispatch
+  input or excludes `push`, or a constant false condition fails the
+  distribution policy. *Evidence type:* deterministic distribution-policy
+  mutation test. *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Evidence:* `scripts/check-release-distribution.test.mjs` `keeps every
+  publication step reachable on a tag run`. *Status:* implemented.
+- **REL-20d: Dry run executes admission, builds, and packaging.**
+  *Requirement:* REL-20. *Behavior:* every step outside the outside-effect set
+  runs unconditionally in all three jobs: admission validation, the three
+  native builds and their run-artifact uploads, SBOM generation, Homebrew
+  formula generation and syntax check, and editor packaging and smoke.
+  *Oracle:* adding any condition to one of those steps fails the distribution
+  policy. *Evidence type:* deterministic distribution-policy mutation test.
+  *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Evidence:* `scripts/check-release-distribution.test.mjs` `runs admission,
+  native builds, and packaging in a dry run`. *Status:* implemented.
+- **REL-20e: No secret and no explicit job token on a dry-run step.**
+  *Requirement:* REL-20. *Behavior:* no repository secret reaches a step a dry
+  run can run, and no dry-run step is passed the job token explicitly; only
+  outside-effect steps do either. A credential counts in any expression form:
+  dot or bracket access with either quote, any letter case, a computed index,
+  or the whole `secrets` or `github` context, and the workflow-level and
+  job-level fields every step inherits, such as `env` and `defaults`, carry
+  none. Every `actions/checkout` sets `persist-credentials: false`, and no
+  dry-run step sets a token, SSH-key, or password input. Each job's permission
+  grant is exactly the reviewed set, so the manual trigger adds no permission
+  or secret. Not covered by this case: `actions/checkout`,
+  `actions/setup-node`, and `ruby/setup-ruby` still receive the job token
+  through their default inputs on a dry run, and GitHub Actions job
+  permissions cannot vary by event, so a dry run's native and release jobs
+  still hold their reviewed write grants. *Oracle:* passing a secret or the
+  job token in any of those forms to a step a dry run reaches or to an
+  inherited scope, a checkout that persists or omits its credential setting,
+  an explicit token or key input on a dry-run step, or adding a permission to
+  any job fails the distribution policy. *Evidence type:* deterministic
+  distribution-policy mutation test. *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Evidence:* `scripts/check-release-distribution.test.mjs` `passes no secret
+  or explicit job token to a step a dry run reaches`, `rejects bracket-form
+  and whole-context credentials on a dry-run step`, `rejects credentials
+  inherited by dry-run steps from workflow or job scope`, and `keeps the
+  default checkout token unpersisted and passes no token input to a dry-run
+  step`. *Status:* implemented.
+- **REL-20f: Dry run refused outside `main`.** *Requirement:* REL-20.
+  *Behavior:* admission refuses a manual run whose ref is not
+  `refs/heads/main`, and verifies that the dispatched commit is an ancestor of
+  `origin/main`, while a tag run keeps its tag ancestry check. *Oracle:*
+  removing the ref refusal or the dispatched-commit ancestry check fails the
+  distribution policy. *Evidence type:* deterministic distribution-policy
+  mutation test. *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Evidence:* `scripts/check-release-distribution.test.mjs` `refuses a dry
+  run outside main`. *Status:* implemented.
+- **REL-20g: Release tag derivation.** *Requirement:* REL-20. *Behavior:* a
+  tag run takes its release tag from `GITHUB_REF_NAME` and still requires the
+  workspace version, changelog section, and packet to match it; a dry run
+  derives `v` plus the workspace version from `Cargo.toml`. Admission
+  publishes that release tag as a job output, and the native and release jobs
+  name every artifact a dry run builds from it instead of `GITHUB_REF_NAME`.
+  *Oracle:* deriving a tag run's version from the workspace, dropping the
+  version comparison, or naming a dry-run artifact from `GITHUB_REF_NAME`
+  fails the distribution policy. *Evidence type:* deterministic
+  distribution-policy mutation test. *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Evidence:* `scripts/check-release-distribution.test.mjs` `derives the
+  release tag from the tag on a tag run and from the workspace on a dry run`
+  and `names dry-run artifacts from the admitted release tag`. *Status:*
+  implemented.
+- **REL-20h: Hosted dry run on `main`.** *Requirement:* REL-20. *Behavior:*
+  after merge, one manual run of the release workflow on `main` completes or
+  fails at a named step, and publishes nothing. *Oracle:* the run link, its
+  result, and the first failing step, if any, are recorded on the tracking
+  issue. *Evidence type:* hosted workflow run. *Tracking:*
+  [#374](https://github.com/flyingrobots/colorful-language/issues/374).
+  *Status:* planned.
 
 ## Open verification gaps
 
-- The tag workflow is only exercised on release tags.
+- The release workflow's dry run (REL-20) runs admission, the native builds,
+  and packaging without a tag, but no hosted dry run has run yet (REL-20h). A
+  dry run does not exercise attestation, crates.io publication, GitHub Release
+  creation, the public VSIX check, or admission of a pushed tag name; those
+  steps still run only on a release tag.
 - The repo does not yet have an autotag workflow; manual annotated tag creation
   remains the current preflighted path.
 - Release-tracking issue existence and goalpost/slice scope hygiene are still
@@ -514,7 +963,7 @@ Verification for release preparation, tag automation, and release witnesses.
   executable profile policy.
 - GitHub Release asset recovery is still a manual inspection path when a release
   exists but assets are missing.
-- Native platform archives, editor-registry publication, and signed provenance
-  are implemented in the tag workflow but remain unverified on a public tag.
-  Zed registry submission and public distribution rollback evidence remain
-  planned in REL-12a through REL-15a.
+- Native platform archives, GitHub Release editor publication, and attested
+  provenance are implemented in the tag workflow but remain unverified on a
+  public tag. Optional Zed registry submission and public distribution rollback
+  evidence remain planned in REL-12a through REL-15a.

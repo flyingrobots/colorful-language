@@ -28,10 +28,163 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   figure moves only when `.github/coverage-policy.json` is updated through
   review.
 
-## [0.4.0] - 2026-08-07
+## [0.4.2] - 2026-12-13
+
+`v0.4.2` is the first installable release of the 0.4 line and the
+patch-forward release for the `v0.4.1` tag (`3cd2772`), whose publish workflow
+run `45793654064` failed during `cargo publish -p colorful-core --locked`
+because generated `sbom.json` files were left untracked in the crate
+directories. `v0.4.2` carries the `0.4` Rust source unchanged plus the SBOM
+working-tree cleanup, security/dependency refreshes, and CI policy fixes below.
+
+### Changed
+
+- **Version 0.4.2
+  ([#455](https://github.com/flyingrobots/colorful-language/issues/455)).**
+  All eight release version sources in `.continuum/release.yml` move to `0.4.2`;
+  editor adapters keep `colorful-lsp` `>=0.4.0 <0.5.0`.
+- **Clean release SBOM working tree
+  ([#447](https://github.com/flyingrobots/colorful-language/issues/447)).**
+  `.github/workflows/release.yml` removes generated `sbom.json` files after copying
+  the `dist` CycloneDX artifacts so `cargo publish --locked` sees a clean working tree.
+- **Abandoned `v0.4.1` witness and security/dependency refreshes
+  ([#453](https://github.com/flyingrobots/colorful-language/issues/453),
+  [#444](https://github.com/flyingrobots/colorful-language/issues/444),
+  [#440](https://github.com/flyingrobots/colorful-language/issues/440),
+  [#450](https://github.com/flyingrobots/colorful-language/issues/450),
+  [#335](https://github.com/flyingrobots/colorful-language/issues/335)).**
+  Transitioned `docs/goalposts/v0.4.1/verification.md` to `abandoned` with
+  `v0.4.2` as its forward version; updated `serde_json` to `1.0.157`,
+  `proptest` to `=1.12.0`, `toml` to `1.2.3`, `mdast-util-gfm-table` to
+  `2.0.1`, GitHub Actions pins, and `editors/vscode` (`vscode-languageclient`
+  `11.0.1`, `@vscode/vsce` `4.1.1`, `esbuild` `0.28.2`, `minimatch ^11.0.9`
+  override).
+
+## [0.4.1] - 2026-11-26
+
+`v0.4.1` is the first installable release of the 0.4 line and the
+patch-forward release for the `v0.4.0` tag. The annotated `v0.4.0` tag was
+pushed on 2026-11-24, but its publish workflow failed at admission validation,
+so `v0.4.0` was tagged and never published: no crate, archive, VSIX, Zed
+source archive, Homebrew formula, or GitHub Release exists for it. `v0.4.1`
+carries the `v0.4.0` source unchanged plus the release-process changes below.
+For anyone upgrading from `v0.3.0`, the `0.4.0` section below lists the
+product changes that first ship in `0.4.1`, including the breaking API changes
+to `colorful_ir::vocabulary` lookups, `colorful_ir::from_classification`,
+`colorful_ir::ValidationError`, and `Rule`.
+
+### Changed
+
+- **Version 0.4.1
+  ([#388](https://github.com/flyingrobots/colorful-language/issues/388)).**
+  The workspace, the VS Code and Zed adapters, and the workspace crate entries
+  in `Cargo.lock`, `editors/zed/Cargo.lock`, `editors/vscode/package-lock.json`,
+  and `fuzz/Cargo.lock` move to 0.4.1, with no dependency change. The v0.4.1
+  packet and pre-publication witness name `v0.4.0` as the previous tag for
+  scope and say that it was never published; the editor adapters still accept
+  `colorful-lsp` `>=0.4.0 <0.5.0`.
+- **Review bot label allowlist
+  ([#371](https://github.com/flyingrobots/colorful-language/issues/371)).**
+  A new `.coderabbit.yaml` turns on CodeRabbit issue auto-labelling with an
+  explicit `labeling_instructions` list that omits `slice` and `epic`, because
+  the roadmap check treats `slice` as authoritative. A repository test checks
+  that the file parses and omits both labels. CodeRabbit's documentation says
+  the bot then suggests only the listed labels, so labels outside the list are
+  not expected to be suggested; whether the bot honours the file is a hosted
+  check recorded on the issue.
+- **Runbook path for a tag whose own tree cannot pass admission
+  ([#384](https://github.com/flyingrobots/colorful-language/issues/384)).**
+  `docs/RELEASING.md` now says that a same-tag rerun cannot pass when the
+  defect is inside the tagged tree, because a tag run uses the workflow and
+  scripts of the tagged commit; that the tag is not moved or republished; how
+  to recognise the case; and that the release is patched forward under a new
+  version. The witness for such a tag, `v0.4.0` today, stays at `tagged` until
+  the terminal state tracked in
+  [#387](https://github.com/flyingrobots/colorful-language/issues/387) lands.
+- **`fuzz/Cargo.lock` is a release version source
+  ([#385](https://github.com/flyingrobots/colorful-language/issues/385)).**
+  `.continuum/release.yml` and the version-source check now cover the eight
+  workspace crate versions in `fuzz/Cargo.lock`. A stale entry fails with
+  `fuzz/Cargo.lock has <crate> <version>; expected <workspace version>` instead
+  of a late `--locked` lockfile error. No version or lockfile changed.
 
 ### Added
 
+- **Abandoned witness phase
+  ([#387](https://github.com/flyingrobots/colorful-language/issues/387)).**
+  The release packet check has a terminal witness phase, `abandoned`, for a
+  public tag whose publication was abandoned. Only a `tagged` witness may move
+  to it, and no phase may follow it. It requires the annotated target tag to
+  resolve, records publication and public verification as
+  `Evidence state: not applicable.` with no completed or public evidence,
+  requires a completed retrospective, and names exactly one
+  `Forward version:` newer than the witness's own. The predecessor rule now
+  admits a new train after `retrospected` or `abandoned`. The v0.4.0 witness
+  moved to `abandoned` with a completed retrospective of the failed
+  publication and `v0.4.1` as its forward version, so a 0.4.1 target passes
+  the predecessor rule.
+
+- **Release workflow dry run.** A manual `workflow_dispatch` run of the release
+  workflow on `main` now runs admission, the three native builds, SBOM
+  generation, Homebrew formula generation, and editor packaging and smoke
+  without publishing anything. The event selects the mode; there is no dispatch
+  input. Attestation, crates.io publication, GitHub Release creation, and the
+  public VSIX check run only on a pushed tag. A dry run derives its release tag
+  from the workspace version and is refused outside `main`; a tag run still
+  takes its version from the tag and must match the workspace, changelog, and
+  packet. The distribution policy rejects a dry-run condition that could switch
+  publication off on a tag run, any repository secret on a step a dry run
+  reaches, and any job token passed to such a step explicitly. The job token
+  still reaches `actions/checkout`, `actions/setup-node`, and
+  `ruby/setup-ruby` through their default inputs on a dry run, checkout does
+  not persist it, and a dry run's jobs still hold their reviewed write grants.
+  Final preflight is now followed by a green dry run before a release tag
+  ([#374](https://github.com/flyingrobots/colorful-language/issues/374)).
+
+### Fixed
+
+- **Current references say v0.4.0 is tagged and unpublished
+  ([#386](https://github.com/flyingrobots/colorful-language/issues/386)).**
+  `docs/README.md`, `README.md`, `ROADMAP.md`, and the v0.4.0 witness no
+  longer say the tag is missing: the annotated `v0.4.0` tag exists at
+  `bc17f09`, its publish workflow failed at admission validation, and no
+  crate, archive, VSIX, or GitHub Release was published. The documentation
+  spine test now expects that wording.
+- **Release packet check admits a tagged, unpublished release.** The packet
+  check rejected every tag workflow run, because the tagged commit's witness
+  declares `pre-publication` while the workflow checks it with the tag
+  present. The check now admits `pre-publication` on the exact commit the
+  annotated target tag resolves to and still rejects it on any later commit.
+  A new witness phase, `tagged`, between `pre-publication` and `published`,
+  records that the annotated tag exists while publication evidence is
+  unavailable; the check admits it only while that annotated tag resolves
+  from the checked history, and the phase order still forbids regression.
+  The v0.4.0 witness now declares `tagged` and records that the v0.4.0 tag
+  workflow failed at packet admission and published nothing
+  ([#370](https://github.com/flyingrobots/colorful-language/issues/370)).
+- **Release packet check judges the predecessor witness by its phase.** The
+  check admitted a new release train whenever the previous release's witness
+  contained one `Retrospective status: completed` line, so a `tagged` witness
+  with that line appended was accepted as a predecessor even though the same
+  witness fails the phase rules when checked as the current release. A
+  predecessor newer than v0.3.0 must now pass the full witness phase matrix
+  for its own version, previous tag, and annotated tag commit, and must be at
+  `retrospected`; v0.1.0 through v0.3.0 keep the completed-retrospective check
+  ([#383](https://github.com/flyingrobots/colorful-language/issues/383)).
+
+## [0.4.0] - 2026-11-24
+
+### Added
+
+- **Coverage ratchet delta summary.** The coverage policy checker now renders
+  one deterministic table for the workspace and every monitored transport
+  file: current covered/total lines, measured baseline, floor, uncovered-line
+  ceiling, and signed deltas, with each regressed row marked by the same error
+  category the gate exits on. It prints a plain table on standard output and,
+  in the required `Rust coverage` job, appends the same rows as Markdown to the
+  GitHub job summary. The summary is advisory presentation over the existing
+  validator; error categories, exit status, and the JSON and HTML artifact are
+  unchanged.
 - **Canonical built-in language fixtures.** A five-line full-spectrum demo uses
   every seed open-class word while producing all eight LSP token types, no
   unstyled words, and no lint findings. Its exhaustive showcase companion
@@ -144,16 +297,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and publish GitHub/Sigstore provenance for every archive. The release job
   clean-installs one exact VSIX, records an observational
   installation-to-first-highlight witness with host/toolchain identity, reuses
-  those VSIX bytes for VS Code Marketplace and Open VSX, and packages the
-  licensed Zed registry-source tree without manufacturing a second editor
-  artifact. Exact lockfile-backed publisher tools, fail-closed credential
-  verification, commit-time-normalized reproducible VSIX bytes, duplicate-safe
-  retries followed by public-package SHA-256 parity, an accessible
+  those exact bytes as the attested GitHub Release VSIX, and packages the
+  licensed Zed source tree without manufacturing a second editor artifact.
+  Exact lockfile-backed package tooling, commit-time-normalized reproducible
+  VSIX bytes, a public-release SHA-256 parity check, an accessible
   text-equivalent visual demo, and deterministic policy mutation tests protect
-  the workflow.
-  Public marketplace, Zed registry, and new platform-install claims remain
-  withheld until a tagged release supplies real URLs, clean-machine evidence,
-  and rollback results.
+  the workflow. Marketplace publisher secrets and commands no longer gate the
+  tag path, and the unused Open VSX publisher client and license exception are
+  removed. Public GitHub Release editor, Zed-registry, and new platform-install
+  claims remain withheld until a tagged release supplies real URLs,
+  clean-machine evidence, and rollback results.
 - **Coordinate-preserving Markdown prose analysis.** The CLI `.md`/`.markdown`
   lint and ANSI file paths and LSP `markdown` language ID now share one format
   adapter outside `colorful-core`. Fenced and indented code, inline code,
@@ -174,7 +327,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Packaged editor and LSP lifecycle evidence.** One checked-in JSON-RPC
   transcript now drives the real `colorful-lsp` binary through the complete
   open/change/tokens/diagnostics/close/shutdown lifecycle for Plain Text and
-  Markdown. CI builds one bundled VSIX for VS Code and Open VSX, installs it in
+  Markdown. CI builds one bundled VSIX for the GitHub Release, installs it in
   an isolated pinned VS Code 1.91.0 profile, exercises activation and
   incremental diagnostics, verifies theme-fallback scopes, and records a
   stable missing-server category from persisted logs. The same gate stages the
@@ -567,6 +720,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Bounded roadmap-policy ownership.** Architecture-accountability Markdown
+  interpretation and diagnostics now live in one pure policy module, while the
+  inventory owner retains primary-marker and issue-state reconciliation and the
+  transport runner retains files, GitHub, arguments, JSON, and success output.
+  Exact process contracts preserve success and failure bytes across the seam;
+  per-owner line and helper ceilings plus a cross-owner mutation reject renewed
+  monolith growth or duplicated policy.
+- **Reviewed roadmap parser releases
+  ([#336](https://github.com/flyingrobots/colorful-language/issues/336)).**
+  The roadmap inventory gate takes `mdast-util-from-markdown` 2.1.0 and
+  `micromark-extension-gfm-table` 2.1.2, the two root-node group updates that
+  [#334](https://github.com/flyingrobots/colorful-language/issues/334) held
+  at 2.0.3 and 2.1.1. Both releases only add listener hooks and performance
+  refactors, keep the same runtime dependencies and MIT license, and parse
+  `ROADMAP.md` and the roadmap fixtures to the identical inventory. The exact
+  pins in `package.json`, `package-lock.json`, and the pinned-release
+  self-test moved together.
+- **Queued dependency updates carried in one reviewed change
+  ([#334](https://github.com/flyingrobots/colorful-language/issues/334)).**
+  The root Cargo workspace takes `serde` 1.0.229, `serde_json` 1.0.154, `sha2`
+  0.11.1, and `toml` 1.1.8. The root Node evidence tooling takes `smol-toml`
+  1.9.1 and `yaml` 2.9.1. The workflows take `actions/setup-node` 7.1.0,
+  `actions/upload-artifact` 7.0.2, `actions/download-artifact` 8.0.2,
+  `actions/attest` 4.2.2, `github/codeql-action` 4.39.1,
+  `taiki-e/install-action` 2.88.0, `DavidAnson/markdownlint-cli2-action`
+  25.0.0, and a newer `Swatinem/rust-cache` v2 commit, each still pinned to a
+  full commit SHA. Three proposed updates are held at their reviewed pins
+  because a first-party self-test names the exact release:
+  `ruby/setup-ruby` stays at v1.321.0 here (raised separately below), and
+  `mdast-util-from-markdown` and
+  `micromark-extension-gfm-table` stay at 2.0.3 and 2.1.1.
+- **Reviewed `ruby/setup-ruby` pin raised to v1.335.0
+  ([#337](https://github.com/flyingrobots/colorful-language/issues/337)).**
+  The release workflow, `EXPECTED_FORMULA_RUBY`, and the release-distribution
+  self-test move together to commit `7f797815d8adceb1c412e7abefdd1ab4abc47a5f`;
+  the Homebrew syntax runtime stays on Ruby 3.4.10, which that release still
+  provides. The step runs only in the tag workflow, so pull-request CI cannot
+  exercise it.
+- **Dependabot no longer proposes `@types/vscode`
+  ([#352](https://github.com/flyingrobots/colorful-language/issues/352)).**
+  The `/editors/vscode` npm source ignores every `@types/vscode` update beside
+  `typescript` and `@types/node`. The extension's `engines.vscode` floor is
+  1.91 and `vsce` refuses to package an extension whose `@types/vscode` is
+  newer than its engine, so the proposed 1.144.0 failed the whole `vscode`
+  group. The dependency-update policy checker and its self-test expect the new
+  exclusion and reject a repository without it. The engine floor, the
+  declaration range, and every lockfile are unchanged.
 - **Adopted the `phf` 0.14 perfect-hash major before the v0.4.0 snapshot.**
   `phf` moves from 0.11.3 to 0.14.0 so the release ships one reviewed
   dependency graph rather than deferring a major on a direct dependency.
@@ -712,6 +912,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Vale timeout test survives a slow first launch
+  ([#365](https://github.com/flyingrobots/colorful-language/issues/365),
+  [#367](https://github.com/flyingrobots/colorful-language/issues/367)).**
+  `timeout_and_process_failure_are_distinct` now warms up its newly written
+  fake script in setup by running the `--version` probe through
+  `ValeAnalyzer::discover` under the default timeout, so the slow first launch
+  of a new executable on macOS (130 to 580 ms, against about 4.5 ms on a
+  repeat) no longer turns its 50 ms discovery step into a false timeout, and
+  the warm-up gets the adapter's startup retry of a briefly busy executable on
+  Linux instead of failing with `ETXTBSY` as a bare spawn did. Production
+  deadlines, the test's assertions, and `colorful-vale` itself are unchanged.
+- **The package witness checks the reviewed dependency graph
+  ([#334](https://github.com/flyingrobots/colorful-language/issues/334)).**
+  `scripts/package-witness.sh` used to resolve a fresh lockfile for the
+  extracted package workspace, so the packaged crates were checked against the
+  newest compatible registry releases instead of the reviewed `Cargo.lock`.
+  Once a target-gated crate published a newer release, the packaged
+  `cross_stage_benchmark_report` test could no longer run
+  `cargo metadata --locked --offline` against the cached graph. The witness now
+  seeds the extracted workspace with the root `Cargo.lock` and fails if that
+  lockfile is not byte-identical before and after the locked check and test.
+- **Current Rust stable builds warning-free again.** The validator parity
+  helper in `colorful-ir` decodes hex with `as_chunks`, which satisfies the
+  `clippy::chunks_exact_to_as_chunks` lint introduced in Rust 1.100.0. The
+  advisory compatibility lane also runs `cargo fetch --locked` before its
+  tests, as the primary Rust jobs do, so the locked-offline metadata assertion
+  can resolve target-gated crates there.
+- **Release admission caches the whole locked graph.** The tag workflow's
+  `validate-release` job ran the same locked-offline metadata assertion with no
+  prior `cargo fetch --locked`, the step sequence that failed in the advisory
+  stable lane. It now fetches the locked graph before formatting, lints, tests,
+  the release build, and the package witness.
 - **Independent fuzz dependency updates.** The `/fuzz` Dependabot source now
   allows only direct standalone fuzz-runtime dependencies and cannot propose
   root-owned product or adapter versions. The dependency-policy gate derives
@@ -827,6 +1059,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Rust advisory remediation
+  ([RUSTSEC-2026-0386](https://rustsec.org/advisories/RUSTSEC-2026-0386),
+  [RUSTSEC-2026-0414](https://rustsec.org/advisories/RUSTSEC-2026-0414),
+  [RUSTSEC-2026-0433](https://rustsec.org/advisories/RUSTSEC-2026-0433),
+  [RUSTSEC-2026-0486](https://rustsec.org/advisories/RUSTSEC-2026-0486), and
+  [RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592)).**
+  `tokio` moves from 1.53.1 to 1.54.1, the exact `pulldown-cmark` pin moves
+  from 0.13.4 to 0.13.6, `rustix` moves from 1.1.4 to 1.1.6, and `url` moves
+  from 2.5.8 to 2.5.9 in every Cargo workspace that locks them. The fuzz
+  lockfile is resynchronized in the same change. No advisory is ignored. The
+  parser does not enable `ENABLE_WIKILINKS`, the option both `pulldown-cmark`
+  advisories require. `colorful ir` output is byte-identical before and after
+  the parser upgrade for all 73 Markdown files tracked at `401f8c1`, read by
+  repository-relative path from the repository root.
+- **VS Code tooling advisory remediation
+  ([GHSA-xcx6-jx8p-x3h5](https://github.com/advisories/GHSA-xcx6-jx8p-x3h5),
+  [GHSA-q2hr-2g5m-vwhr](https://github.com/advisories/GHSA-q2hr-2g5m-vwhr),
+  [GHSA-qhr7-859c-m2p7](https://github.com/advisories/GHSA-qhr7-859c-m2p7),
+  and
+  [GHSA-6j4f-fj2g-mc7p](https://github.com/advisories/GHSA-6j4f-fj2g-mc7p)).**
+  The `editors/vscode` lockfile resolves `@azure/msal-node` 7.2.3 through
+  `@azure/identity` 4.14.1, `brace-expansion` 5.1.0, and `qs` 6.17.1, so
+  `npm audit --audit-level=high` passes again. The packaging graph also takes
+  `fast-uri` 3.1.9, `js-yaml` 4.3.2, `markdown-it` 14.3.3, `follow-redirects`
+  1.16.2, and `undici` 7.30.1. Moderate findings for
+  `minimatch` and `glob` remain because no patched release exists inside the
+  ranges that `vscode-languageclient` 10 and `@vscode/vsce` 3 accept.
 - **VS Code tooling dependency advisory remediation
   ([GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg),
   [GHSA-rgw5-rvv9-x895](https://github.com/advisories/GHSA-rgw5-rvv9-x895),
@@ -1039,7 +1298,9 @@ First public release — **Goalpost 0, "English lights up."**
     semantic tokens were unified on the LSP line model; `is_number` accepts
     Unicode `\p{N}`; letter-initial alphanumeric words (`covid19`) stay whole.
 
-[Unreleased]: https://github.com/flyingrobots/colorful-language/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/flyingrobots/colorful-language/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/flyingrobots/colorful-language/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/flyingrobots/colorful-language/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/flyingrobots/colorful-language/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/flyingrobots/colorful-language/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/flyingrobots/colorful-language/compare/v0.2.0...v0.2.1

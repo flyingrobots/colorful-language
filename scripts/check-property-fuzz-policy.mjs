@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const PROPERTY_VERSION = "1.11.0";
+const PROPERTY_VERSION = "1.12.0";
 const FUZZ_RUNTIME_VERSION = "0.4.13";
 const CARGO_FUZZ_VERSION = "0.13.2";
 const PROPERTY_CASES = 256;
