@@ -617,6 +617,14 @@ mistaking an idea for a committed milestone or an already validated user need.
   using Vite, Vue, TypeScript, and `colorful.ir()` in a Web Worker
   [#461](https://github.com/flyingrobots/colorful-language/issues/461).
   <!-- roadmap-primary: delivered #461 -->
+- **Follow-up slices toward #175 (parked):** browser conformance suite
+  [#462](https://github.com/flyingrobots/colorful-language/issues/462), GitHub
+  Pages deployment with `build.json` identity
+  [#463](https://github.com/flyingrobots/colorful-language/issues/463), first-use
+  study [#464](https://github.com/flyingrobots/colorful-language/issues/464), and
+  `colorful-wasm` lint diagnostics export
+  [#465](https://github.com/flyingrobots/colorful-language/issues/465).
+  <!-- roadmap-primary: parked #462 #463 #464 #465 -->
 
 **Promotion rule:** move an experiment into M0–M4 only when a current user job,
 dependency boundary, and executable proof justify its place. Parking preserves

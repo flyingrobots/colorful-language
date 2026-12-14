@@ -34,6 +34,10 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+:root {
+  --radius: 0.625rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
