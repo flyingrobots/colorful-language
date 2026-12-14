@@ -6,9 +6,13 @@ const STORAGE_KEY = 'colorful-playground-theme';
 
 function loadPreference(): ThemePreference {
   if (typeof window === 'undefined') return 'system';
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark' || stored === 'system') {
-    return stored;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored === 'light' || stored === 'dark' || stored === 'system') {
+      return stored;
+    }
+  } catch {
+    // Privacy-restricted environments may deny localStorage access.
   }
   return 'system';
 }
@@ -31,7 +35,11 @@ export function useTheme() {
     const isDark =
       preference.value === 'dark' || (preference.value === 'system' && systemDark.value);
     document.documentElement.classList.toggle('dark', isDark);
-    window.localStorage.setItem(STORAGE_KEY, preference.value);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, preference.value);
+    } catch {
+      // Ignore storage quota or security errors when persistence is unavailable.
+    }
   });
 
   function setPreference(next: ThemePreference) {

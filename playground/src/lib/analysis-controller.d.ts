@@ -10,6 +10,7 @@ export interface AnalysisError {
 export interface AnalysisState {
   status: 'idle' | 'loading' | 'analyzing' | 'ready' | 'error';
   analysis: DocumentAnalysis | null;
+  analyzedText: string | null;
   error: AnalysisError | null;
   elapsedMs: number | null;
   version: string | null;

@@ -5,10 +5,15 @@ let cachedVersion: string | null = null;
 
 function getInstance(wasmUrl: string) {
   if (!instancePromise) {
-    instancePromise = instantiate(fetch(wasmUrl)).then((mod) => {
-      cachedVersion = mod.version().trim();
-      return mod;
-    });
+    instancePromise = instantiate(fetch(wasmUrl))
+      .then((mod) => {
+        cachedVersion = mod.version().trim();
+        return mod;
+      })
+      .catch((err) => {
+        instancePromise = null;
+        throw err;
+      });
   }
   return instancePromise;
 }

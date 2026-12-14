@@ -93,6 +93,7 @@ that runs `colorful-wasm` (`colorful.ir()`) locally inside a Web Worker with
 static bundle from a clean checkout:
 
 ```bash
+rustup target add wasm32-unknown-unknown
 cargo build --locked --release -p colorful-wasm --target wasm32-unknown-unknown
 npm --prefix playground ci
 npm --prefix playground run build

@@ -140,6 +140,16 @@ export function classifyToken(token) {
       underlineClass: known.underlineClass,
     };
   }
+  if (token.lexicalClass === 'PROPER_NOUN_CANDIDATE') {
+    const known = CATEGORY_MAP.get('noun');
+    return {
+      category: 'noun',
+      roleLabel: 'Proper Noun',
+      detailLabel: 'Proper Noun Candidate',
+      swatchClass: known.swatchClass,
+      underlineClass: known.underlineClass,
+    };
+  }
   if (token.lexicalClass === 'CONTENT') {
     const known = CATEGORY_MAP.get('content');
     return {

@@ -31,6 +31,11 @@ Verification for install paths and published artifacts.
   `colorful ir` stdout bytes exactly, fail with typed errors and no partial
   output, and carry measured size, startup, latency and memory before any
   consumer relies on it.
+- **DIST-11** A static Vite + Vue + TypeScript playground built from a clean
+  checkout runs `colorful.ir()` locally inside a Web Worker under
+  `/colorful-language/`, pairs analysis results with their exact source text,
+  surfaces typed and oversized-input errors without partial output, and exposes
+  accessible non-color token breakdowns with WCAG AA-audited theme tokens.
 
 ## Cases
 
@@ -300,8 +305,9 @@ Verification for install paths and published artifacts.
   deterministic unit tests and `theme-book audit`. *Tracking:*
   [#461](https://github.com/flyingrobots/colorful-language/issues/461).
   *Evidence:* `playground/src/lib/ir-projection.mjs`,
-  `playground/tests/playground.test.mjs`, and
-  `playground/src/styles/theme-tokens.css`.
+  `playground/tests/playground.test.mjs` (`DIST-11c` UTF-8-to-UTF-16 projection
+  and `PROPER_NOUN_CANDIDATE` classification), and
+  `playground/src/styles/theme-tokens.css` (`theme-book audit`).
   *Status:* implemented.
 
 ## Open verification gaps

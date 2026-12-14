@@ -60,6 +60,7 @@ const copiedIr = ref(false);
 const analysisState = ref<AnalysisState>({
   status: 'loading',
   analysis: null,
+  analyzedText: null,
   error: null,
   elapsedMs: null,
   version: null,
@@ -93,11 +94,14 @@ watch(prose, (nextText) => {
 });
 
 const projectedTokens = computed<ProjectedToken[]>(() => {
-  if (!analysisState.value.analysis) return [];
-  return projectTokens(prose.value, analysisState.value.analysis);
+  if (!analysisState.value.analysis || analysisState.value.analyzedText === null) return [];
+  return projectTokens(analysisState.value.analyzedText, analysisState.value.analysis);
 });
 
-const segments = computed(() => buildHighlightedSegments(prose.value, projectedTokens.value));
+const segments = computed(() => {
+  if (analysisState.value.analyzedText === null) return [];
+  return buildHighlightedSegments(analysisState.value.analyzedText, projectedTokens.value);
+});
 
 const selectedToken = computed<ProjectedToken | null>(() => {
   if (projectedTokens.value.length === 0) return null;
@@ -164,11 +168,15 @@ function handleTokenKeydown(event: KeyboardEvent) {
 
 async function copyCanonicalIr() {
   if (!formattedIr.value || typeof navigator === 'undefined' || !navigator.clipboard) return;
-  await navigator.clipboard.writeText(formattedIr.value);
-  copiedIr.value = true;
-  setTimeout(() => {
+  try {
+    await navigator.clipboard.writeText(formattedIr.value);
+    copiedIr.value = true;
+    setTimeout(() => {
+      copiedIr.value = false;
+    }, 1600);
+  } catch {
     copiedIr.value = false;
-  }, 1600);
+  }
 }
 
 const themeOptions: Array<{ value: ThemePreference; label: string }> = [

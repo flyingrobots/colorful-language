@@ -55,6 +55,7 @@ test('DIST-11b: AnalysisController suppresses stale results and rejects oversize
   });
   await p2;
   assert.equal(controller.state.analysis?.source?.contentHash, 'sha256:fresh');
+  assert.equal(controller.state.analyzedText, 'Second fresh sentence.');
 
   resolveFirst({
     contractVersion: 'colorful.syntax/v1',
@@ -66,10 +67,12 @@ test('DIST-11b: AnalysisController suppresses stale results and rejects oversize
   });
   await p1;
   assert.equal(controller.state.analysis?.source?.contentHash, 'sha256:fresh', 'stale response must not overwrite newer state');
+  assert.equal(controller.state.analyzedText, 'Second fresh sentence.');
 
   const oversized = 'a'.repeat(MAX_INPUT_BYTES + 1);
   await controller.analyze(oversized);
   assert.equal(controller.state.analysis, null, 'oversized input must clear previous output');
+  assert.equal(controller.state.analyzedText, null);
   assert.equal(controller.state.error?.code, 'E_OVERSIZED');
 });
 
@@ -139,4 +142,16 @@ test('DIST-11c: UTF-8 byte ranges map accurately to UTF-16 slices for multi-byte
   assert.equal(projected[0].category, 'noun');
   assert.equal(projected[0].roleLabel, 'Noun');
   assert.ok(Array.isArray(CURATED_EXAMPLES) && CURATED_EXAMPLES.length >= 3);
+
+  const proper = projectTokens('Dogs love Paris.', {
+    tokens: [
+      { occurrenceId: 0, tokenKind: 'WORD', lexicalClass: 'CONTENT', openClassKind: 'NOUN', functionKind: null, byteRange: { startUtf8: 0, endUtf8: 4 } },
+      { occurrenceId: 1, tokenKind: 'WORD', lexicalClass: 'CONTENT', openClassKind: 'VERB', functionKind: null, byteRange: { startUtf8: 5, endUtf8: 9 } },
+      { occurrenceId: 2, tokenKind: 'WORD', lexicalClass: 'PROPER_NOUN_CANDIDATE', openClassKind: null, functionKind: null, byteRange: { startUtf8: 10, endUtf8: 15 } },
+    ],
+  });
+  assert.equal(proper[2].surface, 'Paris');
+  assert.equal(proper[2].category, 'noun');
+  assert.equal(proper[2].roleLabel, 'Proper Noun');
+  assert.equal(proper[2].detailLabel, 'Proper Noun Candidate');
 });

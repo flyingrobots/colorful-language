@@ -18,6 +18,8 @@ export function createWorkerClient(): AnalyzerClient {
   const wasmUrl = new URL(`${import.meta.env.BASE_URL}colorful_wasm.wasm`, window.location.origin).href;
 
   let nextId = 0;
+  let disposed = false;
+  let workerError: ColorfulWasmError | null = null;
   const pending = new Map<
     number,
     { resolve: (value: WorkerAnalyzeResponse) => void; reject: (err: unknown) => void }
@@ -43,6 +45,7 @@ export function createWorkerClient(): AnalyzerClient {
 
   worker.addEventListener('error', (event: ErrorEvent) => {
     const err = new ColorfulWasmError('E_WORKER', event.message || 'Web Worker error');
+    workerError = err;
     for (const [, entry] of pending) {
       entry.reject(err);
     }
@@ -51,6 +54,12 @@ export function createWorkerClient(): AnalyzerClient {
 
   return {
     analyze(text: string) {
+      if (disposed) {
+        return Promise.reject(new ColorfulWasmError('E_DISPOSED', 'Worker terminated'));
+      }
+      if (workerError) {
+        return Promise.reject(workerError);
+      }
       const id = ++nextId;
       return new Promise<WorkerAnalyzeResponse>((resolve, reject) => {
         pending.set(id, { resolve, reject });
@@ -58,6 +67,7 @@ export function createWorkerClient(): AnalyzerClient {
       });
     },
     dispose() {
+      disposed = true;
       for (const [, entry] of pending) {
         entry.reject(new ColorfulWasmError('E_DISPOSED', 'Worker terminated'));
       }

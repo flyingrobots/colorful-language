@@ -10,6 +10,7 @@ export class AnalysisController {
     this.state = {
       status: 'idle',
       analysis: null,
+      analyzedText: null,
       error: null,
       elapsedMs: null,
       version: null,
@@ -34,6 +35,7 @@ export class AnalysisController {
       return this._update({
         status: 'error',
         analysis: null,
+        analyzedText: null,
         elapsedMs: null,
         utf8Bytes,
         lastRequestId: requestId,
@@ -65,6 +67,7 @@ export class AnalysisController {
       return this._update({
         status: 'ready',
         analysis,
+        analyzedText: text,
         error: null,
         elapsedMs,
         version: result?.version ?? this.state.version,
@@ -79,6 +82,7 @@ export class AnalysisController {
       return this._update({
         status: 'error',
         analysis: null,
+        analyzedText: null,
         elapsedMs: null,
         lastRequestId: requestId,
         error: { code, message },
