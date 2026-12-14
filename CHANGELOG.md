@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Coverage floor carried forward from 0.4.0.** The versioned coverage policy
+  in `.github/coverage-policy.json` is unchanged across the release boundary:
+  exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded
+  for 0.4.0, under the same conservative 92% workspace line floor and the same
+  CLI, LSP, and optional Vale process-transport floors. This entry records the
+  baseline in force for work in progress; it is not a new measurement, and the
+  figure moves only when `.github/coverage-policy.json` is updated through
+  review.
+
+## [0.4.3] - 2026-12-14
+
 ### Added
+
+- **Interactive installer (`scripts/install.sh`).** Single-entry installer for
+  the `colorful` CLI, `colorful-lsp`, and editor integrations.
 
 - **Experimental WebAssembly build of `colorful ir` (unpublished).** The new
   `colorful-wasm` crate compiles the production analysis stack to
@@ -25,15 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   forms, plus deterministic derivational and context-gated inflectional suffix
   rules with explicit exception lists, updating CLI/LSP/WASM open-class token
   counts while preserving closed-class and numeric precedence.
-
-- **Coverage floor carried forward from 0.4.0.** The versioned coverage policy
-  in `.github/coverage-policy.json` is unchanged across the release boundary:
-  exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded
-  for 0.4.0, under the same conservative 92% workspace line floor and the same
-  CLI, LSP, and optional Vale process-transport floors. This entry records the
-  baseline in force for work in progress; it is not a new measurement, and the
-  figure moves only when `.github/coverage-policy.json` is updated through
-  review.
 
 ## [0.4.2] - 2026-12-13
 

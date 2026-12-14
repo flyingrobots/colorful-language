@@ -2028,13 +2028,12 @@ test("the checked-in v0.4.1 release packet satisfies the policy", () => {
   assert.doesNotThrow(() => validateReleasePacket(loadRepositorySnapshot()));
 });
 
-test("the checked-in v0.4.2 packet follows the never-published v0.4.1", () => {
+test("the checked-in v0.4.3 packet follows the published v0.4.2", () => {
   const snapshot = loadRepositorySnapshot();
-  assert.equal(snapshot.version, "0.4.2");
-  assert.equal(snapshot.previousTag, "v0.4.1");
+  assert.equal(snapshot.version, "0.4.3");
+  assert.equal(snapshot.previousTag, "v0.4.2");
   const status = sectionBody(snapshot.verification, "Status");
-  assert.match(status, /`v0\.4\.1` was tagged[\s\S]*and never published\b/u);
-  assert.match(status, /\bthe last published release is `v0\.3\.0`/u);
+  assert.match(status, /Previous public tag: `v0\.4\.2`/u);
 });
 
 test("documentation spine links the published v0.4.2 packet and witness", () => {
