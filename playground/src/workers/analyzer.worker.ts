@@ -30,6 +30,7 @@ self.addEventListener('message', async (event: MessageEvent<{ id: number; text: 
       id,
       ok: true,
       analysis,
+      rawJson,
       version: cachedVersion,
       elapsedMs,
     });

@@ -5,6 +5,7 @@ interface WorkerMessage {
   id: number;
   ok: boolean;
   analysis?: WorkerAnalyzeResponse['analysis'];
+  rawJson?: string;
   version?: string | null;
   elapsedMs?: number;
   code?: string;
@@ -33,6 +34,7 @@ export function createWorkerClient(): AnalyzerClient {
     if (payload.ok && payload.analysis) {
       entry.resolve({
         analysis: payload.analysis,
+        rawJson: payload.rawJson,
         version: payload.version ?? null,
         elapsedMs: payload.elapsedMs,
       });

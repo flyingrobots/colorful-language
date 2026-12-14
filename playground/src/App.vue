@@ -61,6 +61,7 @@ const analysisState = ref<AnalysisState>({
   status: 'loading',
   analysis: null,
   analyzedText: null,
+  canonicalJson: null,
   error: null,
   elapsedMs: null,
   version: null,
@@ -167,9 +168,12 @@ function handleTokenKeydown(event: KeyboardEvent) {
 }
 
 async function copyCanonicalIr() {
-  if (!formattedIr.value || typeof navigator === 'undefined' || !navigator.clipboard) return;
+  const payload =
+    analysisState.value.canonicalJson ??
+    (analysisState.value.analysis ? JSON.stringify(analysisState.value.analysis) : '');
+  if (!payload || typeof navigator === 'undefined' || !navigator.clipboard) return;
   try {
-    await navigator.clipboard.writeText(formattedIr.value);
+    await navigator.clipboard.writeText(payload);
     copiedIr.value = true;
     setTimeout(() => {
       copiedIr.value = false;

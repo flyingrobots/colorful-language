@@ -155,3 +155,25 @@ test('DIST-11c: UTF-8 byte ranges map accurately to UTF-16 slices for multi-byte
   assert.equal(proper[2].roleLabel, 'Proper Noun');
   assert.equal(proper[2].detailLabel, 'Proper Noun Candidate');
 });
+
+test('DIST-11b: AnalysisController preserves raw canonicalJson from worker', async () => {
+  const { AnalysisController } = await import('../src/lib/analysis-controller.mjs');
+  const controller = new AnalysisController({
+    async analyze(text) {
+      return {
+        analysis: {
+          contractVersion: 'colorful.syntax/v1',
+          source: { unitId: 'stdin', utf8ByteLength: text.length, contentHash: 'sha256:canon' },
+          structure: [],
+          tokens: [],
+          derivation: [],
+          diagnostics: [],
+        },
+        rawJson: '{"contractVersion":"colorful.syntax/v1"}\n',
+      };
+    },
+    dispose() {},
+  });
+  await controller.analyze('canon');
+  assert.equal(controller.state.canonicalJson, '{"contractVersion":"colorful.syntax/v1"}\n');
+});

@@ -11,6 +11,7 @@ export interface AnalysisState {
   status: 'idle' | 'loading' | 'analyzing' | 'ready' | 'error';
   analysis: DocumentAnalysis | null;
   analyzedText: string | null;
+  canonicalJson: string | null;
   error: AnalysisError | null;
   elapsedMs: number | null;
   version: string | null;
@@ -20,6 +21,7 @@ export interface AnalysisState {
 
 export interface WorkerAnalyzeResponse {
   analysis?: DocumentAnalysis;
+  rawJson?: string;
   version?: string | null;
   elapsedMs?: number;
 }
