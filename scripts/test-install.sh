@@ -44,8 +44,10 @@ esac
 
 if [[ -n "$TARGET" ]]; then
   tar -czf "$MOCK_DIST/colorful-language-v0.4.2-${TARGET}.tar.gz" -C "$TMP/archive-src" colorful colorful-lsp
+  tar -czf "$MOCK_DIST/colorful-language-v0.4.3-${TARGET}.tar.gz" -C "$TMP/archive-src" colorful colorful-lsp
 fi
 printf 'fake-vsix' >"$MOCK_DIST/colorful-language-0.4.2.vsix"
+printf 'fake-vsix' >"$MOCK_DIST/colorful-language-0.4.3.vsix"
 
 cat <<EOF >"$MOCK_BIN/curl"
 #!/usr/bin/env bash
@@ -88,6 +90,13 @@ if [[ -n "$TARGET" ]]; then
     bash "$ROOT/scripts/install.sh" --version 0.4.2 --bin-dir "$INSTALL_BIN")"
   grep -Fq "Where do you want to install this thing?" <<<"$OUTPUT"
   grep -Fq "Neovim init.lua (0.9+)" <<<"$OUTPUT"
+
+  # No --version override defaults to 0.4.3
+  DEFAULT_BIN="$TMP/default-installed/bin"
+  PATH="$MOCK_BIN:/usr/bin:/bin" \
+    COLORFUL_BASE_URL="https://example.invalid/v0.4.3" \
+    bash "$ROOT/scripts/install.sh" --bin-dir "$DEFAULT_BIN" --editor cli
+  [[ -x "$DEFAULT_BIN/colorful" ]]
 fi
 
 echo "install.sh tests passed"

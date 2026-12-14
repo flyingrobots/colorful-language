@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REPO="${COLORFUL_REPO:-flyingrobots/colorful-language}"
-VERSION="${COLORFUL_VERSION:-0.4.2}"
+VERSION="${COLORFUL_VERSION:-0.4.3}"
 BIN_DIR="${COLORFUL_BIN_DIR:-"$HOME/.local/bin"}"
 EDITOR_CHOICE=""
 

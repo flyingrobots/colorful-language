@@ -137,6 +137,12 @@ each page's own status note before trusting a specific finding.
 
 ## Releases
 
+- **Prepared v0.4.3 (pre-publication):**
+  [release packet](goalposts/v0.4.3/release.md) and
+  [verification witness](goalposts/v0.4.3/verification.md): prepares the `0.4.3`
+  release line (not yet tagged or published) with `colorful-wasm`, the static
+  `playground/`, `scripts/install.sh`, and expanded `colorful-lexicon`
+  open-class coverage.
 - **Published v0.4.2:** [release packet](goalposts/v0.4.2/release.md): the
   first installable release of the 0.4 line, carrying the `0.4` source plus
   the SBOM working-tree cleanup, security/dependency refreshes, and CI policy
