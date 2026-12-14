@@ -17,12 +17,23 @@ Choices for --editor:
   vscode    Install colorful-lsp + VS Code extension (.vsix)
   cursor    Install colorful-lsp + Cursor extension (.vsix)
   zed       Install colorful-lsp + Zed dev extension source
-  neovim    Install colorful-lsp + print Neovim (0.8+) Lua config
+  neovim    Install colorful-lsp + print Neovim (0.9+) Lua config
   helix     Install colorful-lsp + print Helix languages.toml config
   emacs     Install colorful-lsp + print Emacs Eglot config
   sublime   Install colorful-lsp + print Sublime Text LSP config
   kate      Install colorful-lsp + print Kate LSP config
 EOF
+}
+
+validate_editor_choice() {
+  case "$1" in
+    cli|vscode|cursor|zed|neovim|helix|emacs|sublime|kate) return 0 ;;
+    *)
+      printf 'Unknown --editor choice: %s\n' "$1" >&2
+      usage >&2
+      return 2
+      ;;
+  esac
 }
 
 while [[ $# -gt 0 ]]; do
@@ -37,6 +48,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --editor)
       EDITOR_CHOICE="${2:?--editor requires a choice}"
+      validate_editor_choice "$EDITOR_CHOICE"
       shift 2
       ;;
     -h|--help)
@@ -53,7 +65,7 @@ done
 
 TAG="v${VERSION#v}"
 VER="${VERSION#v}"
-BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
+BASE_URL="${COLORFUL_BASE_URL:-"https://github.com/${REPO}/releases/download/${TAG}"}"
 
 detect_target() {
   local os arch
@@ -66,13 +78,19 @@ detect_target() {
   esac
 }
 
+binary_matches_version() {
+  local bin="$1"
+  command -v "$bin" >/dev/null 2>&1 || return 1
+  [[ "$("$bin" --version 2>/dev/null || true)" == *"${VER}"* ]]
+}
+
 install_binaries() {
-  if command -v colorful-lsp >/dev/null 2>&1 && command -v colorful >/dev/null 2>&1; then
-    printf 'colorful and colorful-lsp are already on PATH (%s).\n' "$(command -v colorful-lsp)"
+  if binary_matches_version colorful && binary_matches_version colorful-lsp; then
+    printf 'colorful and colorful-lsp %s are already on PATH (%s).\n' "$VER" "$(command -v colorful-lsp)"
     return 0
   fi
 
-  local target archive tmp
+  local target archive tmp installed_count=0
   target="$(detect_target)"
   mkdir -p "$BIN_DIR"
 
@@ -83,11 +101,32 @@ install_binaries() {
     printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
     curl -fsSL "${BASE_URL}/${archive}" -o "${tmp}/${archive}"
     tar -xzf "${tmp}/${archive}" -C "$tmp"
-    find "$tmp" -type f \( -name colorful -o -name colorful-lsp \) -exec install -m 0755 {} "$BIN_DIR/" \;
+    while IFS= read -r -d '' bin_path; do
+      install -m 0755 "$bin_path" "$BIN_DIR/"
+      installed_count=$((installed_count + 1))
+    done < <(find "$tmp" -type f \( -name colorful -o -name colorful-lsp \) -print0)
+    if (( installed_count < 2 )); then
+      printf 'Expected both colorful and colorful-lsp in %s (found %d)\n' "$archive" "$installed_count" >&2
+      return 1
+    fi
     printf 'Installed colorful and colorful-lsp to %s\n' "$BIN_DIR"
   elif command -v cargo >/dev/null 2>&1; then
-    printf 'No prebuilt archive for %s/%s; installing via cargo...\n' "$(uname -s)" "$(uname -m)"
-    cargo install "colorful-cli@${VER}" "colorful-lsp@${VER}" --locked
+    local cargo_root
+    if [[ "$BIN_DIR" == */bin ]]; then
+      cargo_root="${BIN_DIR%/bin}"
+      [[ -n "$cargo_root" ]] || cargo_root="/"
+    else
+      cargo_root="$BIN_DIR"
+    fi
+    printf 'No prebuilt archive for %s/%s; installing via cargo to %s...\n' "$(uname -s)" "$(uname -m)" "$cargo_root"
+    cargo install "colorful-cli@${VER}" "colorful-lsp@${VER}" --locked --root "$cargo_root" --force
+    if [[ "$cargo_root" == "$BIN_DIR" && -d "${cargo_root}/bin" ]]; then
+      for bin_name in colorful colorful-lsp; do
+        if [[ -f "${cargo_root}/bin/${bin_name}" ]]; then
+          install -m 0755 "${cargo_root}/bin/${bin_name}" "${BIN_DIR}/${bin_name}"
+        fi
+      done
+    fi
     return 0
   else
     printf 'No prebuilt archive for %s/%s and cargo is not installed.\n' "$(uname -s)" "$(uname -m)" >&2
@@ -131,13 +170,15 @@ In Zed:
   1. Open Extensions (Cmd+Shift+X / Ctrl+Shift+X)
   2. Click "Install Dev Extension"
   3. Select: ${dest}
+  4. Ensure semantic tokens are enabled in Zed settings.json:
+     "semantic_tokens": "full"
 EOF
 }
 
 print_neovim() {
   cat <<'EOF'
 
-Add to your Neovim init.lua (0.8+):
+Add to your Neovim init.lua (0.9+):
 
   vim.api.nvim_create_autocmd("FileType", {
     pattern = { "text", "markdown" },
@@ -223,7 +264,7 @@ Where do you want to install this thing?
   2) VS Code
   3) Cursor
   4) Zed
-  5) Neovim / Vim
+  5) Neovim (0.9+)
   6) Helix
   7) Emacs (Eglot)
   8) Sublime Text
@@ -248,6 +289,7 @@ EOF
   esac
 fi
 
+validate_editor_choice "$EDITOR_CHOICE"
 install_binaries
 
 case "$EDITOR_CHOICE" in
@@ -260,9 +302,4 @@ case "$EDITOR_CHOICE" in
   emacs)   print_emacs ;;
   sublime) print_sublime ;;
   kate)    print_kate ;;
-  *)
-    printf 'Unknown --editor choice: %s\n' "$EDITOR_CHOICE" >&2
-    usage >&2
-    exit 2
-    ;;
 esac
