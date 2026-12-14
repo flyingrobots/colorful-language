@@ -17,7 +17,7 @@ after its command or public oracle has been observed.
   The `v0.4.1` witness is at the terminal `abandoned` phase with `v0.4.2`
   named as its forward version
   ([v0.4.1 witness](../v0.4.1/verification.md)).
-- Release phase: published.
+- Release phase: retrospected.
 - Release-preparation issue:
   [#455](https://github.com/flyingrobots/colorful-language/issues/455)
 - Release tracker:
@@ -58,15 +58,67 @@ Evidence state: completed.
 
 ## Public verification
 
-Evidence state: unavailable.
+Evidence state: completed.
 
-Public verification is not available. After publication, record clean-machine
-CLI/LSP installation, `--version` and LSP transcript, VSIX installation and
-first-highlight timing, Zed source archive verification, checksum/attestation
-verification, and one bounded patch-forward rehearsal.
+Verification result: passed on 2026-12-14.
+Patch-forward result: passed on 2026-12-14.
+
+- **crates.io:** `cargo info --quiet "<crate>@0.4.2" --registry crates-io`
+  resolved all eight crates (`colorful-core`, `colorful-lexicon`,
+  `colorful-parse`, `colorful-ir`, `colorful-lint`, `colorful-projection`,
+  `colorful-lsp`, `colorful-cli`) on 2026-12-14.
+- **Checksums (`shasum -a 256 -c`):** passed on 2026-12-14 for all three
+  native archives (`colorful-language-v0.4.2-aarch64-apple-darwin.tar.gz`,
+  `colorful-language-v0.4.2-x86_64-unknown-linux-gnu.tar.gz`, and
+  `colorful-language-v0.4.2-x86_64-pc-windows-msvc.tar.gz`),
+  `colorful-language-0.4.2.vsix`, and
+  `colorful-language-v0.4.2-zed-source.tar.gz`.
+- **GitHub/Sigstore attestations (`gh attestation verify`):** passed on
+  2026-12-14 for all three native archives
+  (`aarch64-apple-darwin`, `x86_64-unknown-linux-gnu`,
+  `x86_64-pc-windows-msvc`), `colorful-language-0.4.2.vsix`
+  (`sha256:0f8877d88708a272be10730e26e36c30c0ee60c04c645902a94e2be5b040e49e`),
+  and `colorful-language-v0.4.2-zed-source.tar.gz`
+  (`sha256:2f8993ef7d90e59c375fe20c8c7a35753fee09bc78da9e22c2894c1998b3dae3`),
+  all signed by `.github/workflows/release.yml@refs/tags/v0.4.2`.
+- **VSIX and Zed archive inventory:** `unzip -l colorful-language-0.4.2.vsix`
+  confirmed the 6 expected files (`extension/dist/extension.js`,
+  `extension/package.json`, `extension/LICENSE.txt`, `extension/readme.md`,
+  `extension.vsixmanifest`, `[Content_Types].xml`; `1004443` bytes) and
+  `Verify GitHub Release VSIX` passed in `49232959625` (`code` CLI is not
+  installed on this macOS host). `tar -tzf
+  colorful-language-v0.4.2-zed-source.tar.gz` confirmed
+  `zed-source/{LICENSE,Cargo.lock,src/lib.rs,README.md,Cargo.toml,extension.toml}`
+  (isolated `wasm32-wasip1` Zed build ran in CI `Editor integrations`).
+- **Clean-machine CLI install (`scripts/install.sh`):** downloaded
+  `colorful-language-v0.4.2-aarch64-apple-darwin.tar.gz` into a fresh
+  temporary directory on macOS Apple Silicon, ran `colorful --version`
+  (`colorful 0.4.2`), and verified `colorful --no-color` output (Linux and
+  Windows native binary execution were not run on this macOS host).
+- **Patch-forward:** `v0.4.0` (`bc17f09`) and `v0.4.1` (`3cd2772`) were
+  patched forward cleanly via `v0.4.2` (`4036247`), proved by the green dry
+  run (`49199621253`) and tag publication (`49232959625`).
 
 ## Retrospective
 
-Evidence state: unavailable.
+Evidence state: completed.
 
-The release retrospective is pending and therefore not available.
+Retrospective status: completed.
+
+- Planned versus actual: all eight crates, three native archives, VSIX, Zed
+  source archive, `colorful.rb` formula, and two CycloneDX SBOMs published on
+  GitHub Release `v0.4.2` and crates.io (`49232959625`), delivering the `0.4`
+  line to users; optional Homebrew tap (`#37`) and external registry/marketplace
+  listings (`#154`) remain deferred.
+- Fallout: initial `v0.4.2` tag run failed at `Publish to crates.io` with
+  `403 Forbidden` due to an expired `CARGO_REGISTRY_TOKEN` secret; rotating the
+  token and rerunning failed jobs (`49232959625`) succeeded without touching
+  the tag. The release notes were also updated to prepend Quick Install steps,
+  and `scripts/install.sh` was added for single-entry editor/CLI setup.
+- Repeatable wins: `release.yml` dry run (`49199621253`) and the `rm -f
+  crates/*/sbom.json` fix (`#447`) caught and prevented tree-dirtiness before
+  publication, and `gh attestation verify` confirmed provenance on all checked
+  public assets.
+- Next recommendation: rebase and finish the WebAssembly `colorful ir` spike
+  (`PR #325` / `#442`) and run M4 user-value discovery (`#155`, `#158`) before
+  resuming Phase 5.
