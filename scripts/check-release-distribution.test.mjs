@@ -981,7 +981,7 @@ test("finds hosted gates through parsed workflow steps", () => {
 
 test("requires exact lockfile-backed editor package tools", () => {
   const snapshot = validSnapshot();
-  snapshot.packageTools["@vscode/vsce"] = "^3.9.2";
+  snapshot.packageTools["@vscode/vsce"] = "^4.1.1";
   assert.throws(
     () => validateReleaseDistribution(snapshot),
     /exact and lockfile-backed/u,

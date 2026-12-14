@@ -30,8 +30,8 @@ const RELEASE_PACKAGE_SMOKE_COMMAND =
   "npm --prefix editors/vscode run smoke:package";
 const EXPECTED_TOOL_VERSIONS = {
   "@vscode/test-electron": "3.1.0",
-  "@vscode/vsce": "3.9.2",
-  esbuild: "0.28.1",
+  "@vscode/vsce": "4.1.1",
+  esbuild: "0.28.2",
 };
 const EXPECTED_HARNESS_PATHS = [
   "editors/vscode/.vscodeignore",

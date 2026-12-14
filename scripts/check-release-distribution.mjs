@@ -70,7 +70,7 @@ export const EXPECTED_HOMEBREW_POLICY = Object.freeze({
   }),
 });
 export const EXPECTED_PACKAGE_TOOLS = Object.freeze({
-  "@vscode/vsce": "3.9.2",
+  "@vscode/vsce": "4.1.1",
 });
 export const EXPECTED_FORMULA_RUBY = Object.freeze({
   uses:
