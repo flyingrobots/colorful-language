@@ -15,7 +15,7 @@ These checked-in versions are the reproducibility oracle:
 | TypeScript | 5.9.3 | root and VS Code `package.json` / `package-lock.json` pairs |
 | Ruby | 3.4.10 | `.github/workflows/release.yml` |
 | cargo-mutants | 27.0.0 | `scripts/check-ir-validator-mutants.sh` |
-| proptest | 1.11.0 | root `Cargo.toml` / `Cargo.lock` pair |
+| proptest | 1.12.0 | root `Cargo.toml` / `Cargo.lock` pair |
 | libfuzzer-sys | 0.4.13 | `fuzz/Cargo.toml` / `fuzz/Cargo.lock` pair |
 | cargo-fuzz | 0.13.2 | `scripts/check-property-fuzz-policy.mjs` |
 
