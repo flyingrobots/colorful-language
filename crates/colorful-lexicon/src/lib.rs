@@ -1068,7 +1068,6 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "sad" => OpenClassKind::Adjective,
     "safe" => OpenClassKind::Adjective,
     "salty" => OpenClassKind::Adjective,
-    "same" => OpenClassKind::Adjective,
     "shallow" => OpenClassKind::Adjective,
     "sharp" => OpenClassKind::Adjective,
     "short" => OpenClassKind::Adjective,
@@ -1542,15 +1541,23 @@ fn morphological_kind(word: &str, previous: Option<ContextWord<'_>>) -> Option<O
         return Some(OpenClassKind::Verb);
     }
 
-    // Known -ly adjectives/nouns that must not be tagged as adverbs.
+    // Known -ly non-adverbs: separate adjectives, nouns, and ambiguous stems.
     const LY_ADJECTIVE_EXCEPTIONS: &[&str] = &[
-        "belly", "bully", "costly", "curly", "daily", "deadly", "early", "elderly", "family",
-        "friendly", "ghostly", "holy", "jelly", "jolly", "likely", "lively", "lonely", "lovely",
-        "monthly", "orderly", "rally", "silly", "timely", "ugly", "unlikely", "weekly", "yearly",
+        "costly", "curly", "daily", "deadly", "early", "elderly", "friendly", "ghostly", "jolly",
+        "likely", "lively", "lonely", "lovely", "monthly", "orderly", "silly", "timely", "ugly",
+        "unlikely", "weekly", "yearly",
     ];
+    const LY_NOUN_EXCEPTIONS: &[&str] = &["belly", "family", "jelly"];
+    const LY_UNCLASSIFIED_EXCEPTIONS: &[&str] = &["bully", "rally"];
     if lower.ends_with("ly") {
         if LY_ADJECTIVE_EXCEPTIONS.contains(&lower.as_str()) {
             return Some(OpenClassKind::Adjective);
+        }
+        if LY_NOUN_EXCEPTIONS.contains(&lower.as_str()) {
+            return Some(OpenClassKind::Noun);
+        }
+        if LY_UNCLASSIFIED_EXCEPTIONS.contains(&lower.as_str()) {
+            return None;
         }
         return Some(OpenClassKind::Adverb);
     }
@@ -2234,5 +2241,14 @@ mod tests {
         assert_eq!(classes[8], PosClass::Open(OpenClassKind::Noun)); // reliability (-ity)
         assert_eq!(classes[11], PosClass::Open(OpenClassKind::Verb)); // was refactoring (Aux + -ing)
         assert_eq!(classes[12], PosClass::Content); // zqxwvut (unknown stem)
+
+        assert_eq!(
+            contextual_classes("the belly rally", &[(0, 3), (4, 9), (10, 15)]),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Content,
+            ]
+        );
     }
 }
