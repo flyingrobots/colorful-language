@@ -273,17 +273,22 @@ Verification for install paths and published artifacts.
   all built asset references resolve under `/colorful-language/`.
   *Evidence type:* deterministic build script and static asset check.
   *Tracking:* [#461](https://github.com/flyingrobots/colorful-language/issues/461).
-  *Status:* planned.
+  *Evidence:* `playground/vite.config.ts` and
+  `playground/tests/playground.test.mjs`
+  `DIST-11a: Vite config sets GitHub Pages base /colorful-language/ and dist contains wasm`.
+  *Status:* implemented.
 - **DIST-11b** — *Requirement:* DIST-11. *Behavior:* the playground analysis
   controller runs `colorful.ir()` via a Web Worker boundary with monotonic
   request sequencing so stale responses never overwrite newer editor state, and
   rejects oversized inputs before entering WASM without leaving partial trusted
   output. *Oracle:* unit tests verify stale sequence suppression, typed
   `ColorfulWasmError` and oversized-input errors without partial output, and
-  recovery on valid subsequent input. *Evidence type:* deterministic Node/Vitest
+  recovery on valid subsequent input. *Evidence type:* deterministic Node
   unit tests. *Tracking:*
   [#461](https://github.com/flyingrobots/colorful-language/issues/461).
-  *Status:* planned.
+  *Evidence:* `playground/src/lib/analysis-controller.mjs` and
+  `playground/tests/playground.test.mjs`.
+  *Status:* implemented.
 - **DIST-11c** — *Requirement:* DIST-11. *Behavior:* UTF-8 byte ranges from
   `colorful.ir()` map accurately to JS UTF-16 code units (including multi-byte
   Unicode, combining marks, emoji, CJK, and RTL) for interactive grammatical
@@ -294,7 +299,10 @@ Verification for install paths and published artifacts.
   `theme-book audit` passes on the generated theme tokens. *Evidence type:*
   deterministic unit tests and `theme-book audit`. *Tracking:*
   [#461](https://github.com/flyingrobots/colorful-language/issues/461).
-  *Status:* planned.
+  *Evidence:* `playground/src/lib/ir-projection.mjs`,
+  `playground/tests/playground.test.mjs`, and
+  `playground/src/styles/theme-tokens.css`.
+  *Status:* implemented.
 
 ## Open verification gaps
 

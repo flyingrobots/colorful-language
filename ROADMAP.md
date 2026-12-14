@@ -613,6 +613,10 @@ mistaking an idea for a committed milestone or an already validated user need.
   WebKit
   [#326](https://github.com/flyingrobots/colorful-language/issues/326).
   <!-- roadmap-primary: delivered #326 -->
+- **Delivered slice toward #175:** static WASM playground UI (`playground/`)
+  using Vite, Vue, TypeScript, and `colorful.ir()` in a Web Worker
+  [#461](https://github.com/flyingrobots/colorful-language/issues/461).
+  <!-- roadmap-primary: delivered #461 -->
 
 **Promotion rule:** move an experiment into M0–M4 only when a current user job,
 dependency boundary, and executable proof justify its place. Parking preserves
