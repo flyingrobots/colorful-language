@@ -205,7 +205,7 @@ Verification for install paths and published artifacts.
   *Evidence:* `scripts/install.sh` and `scripts/test-install.sh`.
   *Status:* implemented.
 
-- **DIST-10a** — *Requirement:* DIST-10. *Behavior:* the `colorful-wasm`
+- **DIST-10g** — *Requirement:* DIST-10. *Behavior:* the `colorful-wasm`
   module built for `wasm32-unknown-unknown` returns bytes identical to
   `colorful ir -` stdout for synthetic texts (empty, CRLF, quotes, numbers,
   combining marks, emoji, CJK, RTL, Markdown, controls, a 5,000-byte word),
@@ -272,7 +272,7 @@ Verification for install paths and published artifacts.
 - Homebrew remains unavailable until DIST-6a lands.
 - Publicly verified native matrix and signed editor releases remain unavailable
   until DIST-7a lands.
-- The WebAssembly parity test (DIST-10a/b), the loader fixture tests
+- The WebAssembly parity test (DIST-10g/b), the loader fixture tests
   (DIST-10d–f) and the browser measurements (DIST-10c) are not wired into CI;
   they run locally. The loader tests need no build; the others run against
   release builds.
