@@ -107,10 +107,10 @@ fn canonical_showcase_covers_the_complete_builtin_language_surface() {
     assert_eq!(
         report["summary"],
         serde_json::json!({
-            "ansiColoredTokens": 140,
+            "ansiColoredTokens": 181,
             "diagnostics": 4,
-            "graftStyledTokens": 113,
-            "lspSemanticTokens": 113,
+            "graftStyledTokens": 154,
+            "lspSemanticTokens": 154,
             "tokens": 223,
         })
     );
@@ -121,16 +121,16 @@ fn canonical_showcase_covers_the_complete_builtin_language_surface() {
     assert_eq!(
         count_strings(tokens.iter().map(|token| &token["visualRole"])),
         expected_counts([
-            ("ADJECTIVE", 7),
-            ("ADVERB", 7),
+            ("ADJECTIVE", 14),
+            ("ADVERB", 8),
             ("LITERAL", 1),
             ("MUTED", 27),
-            ("NOUN", 7),
+            ("NOUN", 29),
             ("QUOTED", 6),
             ("STRUCTURAL_KEYWORD", 74),
             ("TYPE_LIKE", 3),
-            ("UNSTYLED", 83),
-            ("VERB", 8),
+            ("UNSTYLED", 42),
+            ("VERB", 19),
         ])
     );
     let lsp_counts = count_strings(
@@ -150,14 +150,14 @@ fn canonical_showcase_covers_the_complete_builtin_language_surface() {
     assert_eq!(
         lsp_counts,
         expected_counts([
-            ("adjective", 7),
-            ("adverb", 7),
+            ("adjective", 14),
+            ("adverb", 8),
             ("class", 3),
             ("keyword", 74),
-            ("noun", 7),
+            ("noun", 29),
             ("number", 1),
             ("string", 6),
-            ("verb", 8),
+            ("verb", 19),
         ])
     );
 

@@ -301,25 +301,870 @@ static FUNCTION_WORDS: phf::Map<&'static str, FunctionKind> = phf_map! {
 /// This is deliberately small. It is executable evidence for the Goalpost 2
 /// contract, not an attempt at a production dictionary.
 static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
+    // Nouns
+    "ant" => OpenClassKind::Noun,
+    "ants" => OpenClassKind::Noun,
+    "apple" => OpenClassKind::Noun,
+    "apples" => OpenClassKind::Noun,
+    "area" => OpenClassKind::Noun,
+    "areas" => OpenClassKind::Noun,
+    "arrow" => OpenClassKind::Noun,
+    "arrows" => OpenClassKind::Noun,
+    "art" => OpenClassKind::Noun,
+    "article" => OpenClassKind::Noun,
+    "articles" => OpenClassKind::Noun,
+    "author" => OpenClassKind::Noun,
+    "authors" => OpenClassKind::Noun,
+    "bag" => OpenClassKind::Noun,
+    "bags" => OpenClassKind::Noun,
+    "banana" => OpenClassKind::Noun,
+    "bananas" => OpenClassKind::Noun,
+    "bed" => OpenClassKind::Noun,
+    "beds" => OpenClassKind::Noun,
+    "bee" => OpenClassKind::Noun,
+    "bees" => OpenClassKind::Noun,
+    "bell" => OpenClassKind::Noun,
+    "bells" => OpenClassKind::Noun,
+    "bike" => OpenClassKind::Noun,
+    "bikes" => OpenClassKind::Noun,
+    "bird" => OpenClassKind::Noun,
+    "birds" => OpenClassKind::Noun,
+    "boat" => OpenClassKind::Noun,
+    "boats" => OpenClassKind::Noun,
+    "body" => OpenClassKind::Noun,
+    "bottom" => OpenClassKind::Noun,
+    "box" => OpenClassKind::Noun,
+    "boxes" => OpenClassKind::Noun,
+    "boy" => OpenClassKind::Noun,
+    "boys" => OpenClassKind::Noun,
+    "bread" => OpenClassKind::Noun,
+    "browser" => OpenClassKind::Noun,
+    "browsers" => OpenClassKind::Noun,
+    "bug" => OpenClassKind::Noun,
+    "bugs" => OpenClassKind::Noun,
+    "byte" => OpenClassKind::Noun,
+    "bytes" => OpenClassKind::Noun,
+    "car" => OpenClassKind::Noun,
+    "cars" => OpenClassKind::Noun,
     "cat" => OpenClassKind::Noun,
+    "cats" => OpenClassKind::Noun,
+    "center" => OpenClassKind::Noun,
+    "chair" => OpenClassKind::Noun,
+    "chairs" => OpenClassKind::Noun,
+    "chapter" => OpenClassKind::Noun,
+    "chapters" => OpenClassKind::Noun,
+    "child" => OpenClassKind::Noun,
+    "children" => OpenClassKind::Noun,
+    "cities" => OpenClassKind::Noun,
+    "city" => OpenClassKind::Noun,
+    "client" => OpenClassKind::Noun,
+    "clients" => OpenClassKind::Noun,
+    "clock" => OpenClassKind::Noun,
+    "clocks" => OpenClassKind::Noun,
+    "cloud" => OpenClassKind::Noun,
+    "clouds" => OpenClassKind::Noun,
+    "coffee" => OpenClassKind::Noun,
+    "compiler" => OpenClassKind::Noun,
+    "compilers" => OpenClassKind::Noun,
+    "corner" => OpenClassKind::Noun,
+    "corners" => OpenClassKind::Noun,
+    "countries" => OpenClassKind::Noun,
+    "country" => OpenClassKind::Noun,
+    "cow" => OpenClassKind::Noun,
+    "cows" => OpenClassKind::Noun,
+    "cup" => OpenClassKind::Noun,
+    "cups" => OpenClassKind::Noun,
+    "data" => OpenClassKind::Noun,
+    "day" => OpenClassKind::Noun,
+    "days" => OpenClassKind::Noun,
+    "death" => OpenClassKind::Noun,
+    "deer" => OpenClassKind::Noun,
+    "desk" => OpenClassKind::Noun,
+    "desks" => OpenClassKind::Noun,
+    "detail" => OpenClassKind::Noun,
+    "details" => OpenClassKind::Noun,
+    "doctor" => OpenClassKind::Noun,
+    "doctors" => OpenClassKind::Noun,
     "dog" => OpenClassKind::Noun,
+    "dogs" => OpenClassKind::Noun,
+    "door" => OpenClassKind::Noun,
+    "doors" => OpenClassKind::Noun,
+    "ear" => OpenClassKind::Noun,
+    "ears" => OpenClassKind::Noun,
+    "earth" => OpenClassKind::Noun,
+    "edge" => OpenClassKind::Noun,
+    "edges" => OpenClassKind::Noun,
+    "effect" => OpenClassKind::Noun,
+    "effects" => OpenClassKind::Noun,
+    "energy" => OpenClassKind::Noun,
+    "engine" => OpenClassKind::Noun,
+    "engines" => OpenClassKind::Noun,
+    "error" => OpenClassKind::Noun,
+    "errors" => OpenClassKind::Noun,
+    "evening" => OpenClassKind::Noun,
+    "example" => OpenClassKind::Noun,
+    "examples" => OpenClassKind::Noun,
+    "eye" => OpenClassKind::Noun,
+    "eyes" => OpenClassKind::Noun,
+    "fact" => OpenClassKind::Noun,
+    "facts" => OpenClassKind::Noun,
+    "families" => OpenClassKind::Noun,
+    "family" => OpenClassKind::Noun,
+    "fear" => OpenClassKind::Noun,
+    "feature" => OpenClassKind::Noun,
+    "features" => OpenClassKind::Noun,
+    "fire" => OpenClassKind::Noun,
+    "fish" => OpenClassKind::Noun,
+    "floor" => OpenClassKind::Noun,
+    "floors" => OpenClassKind::Noun,
+    "flower" => OpenClassKind::Noun,
+    "flowers" => OpenClassKind::Noun,
+    "food" => OpenClassKind::Noun,
+    "forest" => OpenClassKind::Noun,
+    "forests" => OpenClassKind::Noun,
+    "fork" => OpenClassKind::Noun,
+    "fox" => OpenClassKind::Noun,
+    "foxes" => OpenClassKind::Noun,
+    "friend" => OpenClassKind::Noun,
+    "friends" => OpenClassKind::Noun,
+    "fruit" => OpenClassKind::Noun,
+    "fruits" => OpenClassKind::Noun,
+    "future" => OpenClassKind::Noun,
+    "girl" => OpenClassKind::Noun,
+    "girls" => OpenClassKind::Noun,
+    "glass" => OpenClassKind::Noun,
+    "goal" => OpenClassKind::Noun,
+    "goals" => OpenClassKind::Noun,
+    "grammar" => OpenClassKind::Noun,
+    "grass" => OpenClassKind::Noun,
+    "head" => OpenClassKind::Noun,
+    "health" => OpenClassKind::Noun,
+    "heart" => OpenClassKind::Noun,
+    "history" => OpenClassKind::Noun,
+    "home" => OpenClassKind::Noun,
+    "homes" => OpenClassKind::Noun,
+    "horse" => OpenClassKind::Noun,
+    "horses" => OpenClassKind::Noun,
+    "hour" => OpenClassKind::Noun,
+    "hours" => OpenClassKind::Noun,
+    "house" => OpenClassKind::Noun,
+    "houses" => OpenClassKind::Noun,
+    "idea" => OpenClassKind::Noun,
+    "ideas" => OpenClassKind::Noun,
+    "issue" => OpenClassKind::Noun,
+    "issues" => OpenClassKind::Noun,
+    "job" => OpenClassKind::Noun,
+    "jobs" => OpenClassKind::Noun,
+    "joy" => OpenClassKind::Noun,
+    "knife" => OpenClassKind::Noun,
+    "lake" => OpenClassKind::Noun,
+    "lakes" => OpenClassKind::Noun,
+    "language" => OpenClassKind::Noun,
+    "languages" => OpenClassKind::Noun,
+    "law" => OpenClassKind::Noun,
+    "laws" => OpenClassKind::Noun,
+    "leaf" => OpenClassKind::Noun,
+    "leaves" => OpenClassKind::Noun,
+    "letter" => OpenClassKind::Noun,
+    "letters" => OpenClassKind::Noun,
+    "level" => OpenClassKind::Noun,
+    "levels" => OpenClassKind::Noun,
+    "life" => OpenClassKind::Noun,
+    "lion" => OpenClassKind::Noun,
+    "lions" => OpenClassKind::Noun,
+    "luck" => OpenClassKind::Noun,
+    "man" => OpenClassKind::Noun,
+    "math" => OpenClassKind::Noun,
+    "men" => OpenClassKind::Noun,
+    "mice" => OpenClassKind::Noun,
+    "milk" => OpenClassKind::Noun,
+    "mind" => OpenClassKind::Noun,
+    "minute" => OpenClassKind::Noun,
+    "minutes" => OpenClassKind::Noun,
+    "module" => OpenClassKind::Noun,
+    "modules" => OpenClassKind::Noun,
+    "money" => OpenClassKind::Noun,
+    "month" => OpenClassKind::Noun,
+    "months" => OpenClassKind::Noun,
+    "moon" => OpenClassKind::Noun,
+    "morning" => OpenClassKind::Noun,
     "mountain" => OpenClassKind::Noun,
+    "mountains" => OpenClassKind::Noun,
+    "mouse" => OpenClassKind::Noun,
+    "mouth" => OpenClassKind::Noun,
+    "music" => OpenClassKind::Noun,
+    "night" => OpenClassKind::Noun,
+    "nights" => OpenClassKind::Noun,
+    "noise" => OpenClassKind::Noun,
+    "number" => OpenClassKind::Noun,
+    "numbers" => OpenClassKind::Noun,
+    "ocean" => OpenClassKind::Noun,
+    "oceans" => OpenClassKind::Noun,
+    "page" => OpenClassKind::Noun,
+    "pages" => OpenClassKind::Noun,
+    "pain" => OpenClassKind::Noun,
+    "paper" => OpenClassKind::Noun,
+    "papers" => OpenClassKind::Noun,
+    "paragraph" => OpenClassKind::Noun,
+    "paragraphs" => OpenClassKind::Noun,
+    "parser" => OpenClassKind::Noun,
+    "parsers" => OpenClassKind::Noun,
+    "pattern" => OpenClassKind::Noun,
+    "patterns" => OpenClassKind::Noun,
+    "peace" => OpenClassKind::Noun,
+    "people" => OpenClassKind::Noun,
+    "person" => OpenClassKind::Noun,
+    "pig" => OpenClassKind::Noun,
+    "pigs" => OpenClassKind::Noun,
+    "plane" => OpenClassKind::Noun,
+    "planes" => OpenClassKind::Noun,
+    "plate" => OpenClassKind::Noun,
+    "plates" => OpenClassKind::Noun,
+    "power" => OpenClassKind::Noun,
+    "price" => OpenClassKind::Noun,
+    "problem" => OpenClassKind::Noun,
+    "problems" => OpenClassKind::Noun,
+    "program" => OpenClassKind::Noun,
+    "programs" => OpenClassKind::Noun,
+    "prose" => OpenClassKind::Noun,
+    "question" => OpenClassKind::Noun,
+    "questions" => OpenClassKind::Noun,
+    "rabbit" => OpenClassKind::Noun,
+    "rabbits" => OpenClassKind::Noun,
+    "rain" => OpenClassKind::Noun,
+    "reader" => OpenClassKind::Noun,
+    "readers" => OpenClassKind::Noun,
+    "reason" => OpenClassKind::Noun,
+    "reasons" => OpenClassKind::Noun,
+    "result" => OpenClassKind::Noun,
+    "results" => OpenClassKind::Noun,
     "river" => OpenClassKind::Noun,
+    "rivers" => OpenClassKind::Noun,
+    "road" => OpenClassKind::Noun,
+    "roads" => OpenClassKind::Noun,
+    "roof" => OpenClassKind::Noun,
+    "roofs" => OpenClassKind::Noun,
+    "room" => OpenClassKind::Noun,
+    "rule" => OpenClassKind::Noun,
+    "rules" => OpenClassKind::Noun,
+    "sand" => OpenClassKind::Noun,
+    "science" => OpenClassKind::Noun,
+    "sea" => OpenClassKind::Noun,
+    "seas" => OpenClassKind::Noun,
+    "sentence" => OpenClassKind::Noun,
+    "sentences" => OpenClassKind::Noun,
+    "server" => OpenClassKind::Noun,
+    "servers" => OpenClassKind::Noun,
+    "shape" => OpenClassKind::Noun,
+    "shapes" => OpenClassKind::Noun,
+    "sheep" => OpenClassKind::Noun,
+    "side" => OpenClassKind::Noun,
+    "sides" => OpenClassKind::Noun,
+    "silence" => OpenClassKind::Noun,
+    "size" => OpenClassKind::Noun,
+    "sizes" => OpenClassKind::Noun,
+    "sky" => OpenClassKind::Noun,
+    "snow" => OpenClassKind::Noun,
+    "soil" => OpenClassKind::Noun,
+    "song" => OpenClassKind::Noun,
+    "songs" => OpenClassKind::Noun,
+    "space" => OpenClassKind::Noun,
+    "spaces" => OpenClassKind::Noun,
+    "span" => OpenClassKind::Noun,
+    "spans" => OpenClassKind::Noun,
+    "speed" => OpenClassKind::Noun,
+    "spoon" => OpenClassKind::Noun,
+    "star" => OpenClassKind::Noun,
+    "stars" => OpenClassKind::Noun,
+    "stone" => OpenClassKind::Noun,
+    "stones" => OpenClassKind::Noun,
+    "stories" => OpenClassKind::Noun,
+    "storm" => OpenClassKind::Noun,
+    "storms" => OpenClassKind::Noun,
+    "story" => OpenClassKind::Noun,
+    "street" => OpenClassKind::Noun,
+    "streets" => OpenClassKind::Noun,
+    "structure" => OpenClassKind::Noun,
+    "structures" => OpenClassKind::Noun,
+    "student" => OpenClassKind::Noun,
+    "students" => OpenClassKind::Noun,
+    "sun" => OpenClassKind::Noun,
+    "surface" => OpenClassKind::Noun,
+    "surfaces" => OpenClassKind::Noun,
+    "syntax" => OpenClassKind::Noun,
+    "system" => OpenClassKind::Noun,
+    "systems" => OpenClassKind::Noun,
+    "table" => OpenClassKind::Noun,
+    "tables" => OpenClassKind::Noun,
+    "task" => OpenClassKind::Noun,
+    "tasks" => OpenClassKind::Noun,
+    "tea" => OpenClassKind::Noun,
+    "teacher" => OpenClassKind::Noun,
+    "teachers" => OpenClassKind::Noun,
+    "text" => OpenClassKind::Noun,
+    "thing" => OpenClassKind::Noun,
+    "things" => OpenClassKind::Noun,
+    "tiger" => OpenClassKind::Noun,
+    "tigers" => OpenClassKind::Noun,
+    "token" => OpenClassKind::Noun,
+    "tokens" => OpenClassKind::Noun,
+    "tool" => OpenClassKind::Noun,
+    "tools" => OpenClassKind::Noun,
+    "top" => OpenClassKind::Noun,
+    "town" => OpenClassKind::Noun,
+    "towns" => OpenClassKind::Noun,
+    "train" => OpenClassKind::Noun,
+    "trains" => OpenClassKind::Noun,
+    "truth" => OpenClassKind::Noun,
+    "user" => OpenClassKind::Noun,
+    "users" => OpenClassKind::Noun,
+    "village" => OpenClassKind::Noun,
+    "villages" => OpenClassKind::Noun,
+    "voice" => OpenClassKind::Noun,
+    "wall" => OpenClassKind::Noun,
+    "walls" => OpenClassKind::Noun,
+    "war" => OpenClassKind::Noun,
+    "way" => OpenClassKind::Noun,
+    "ways" => OpenClassKind::Noun,
+    "week" => OpenClassKind::Noun,
+    "weeks" => OpenClassKind::Noun,
+    "weight" => OpenClassKind::Noun,
+    "wind" => OpenClassKind::Noun,
+    "window" => OpenClassKind::Noun,
+    "windows" => OpenClassKind::Noun,
+    "wolf" => OpenClassKind::Noun,
+    "wolves" => OpenClassKind::Noun,
+    "woman" => OpenClassKind::Noun,
+    "women" => OpenClassKind::Noun,
+    "word" => OpenClassKind::Noun,
+    "words" => OpenClassKind::Noun,
+    "world" => OpenClassKind::Noun,
+    "writer" => OpenClassKind::Noun,
+    "writers" => OpenClassKind::Noun,
+    "year" => OpenClassKind::Noun,
+    "years" => OpenClassKind::Noun,
 
+    // Verbs
+    "analyze" => OpenClassKind::Verb,
+    "analyzed" => OpenClassKind::Verb,
+    "analyzes" => OpenClassKind::Verb,
+    "ask" => OpenClassKind::Verb,
+    "asked" => OpenClassKind::Verb,
+    "asks" => OpenClassKind::Verb,
+    "ate" => OpenClassKind::Verb,
+    "became" => OpenClassKind::Verb,
+    "become" => OpenClassKind::Verb,
+    "began" => OpenClassKind::Verb,
+    "begin" => OpenClassKind::Verb,
+    "begins" => OpenClassKind::Verb,
+    "begun" => OpenClassKind::Verb,
+    "believe" => OpenClassKind::Verb,
+    "believed" => OpenClassKind::Verb,
+    "believes" => OpenClassKind::Verb,
+    "break" => OpenClassKind::Verb,
+    "breaks" => OpenClassKind::Verb,
+    "bring" => OpenClassKind::Verb,
+    "brings" => OpenClassKind::Verb,
+    "broke" => OpenClassKind::Verb,
+    "broken" => OpenClassKind::Verb,
+    "brought" => OpenClassKind::Verb,
+    "built" => OpenClassKind::Verb,
+    "carried" => OpenClassKind::Verb,
+    "carries" => OpenClassKind::Verb,
+    "carry" => OpenClassKind::Verb,
+    "catch" => OpenClassKind::Verb,
+    "catches" => OpenClassKind::Verb,
+    "caught" => OpenClassKind::Verb,
+    "changed" => OpenClassKind::Verb,
+    "changes" => OpenClassKind::Verb,
+    "climb" => OpenClassKind::Verb,
+    "climbed" => OpenClassKind::Verb,
+    "climbs" => OpenClassKind::Verb,
+    "compile" => OpenClassKind::Verb,
+    "compiled" => OpenClassKind::Verb,
+    "compiles" => OpenClassKind::Verb,
+    "connect" => OpenClassKind::Verb,
+    "connected" => OpenClassKind::Verb,
     "connects" => OpenClassKind::Verb,
+    "continue" => OpenClassKind::Verb,
+    "continued" => OpenClassKind::Verb,
+    "continues" => OpenClassKind::Verb,
+    "create" => OpenClassKind::Verb,
+    "created" => OpenClassKind::Verb,
+    "creates" => OpenClassKind::Verb,
+    "cried" => OpenClassKind::Verb,
+    "cries" => OpenClassKind::Verb,
+    "cry" => OpenClassKind::Verb,
+    "describe" => OpenClassKind::Verb,
+    "described" => OpenClassKind::Verb,
+    "describes" => OpenClassKind::Verb,
+    "die" => OpenClassKind::Verb,
+    "died" => OpenClassKind::Verb,
+    "dies" => OpenClassKind::Verb,
+    "drank" => OpenClassKind::Verb,
+    "draw" => OpenClassKind::Verb,
+    "drawn" => OpenClassKind::Verb,
+    "draws" => OpenClassKind::Verb,
+    "drew" => OpenClassKind::Verb,
+    "drink" => OpenClassKind::Verb,
+    "drinks" => OpenClassKind::Verb,
+    "drive" => OpenClassKind::Verb,
+    "driven" => OpenClassKind::Verb,
+    "drives" => OpenClassKind::Verb,
+    "drove" => OpenClassKind::Verb,
+    "drunk" => OpenClassKind::Verb,
+    "eat" => OpenClassKind::Verb,
+    "eaten" => OpenClassKind::Verb,
+    "eats" => OpenClassKind::Verb,
+    "expect" => OpenClassKind::Verb,
+    "expected" => OpenClassKind::Verb,
+    "expects" => OpenClassKind::Verb,
+    "explain" => OpenClassKind::Verb,
+    "explained" => OpenClassKind::Verb,
+    "explains" => OpenClassKind::Verb,
+    "fallen" => OpenClassKind::Verb,
+    "falls" => OpenClassKind::Verb,
+    "feel" => OpenClassKind::Verb,
+    "feels" => OpenClassKind::Verb,
+    "fell" => OpenClassKind::Verb,
+    "felt" => OpenClassKind::Verb,
+    "find" => OpenClassKind::Verb,
+    "finds" => OpenClassKind::Verb,
+    "finish" => OpenClassKind::Verb,
+    "finished" => OpenClassKind::Verb,
+    "finishes" => OpenClassKind::Verb,
+    "fix" => OpenClassKind::Verb,
+    "fixed" => OpenClassKind::Verb,
+    "fixes" => OpenClassKind::Verb,
+    "flew" => OpenClassKind::Verb,
+    "flown" => OpenClassKind::Verb,
+    "follow" => OpenClassKind::Verb,
+    "followed" => OpenClassKind::Verb,
+    "follows" => OpenClassKind::Verb,
+    "forget" => OpenClassKind::Verb,
+    "forgets" => OpenClassKind::Verb,
+    "forgot" => OpenClassKind::Verb,
+    "forgotten" => OpenClassKind::Verb,
+    "found" => OpenClassKind::Verb,
+    "gave" => OpenClassKind::Verb,
+    "get" => OpenClassKind::Verb,
+    "gets" => OpenClassKind::Verb,
+    "give" => OpenClassKind::Verb,
+    "given" => OpenClassKind::Verb,
+    "gives" => OpenClassKind::Verb,
+    "glow" => OpenClassKind::Verb,
+    "glowed" => OpenClassKind::Verb,
     "glows" => OpenClassKind::Verb,
+    "got" => OpenClassKind::Verb,
+    "grew" => OpenClassKind::Verb,
+    "grow" => OpenClassKind::Verb,
+    "grown" => OpenClassKind::Verb,
+    "grows" => OpenClassKind::Verb,
+    "hate" => OpenClassKind::Verb,
+    "hated" => OpenClassKind::Verb,
+    "hates" => OpenClassKind::Verb,
+    "hear" => OpenClassKind::Verb,
+    "heard" => OpenClassKind::Verb,
+    "hears" => OpenClassKind::Verb,
+    "held" => OpenClassKind::Verb,
+    "helps" => OpenClassKind::Verb,
+    "hold" => OpenClassKind::Verb,
+    "holds" => OpenClassKind::Verb,
+    "hoped" => OpenClassKind::Verb,
+    "hopes" => OpenClassKind::Verb,
+    "jump" => OpenClassKind::Verb,
+    "jumped" => OpenClassKind::Verb,
+    "jumps" => OpenClassKind::Verb,
+    "keep" => OpenClassKind::Verb,
+    "keeps" => OpenClassKind::Verb,
+    "kept" => OpenClassKind::Verb,
+    "knew" => OpenClassKind::Verb,
+    "know" => OpenClassKind::Verb,
+    "known" => OpenClassKind::Verb,
+    "knows" => OpenClassKind::Verb,
+    "laugh" => OpenClassKind::Verb,
+    "laughed" => OpenClassKind::Verb,
+    "laughs" => OpenClassKind::Verb,
+    "learn" => OpenClassKind::Verb,
+    "learned" => OpenClassKind::Verb,
+    "learns" => OpenClassKind::Verb,
+    "led" => OpenClassKind::Verb,
+    "listen" => OpenClassKind::Verb,
+    "listened" => OpenClassKind::Verb,
+    "listens" => OpenClassKind::Verb,
+    "lived" => OpenClassKind::Verb,
+    "lives" => OpenClassKind::Verb,
+    "looked" => OpenClassKind::Verb,
+    "looks" => OpenClassKind::Verb,
+    "loved" => OpenClassKind::Verb,
+    "loves" => OpenClassKind::Verb,
+    "made" => OpenClassKind::Verb,
+    "make" => OpenClassKind::Verb,
+    "makes" => OpenClassKind::Verb,
+    "move" => OpenClassKind::Verb,
+    "moved" => OpenClassKind::Verb,
+    "moves" => OpenClassKind::Verb,
+    "opened" => OpenClassKind::Verb,
+    "opens" => OpenClassKind::Verb,
+    "packed" => OpenClassKind::Verb,
+    "packs" => OpenClassKind::Verb,
+    "painted" => OpenClassKind::Verb,
+    "paints" => OpenClassKind::Verb,
+    "parse" => OpenClassKind::Verb,
+    "parsed" => OpenClassKind::Verb,
+    "parses" => OpenClassKind::Verb,
+    "played" => OpenClassKind::Verb,
+    "plays" => OpenClassKind::Verb,
+    "prove" => OpenClassKind::Verb,
+    "proved" => OpenClassKind::Verb,
+    "proven" => OpenClassKind::Verb,
+    "proves" => OpenClassKind::Verb,
+    "pull" => OpenClassKind::Verb,
+    "pulled" => OpenClassKind::Verb,
+    "pulls" => OpenClassKind::Verb,
+    "push" => OpenClassKind::Verb,
+    "pushed" => OpenClassKind::Verb,
+    "pushes" => OpenClassKind::Verb,
+    "ran" => OpenClassKind::Verb,
+    "reads" => OpenClassKind::Verb,
+    "remember" => OpenClassKind::Verb,
+    "remembered" => OpenClassKind::Verb,
+    "remembers" => OpenClassKind::Verb,
+    "render" => OpenClassKind::Verb,
+    "rendered" => OpenClassKind::Verb,
     "renders" => OpenClassKind::Verb,
+    "ridden" => OpenClassKind::Verb,
+    "ride" => OpenClassKind::Verb,
+    "rides" => OpenClassKind::Verb,
+    "risen" => OpenClassKind::Verb,
+    "rises" => OpenClassKind::Verb,
+    "rode" => OpenClassKind::Verb,
+    "rose" => OpenClassKind::Verb,
+    "runs" => OpenClassKind::Verb,
+    "sang" => OpenClassKind::Verb,
+    "sat" => OpenClassKind::Verb,
+    "saw" => OpenClassKind::Verb,
+    "see" => OpenClassKind::Verb,
+    "seem" => OpenClassKind::Verb,
+    "seemed" => OpenClassKind::Verb,
+    "seems" => OpenClassKind::Verb,
+    "seen" => OpenClassKind::Verb,
+    "sees" => OpenClassKind::Verb,
+    "send" => OpenClassKind::Verb,
+    "sends" => OpenClassKind::Verb,
+    "sent" => OpenClassKind::Verb,
+    "shimmer" => OpenClassKind::Verb,
+    "shimmered" => OpenClassKind::Verb,
+    "shimmers" => OpenClassKind::Verb,
+    "shipped" => OpenClassKind::Verb,
+    "ships" => OpenClassKind::Verb,
+    "show" => OpenClassKind::Verb,
+    "showed" => OpenClassKind::Verb,
+    "shown" => OpenClassKind::Verb,
+    "shows" => OpenClassKind::Verb,
+    "sing" => OpenClassKind::Verb,
+    "sings" => OpenClassKind::Verb,
+    "sit" => OpenClassKind::Verb,
+    "sits" => OpenClassKind::Verb,
+    "sleep" => OpenClassKind::Verb,
+    "sleeps" => OpenClassKind::Verb,
+    "slept" => OpenClassKind::Verb,
+    "smiled" => OpenClassKind::Verb,
+    "smiles" => OpenClassKind::Verb,
+    "solve" => OpenClassKind::Verb,
+    "solved" => OpenClassKind::Verb,
+    "solves" => OpenClassKind::Verb,
+    "sparkle" => OpenClassKind::Verb,
+    "sparkled" => OpenClassKind::Verb,
+    "sparkles" => OpenClassKind::Verb,
+    "speak" => OpenClassKind::Verb,
+    "speaks" => OpenClassKind::Verb,
+    "spoke" => OpenClassKind::Verb,
+    "spoken" => OpenClassKind::Verb,
+    "stand" => OpenClassKind::Verb,
+    "stands" => OpenClassKind::Verb,
+    "stayed" => OpenClassKind::Verb,
+    "stays" => OpenClassKind::Verb,
+    "stood" => OpenClassKind::Verb,
+    "stopped" => OpenClassKind::Verb,
+    "stops" => OpenClassKind::Verb,
+    "sung" => OpenClassKind::Verb,
+    "swam" => OpenClassKind::Verb,
+    "swim" => OpenClassKind::Verb,
+    "swims" => OpenClassKind::Verb,
+    "swum" => OpenClassKind::Verb,
+    "take" => OpenClassKind::Verb,
+    "taken" => OpenClassKind::Verb,
+    "takes" => OpenClassKind::Verb,
+    "talk" => OpenClassKind::Verb,
+    "talked" => OpenClassKind::Verb,
+    "talks" => OpenClassKind::Verb,
+    "taught" => OpenClassKind::Verb,
+    "teach" => OpenClassKind::Verb,
+    "teaches" => OpenClassKind::Verb,
+    "tell" => OpenClassKind::Verb,
+    "tells" => OpenClassKind::Verb,
+    "tested" => OpenClassKind::Verb,
+    "tests" => OpenClassKind::Verb,
+    "think" => OpenClassKind::Verb,
+    "thinks" => OpenClassKind::Verb,
+    "threw" => OpenClassKind::Verb,
+    "throw" => OpenClassKind::Verb,
+    "thrown" => OpenClassKind::Verb,
+    "throws" => OpenClassKind::Verb,
+    "told" => OpenClassKind::Verb,
+    "took" => OpenClassKind::Verb,
+    "travel" => OpenClassKind::Verb,
+    "traveled" => OpenClassKind::Verb,
+    "travels" => OpenClassKind::Verb,
+    "tried" => OpenClassKind::Verb,
+    "tries" => OpenClassKind::Verb,
+    "try" => OpenClassKind::Verb,
+    "turned" => OpenClassKind::Verb,
+    "turns" => OpenClassKind::Verb,
+    "understand" => OpenClassKind::Verb,
+    "understands" => OpenClassKind::Verb,
+    "understood" => OpenClassKind::Verb,
+    "verified" => OpenClassKind::Verb,
+    "verifies" => OpenClassKind::Verb,
+    "verify" => OpenClassKind::Verb,
+    "wait" => OpenClassKind::Verb,
+    "waited" => OpenClassKind::Verb,
+    "waits" => OpenClassKind::Verb,
+    "wake" => OpenClassKind::Verb,
+    "wakes" => OpenClassKind::Verb,
+    "walked" => OpenClassKind::Verb,
+    "walks" => OpenClassKind::Verb,
+    "want" => OpenClassKind::Verb,
+    "wanted" => OpenClassKind::Verb,
+    "wants" => OpenClassKind::Verb,
+    "watched" => OpenClassKind::Verb,
+    "watches" => OpenClassKind::Verb,
+    "woke" => OpenClassKind::Verb,
+    "woken" => OpenClassKind::Verb,
+    "worked" => OpenClassKind::Verb,
+    "works" => OpenClassKind::Verb,
+    "write" => OpenClassKind::Verb,
     "writes" => OpenClassKind::Verb,
+    "written" => OpenClassKind::Verb,
+    "wrote" => OpenClassKind::Verb,
 
+    // Adjectives
+    "afraid" => OpenClassKind::Adjective,
+    "alive" => OpenClassKind::Adjective,
+    "ancient" => OpenClassKind::Adjective,
+    "angry" => OpenClassKind::Adjective,
+    "asleep" => OpenClassKind::Adjective,
+    "awake" => OpenClassKind::Adjective,
+    "bad" => OpenClassKind::Adjective,
+    "beautiful" => OpenClassKind::Adjective,
+    "big" => OpenClassKind::Adjective,
+    "bitter" => OpenClassKind::Adjective,
+    "black" => OpenClassKind::Adjective,
+    "blue" => OpenClassKind::Adjective,
+    "brave" => OpenClassKind::Adjective,
+    "bright" => OpenClassKind::Adjective,
+    "brown" => OpenClassKind::Adjective,
+    "busy" => OpenClassKind::Adjective,
+    "calm" => OpenClassKind::Adjective,
     "careful" => OpenClassKind::Adjective,
+    "certain" => OpenClassKind::Adjective,
+    "clean" => OpenClassKind::Adjective,
+    "clear" => OpenClassKind::Adjective,
+    "clever" => OpenClassKind::Adjective,
+    "cold" => OpenClassKind::Adjective,
+    "common" => OpenClassKind::Adjective,
+    "complex" => OpenClassKind::Adjective,
+    "cool" => OpenClassKind::Adjective,
+    "cruel" => OpenClassKind::Adjective,
+    "daily" => OpenClassKind::Adjective,
+    "dangerous" => OpenClassKind::Adjective,
+    "dark" => OpenClassKind::Adjective,
+    "dead" => OpenClassKind::Adjective,
+    "deep" => OpenClassKind::Adjective,
+    "deterministic" => OpenClassKind::Adjective,
+    "different" => OpenClassKind::Adjective,
+    "difficult" => OpenClassKind::Adjective,
+    "dirty" => OpenClassKind::Adjective,
+    "dry" => OpenClassKind::Adjective,
+    "dull" => OpenClassKind::Adjective,
+    "dynamic" => OpenClassKind::Adjective,
+    "early" => OpenClassKind::Adjective,
+    "easy" => OpenClassKind::Adjective,
+    "empty" => OpenClassKind::Adjective,
+    "entire" => OpenClassKind::Adjective,
+    "exact" => OpenClassKind::Adjective,
+    "fake" => OpenClassKind::Adjective,
+    "false" => OpenClassKind::Adjective,
+    "familiar" => OpenClassKind::Adjective,
+    "fine" => OpenClassKind::Adjective,
+    "free" => OpenClassKind::Adjective,
+    "fresh" => OpenClassKind::Adjective,
+    "friendly" => OpenClassKind::Adjective,
+    "full" => OpenClassKind::Adjective,
+    "general" => OpenClassKind::Adjective,
+    "global" => OpenClassKind::Adjective,
+    "good" => OpenClassKind::Adjective,
+    "gray" => OpenClassKind::Adjective,
+    "great" => OpenClassKind::Adjective,
+    "green" => OpenClassKind::Adjective,
+    "grey" => OpenClassKind::Adjective,
+    "happy" => OpenClassKind::Adjective,
+    "hard" => OpenClassKind::Adjective,
+    "heavy" => OpenClassKind::Adjective,
+    "high" => OpenClassKind::Adjective,
+    "hot" => OpenClassKind::Adjective,
+    "huge" => OpenClassKind::Adjective,
+    "important" => OpenClassKind::Adjective,
+    "impossible" => OpenClassKind::Adjective,
+    "large" => OpenClassKind::Adjective,
+    "lazy" => OpenClassKind::Adjective,
+    "local" => OpenClassKind::Adjective,
+    "lonely" => OpenClassKind::Adjective,
+    "long" => OpenClassKind::Adjective,
+    "loud" => OpenClassKind::Adjective,
+    "lovely" => OpenClassKind::Adjective,
+    "low" => OpenClassKind::Adjective,
+    "main" => OpenClassKind::Adjective,
+    "major" => OpenClassKind::Adjective,
+    "minor" => OpenClassKind::Adjective,
+    "modern" => OpenClassKind::Adjective,
+    "monthly" => OpenClassKind::Adjective,
+    "narrow" => OpenClassKind::Adjective,
+    "necessary" => OpenClassKind::Adjective,
+    "new" => OpenClassKind::Adjective,
+    "normal" => OpenClassKind::Adjective,
+    "old" => OpenClassKind::Adjective,
+    "orange" => OpenClassKind::Adjective,
+    "particular" => OpenClassKind::Adjective,
+    "pink" => OpenClassKind::Adjective,
+    "plain" => OpenClassKind::Adjective,
+    "poor" => OpenClassKind::Adjective,
+    "possible" => OpenClassKind::Adjective,
+    "pretty" => OpenClassKind::Adjective,
+    "private" => OpenClassKind::Adjective,
+    "proud" => OpenClassKind::Adjective,
+    "public" => OpenClassKind::Adjective,
+    "pure" => OpenClassKind::Adjective,
+    "purple" => OpenClassKind::Adjective,
     "quick" => OpenClassKind::Adjective,
+    "quiet" => OpenClassKind::Adjective,
+    "rare" => OpenClassKind::Adjective,
+    "ready" => OpenClassKind::Adjective,
+    "real" => OpenClassKind::Adjective,
+    "red" => OpenClassKind::Adjective,
+    "rich" => OpenClassKind::Adjective,
+    "rough" => OpenClassKind::Adjective,
+    "sad" => OpenClassKind::Adjective,
+    "safe" => OpenClassKind::Adjective,
+    "salty" => OpenClassKind::Adjective,
+    "shallow" => OpenClassKind::Adjective,
+    "sharp" => OpenClassKind::Adjective,
+    "short" => OpenClassKind::Adjective,
     "silent" => OpenClassKind::Adjective,
+    "silly" => OpenClassKind::Adjective,
+    "similar" => OpenClassKind::Adjective,
+    "simple" => OpenClassKind::Adjective,
+    "small" => OpenClassKind::Adjective,
+    "smart" => OpenClassKind::Adjective,
+    "smooth" => OpenClassKind::Adjective,
+    "soft" => OpenClassKind::Adjective,
+    "sour" => OpenClassKind::Adjective,
+    "special" => OpenClassKind::Adjective,
+    "spicy" => OpenClassKind::Adjective,
+    "stale" => OpenClassKind::Adjective,
+    "static" => OpenClassKind::Adjective,
+    "strange" => OpenClassKind::Adjective,
+    "strong" => OpenClassKind::Adjective,
     "structural" => OpenClassKind::Adjective,
+    "sure" => OpenClassKind::Adjective,
+    "sweet" => OpenClassKind::Adjective,
+    "tall" => OpenClassKind::Adjective,
+    "thick" => OpenClassKind::Adjective,
+    "thin" => OpenClassKind::Adjective,
+    "tiny" => OpenClassKind::Adjective,
+    "true" => OpenClassKind::Adjective,
+    "ugly" => OpenClassKind::Adjective,
+    "unusual" => OpenClassKind::Adjective,
+    "usual" => OpenClassKind::Adjective,
+    "warm" => OpenClassKind::Adjective,
+    "weak" => OpenClassKind::Adjective,
+    "weekly" => OpenClassKind::Adjective,
+    "wet" => OpenClassKind::Adjective,
+    "white" => OpenClassKind::Adjective,
+    "whole" => OpenClassKind::Adjective,
+    "wide" => OpenClassKind::Adjective,
+    "wise" => OpenClassKind::Adjective,
+    "yearly" => OpenClassKind::Adjective,
+    "yellow" => OpenClassKind::Adjective,
+    "young" => OpenClassKind::Adjective,
 
+    // Adverbs
+    "actually" => OpenClassKind::Adverb,
+    "again" => OpenClassKind::Adverb,
+    "almost" => OpenClassKind::Adverb,
+    "already" => OpenClassKind::Adverb,
+    "also" => OpenClassKind::Adverb,
+    "always" => OpenClassKind::Adverb,
+    "anywhere" => OpenClassKind::Adverb,
+    "apart" => OpenClassKind::Adverb,
+    "away" => OpenClassKind::Adverb,
+    "backward" => OpenClassKind::Adverb,
+    "brightly" => OpenClassKind::Adverb,
     "carefully" => OpenClassKind::Adverb,
+    "certainly" => OpenClassKind::Adverb,
+    "cleanly" => OpenClassKind::Adverb,
+    "clearly" => OpenClassKind::Adverb,
+    "definitely" => OpenClassKind::Adverb,
+    "easily" => OpenClassKind::Adverb,
+    "even" => OpenClassKind::Adverb,
+    "eventually" => OpenClassKind::Adverb,
+    "everywhere" => OpenClassKind::Adverb,
+    "finally" => OpenClassKind::Adverb,
+    "forward" => OpenClassKind::Adverb,
+    "globally" => OpenClassKind::Adverb,
+    "happily" => OpenClassKind::Adverb,
+    "here" => OpenClassKind::Adverb,
+    "immediately" => OpenClassKind::Adverb,
+    "lately" => OpenClassKind::Adverb,
+    "locally" => OpenClassKind::Adverb,
+    "loudly" => OpenClassKind::Adverb,
+    "maybe" => OpenClassKind::Adverb,
+    "nearly" => OpenClassKind::Adverb,
+    "now" => OpenClassKind::Adverb,
+    "nowhere" => OpenClassKind::Adverb,
+    "often" => OpenClassKind::Adverb,
+    "perhaps" => OpenClassKind::Adverb,
+    "probably" => OpenClassKind::Adverb,
+    "purely" => OpenClassKind::Adverb,
     "quickly" => OpenClassKind::Adverb,
+    "quietly" => OpenClassKind::Adverb,
+    "quite" => OpenClassKind::Adverb,
+    "rarely" => OpenClassKind::Adverb,
+    "rather" => OpenClassKind::Adverb,
+    "really" => OpenClassKind::Adverb,
+    "recently" => OpenClassKind::Adverb,
+    "sadly" => OpenClassKind::Adverb,
+    "safely" => OpenClassKind::Adverb,
+    "seldom" => OpenClassKind::Adverb,
     "silently" => OpenClassKind::Adverb,
+    "simply" => OpenClassKind::Adverb,
     "slowly" => OpenClassKind::Adverb,
+    "sometimes" => OpenClassKind::Adverb,
+    "somewhere" => OpenClassKind::Adverb,
+    "soon" => OpenClassKind::Adverb,
+    "still" => OpenClassKind::Adverb,
+    "suddenly" => OpenClassKind::Adverb,
+    "then" => OpenClassKind::Adverb,
+    "there" => OpenClassKind::Adverb,
+    "today" => OpenClassKind::Adverb,
+    "together" => OpenClassKind::Adverb,
+    "tomorrow" => OpenClassKind::Adverb,
+    "too" => OpenClassKind::Adverb,
+    "truly" => OpenClassKind::Adverb,
+    "usually" => OpenClassKind::Adverb,
+    "very" => OpenClassKind::Adverb,
+    "yesterday" => OpenClassKind::Adverb,
 };
 
 /// One candidate resolution for an ambiguous lexeme: the class it resolves to
@@ -389,44 +1234,70 @@ const VERB_OR_NOUN_BY_PRECEDING_TRIGGER: &[Sense] = &[
     },
 ];
 
+fn next_is_auxiliary(_previous: Option<ContextWord<'_>>, next: Option<ContextWord<'_>>) -> bool {
+    next.is_some_and(|w| matches!(w.class, PosClass::Function(FunctionKind::Auxiliary)))
+}
+
+fn sentence_initial_or_noun_before_verb(
+    previous: Option<ContextWord<'_>>,
+    next: Option<ContextWord<'_>>,
+) -> bool {
+    previous.is_none()
+        && next.is_some_and(|w| {
+            matches!(w.class, PosClass::Open(OpenClassKind::Verb))
+                || AMBIGUOUS_WORDS.contains_key(normalize_ascii(w.text).as_str())
+        })
+}
+
+const AMBIGUOUS_ADJECTIVE_OR_NOUN_OR_VERB: &[Sense] = &[
+    Sense {
+        kind: OpenClassKind::Verb,
+        evidence: "preceded by a to-infinitive marker, pronoun/auxiliary subject, or a plural noun subject (a verb trigger)",
+        matches: previous_is_verb_trigger,
+    },
+    Sense {
+        kind: OpenClassKind::Adjective,
+        evidence: "preceded by a nominal trigger and followed by a noun-like word, e.g. \"the lead pipe\"",
+        matches: previous_is_nominal_trigger_and_next_is_nounish,
+    },
+    Sense {
+        kind: OpenClassKind::Noun,
+        evidence: "preceded by a nominal trigger with no following noun-like word",
+        matches: previous_is_nominal_trigger,
+    },
+    Sense {
+        kind: OpenClassKind::Noun,
+        evidence: "sentence-initial subject followed by a verb",
+        matches: sentence_initial_or_noun_before_verb,
+    },
+];
+
+const VERB_OR_NOUN_WITH_SUBJECT_FALLBACK: &[Sense] = &[
+    Sense {
+        kind: OpenClassKind::Verb,
+        evidence: "preceded by a to-infinitive marker, pronoun/auxiliary subject, or a plural noun subject (a verb trigger)",
+        matches: previous_is_verb_trigger,
+    },
+    Sense {
+        kind: OpenClassKind::Noun,
+        evidence: "preceded by an article, determiner, preposition, or adjective (a nominal trigger)",
+        matches: previous_is_nominal_trigger,
+    },
+    Sense {
+        kind: OpenClassKind::Noun,
+        evidence: "sentence-initial subject followed by a verb",
+        matches: sentence_initial_or_noun_before_verb,
+    },
+];
+
 /// Ambiguous words with local-context rules for the contextual annotator.
 ///
 /// Each word's senses are checked in the exact order listed. The first sense
-/// whose `matches` fires wins, so **declaration order is precedence** — e.g.
-/// `lead`'s adjective sense is listed before its noun sense, so "the lead
-/// pipe" resolves to adjective even though both senses' evidence could
-/// otherwise apply. There is deliberately no catch-all branch: an
-/// unrecognized lexeme is simply absent from this map (`None` via `?` in
-/// [`contextual_kind`]), and every declared sense carries its own `matches`
-/// function bundled with it, so a sense can never be added to the corpus
-/// without the resolution logic that makes it fire — unlike a separate
-/// senses-only table paired with a hand-matched dispatch, which can drift
-/// apart silently.
-///
-/// This is deliberately tiny. It proves the Goalpost 2 port shape and keeps the
-/// default behavior deterministic while leaving a production dictionary for a
-/// later slice. See `ambiguous_word_corpus_matches_expected_sense_with_rationale`
-/// (below) for a worked example of every sense.
+/// whose `matches` fires wins, so **declaration order is precedence**.
 static AMBIGUOUS_WORDS: phf::Map<&'static str, &'static [Sense]> = phf_map! {
     "book" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "record" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
-    "lead" => &[
-        Sense {
-            kind: OpenClassKind::Verb,
-            evidence: "preceded by a to-infinitive marker, pronoun/auxiliary subject, or a plural noun subject (a verb trigger)",
-            matches: previous_is_verb_trigger,
-        },
-        Sense {
-            kind: OpenClassKind::Adjective,
-            evidence: "preceded by a nominal trigger and followed by a noun-like word, e.g. \"the lead pipe\"",
-            matches: previous_is_nominal_trigger_and_next_is_nounish,
-        },
-        Sense {
-            kind: OpenClassKind::Noun,
-            evidence: "preceded by a nominal trigger with no following noun-like word",
-            matches: previous_is_nominal_trigger,
-        },
-    ],
+    "lead" => AMBIGUOUS_ADJECTIVE_OR_NOUN_OR_VERB,
     "fast" => &[
         Sense {
             kind: OpenClassKind::Adverb,
@@ -439,6 +1310,70 @@ static AMBIGUOUS_WORDS: phf::Map<&'static str, &'static [Sense]> = phf_map! {
             matches: next_is_nounish_context,
         },
     ],
+    "answer" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "answers" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "bear" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "bears" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "build" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "call" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "cause" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "causes" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "check" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "code" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "color" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "colors" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "colour" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "colours" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "end" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "face" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "file" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "flies" => &[
+        Sense {
+            kind: OpenClassKind::Noun,
+            evidence: "followed by an auxiliary verb (compound noun head, e.g. \"The fruit flies are small\")",
+            matches: next_is_auxiliary,
+        },
+        Sense {
+            kind: OpenClassKind::Verb,
+            evidence: "preceded by a to-infinitive marker, pronoun/auxiliary subject, or a plural noun subject (a verb trigger)",
+            matches: previous_is_verb_trigger,
+        },
+        Sense {
+            kind: OpenClassKind::Noun,
+            evidence: "preceded by an article, determiner, preposition, or adjective (a nominal trigger)",
+            matches: previous_is_nominal_trigger,
+        },
+    ],
+    "form" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "hand" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "help" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "key" => AMBIGUOUS_ADJECTIVE_OR_NOUN_OR_VERB,
+    "light" => AMBIGUOUS_ADJECTIVE_OR_NOUN_OR_VERB,
+    "line" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "lock" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "match" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "pack" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "park" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "part" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "place" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "plant" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "play" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "point" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "rock" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "run" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "ship" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "start" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "state" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "step" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "stop" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "switch" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "test" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "time" => VERB_OR_NOUN_WITH_SUBJECT_FALLBACK,
+    "type" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "walk" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "watch" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "water" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "work" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
 };
 
 /// A [`Lexicon`] backed by a finite compile-time set of closed-class words.
@@ -547,11 +1482,11 @@ where
             }
 
             let word = tokens[i].span.slice(source);
-            let Some(kind) = contextual_kind(
-                word,
-                context_word(source, &tokens, i.checked_sub(1)),
-                context_word(source, &tokens, i.checked_add(1)),
-            ) else {
+            let prev = context_word(source, &tokens, i.checked_sub(1));
+            let next = context_word(source, &tokens, i.checked_add(1));
+            let Some(kind) =
+                contextual_kind(word, prev, next).or_else(|| morphological_kind(word, prev))
+            else {
                 continue;
             };
             tokens[i].class = PosClass::Open(kind);
@@ -602,6 +1537,85 @@ fn contextual_kind(
         .map(|sense| sense.kind)
 }
 
+/// Deterministic derivational and context-gated inflectional morphology fallback
+/// for unlisted open-class English words.
+fn morphological_kind(word: &str, previous: Option<ContextWord<'_>>) -> Option<OpenClassKind> {
+    if word.len() < 5 || !word.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    let lower = normalize_ascii(word);
+
+    // Non-participial -ed adjectives that must not be tagged as verbs after an auxiliary.
+    const ED_ADJECTIVE_EXCEPTIONS: &[&str] = &[
+        "aged", "beloved", "blessed", "crooked", "learned", "naked", "rugged", "sacred", "wicked",
+    ];
+    if ED_ADJECTIVE_EXCEPTIONS.contains(&lower.as_str()) {
+        return Some(OpenClassKind::Adjective);
+    }
+
+    // Context-gated inflectional verbs (-ing / -ed after auxiliary, pronoun, or "to").
+    let has_verb_aux = previous.is_some_and(|w| {
+        w.text.eq_ignore_ascii_case("to")
+            || matches!(
+                w.class,
+                PosClass::Function(FunctionKind::Auxiliary)
+                    | PosClass::Function(FunctionKind::Pronoun)
+            )
+    });
+    if has_verb_aux
+        && ((lower.len() >= 6 && lower.ends_with("ing"))
+            || (lower.len() >= 5 && lower.ends_with("ed")))
+    {
+        return Some(OpenClassKind::Verb);
+    }
+
+    // Known -ly non-adverbs: separate adjectives, nouns, and verb/ambiguous stems.
+    const LY_ADJECTIVE_EXCEPTIONS: &[&str] = &[
+        "costly", "curly", "daily", "deadly", "early", "elderly", "friendly", "ghostly", "jolly",
+        "likely", "lively", "lonely", "lovely", "monthly", "orderly", "silly", "timely", "ugly",
+        "unlikely", "weekly", "yearly",
+    ];
+    const LY_NOUN_EXCEPTIONS: &[&str] = &["belly", "family", "jelly"];
+    const LY_VERB_EXCEPTIONS: &[&str] = &["apply", "comply", "imply", "multiply"];
+    const LY_UNCLASSIFIED_EXCEPTIONS: &[&str] = &["bully", "rally", "reply", "supply"];
+    if lower.ends_with("ly") {
+        if LY_ADJECTIVE_EXCEPTIONS.contains(&lower.as_str()) {
+            return Some(OpenClassKind::Adjective);
+        }
+        if LY_NOUN_EXCEPTIONS.contains(&lower.as_str()) {
+            return Some(OpenClassKind::Noun);
+        }
+        if LY_VERB_EXCEPTIONS.contains(&lower.as_str()) {
+            return Some(OpenClassKind::Verb);
+        }
+        if LY_UNCLASSIFIED_EXCEPTIONS.contains(&lower.as_str()) {
+            return None;
+        }
+        return Some(OpenClassKind::Adverb);
+    }
+
+    // Derivational noun suffixes.
+    if [
+        "tion", "tions", "sion", "sions", "ment", "ments", "ness", "nesses", "ity", "ities",
+        "ance", "ances", "ence", "ences", "ship", "ships", "hood", "hoods",
+    ]
+    .iter()
+    .any(|suffix| lower.len() > suffix.len() + 2 && lower.ends_with(suffix))
+    {
+        return Some(OpenClassKind::Noun);
+    }
+
+    // Derivational adjective suffixes.
+    if ["able", "ible", "ous", "ful", "less", "ive", "ical", "ic"]
+        .iter()
+        .any(|suffix| lower.len() > suffix.len() + 2 && lower.ends_with(suffix))
+    {
+        return Some(OpenClassKind::Adjective);
+    }
+
+    None
+}
+
 fn is_nominal_trigger(word: ContextWord<'_>) -> bool {
     matches!(
         word.class,
@@ -631,7 +1645,9 @@ fn is_verb_context(word: ContextWord<'_>) -> bool {
 fn is_nounish_context(word: ContextWord<'_>) -> bool {
     matches!(
         word.class,
-        PosClass::Content | PosClass::Open(OpenClassKind::Noun) | PosClass::ProperNoun
+        PosClass::Content
+            | PosClass::Open(OpenClassKind::Noun | OpenClassKind::Adjective)
+            | PosClass::ProperNoun
     )
 }
 
@@ -1186,5 +2202,178 @@ mod tests {
         assert_eq!(FUNCTION_WORDS.into_iter().count(), FUNCTION_WORDS.len());
         assert_eq!(OPEN_CLASS_WORDS.into_iter().count(), OPEN_CLASS_WORDS.len());
         assert_eq!(AMBIGUOUS_WORDS.into_iter().count(), AMBIGUOUS_WORDS.len());
+    }
+
+    #[test]
+    fn expanded_open_class_and_ambiguous_prose_coverage() {
+        let lexicon = SeedOpenClassLexicon::new();
+
+        assert!(
+            SeedOpenClassLexicon::word_count() >= 400,
+            "expected expanded open-class vocabulary (>= 400), got {}",
+            SeedOpenClassLexicon::word_count()
+        );
+        assert_eq!(lexicon.classify("fox"), PosClass::Open(OpenClassKind::Noun));
+        assert_eq!(
+            lexicon.classify("jumps"),
+            PosClass::Open(OpenClassKind::Verb)
+        );
+        assert_eq!(
+            lexicon.classify("brown"),
+            PosClass::Open(OpenClassKind::Adjective)
+        );
+        assert_eq!(
+            lexicon.classify("always"),
+            PosClass::Open(OpenClassKind::Adverb)
+        );
+
+        let source = "Time flies like an arrow fruit flies like a banana";
+        let spans = [
+            (0, 4),
+            (5, 10),
+            (11, 15),
+            (16, 18),
+            (19, 24),
+            (25, 30),
+            (31, 36),
+            (37, 41),
+            (42, 43),
+            (44, 50),
+        ];
+        let classes = contextual_classes(source, &spans);
+        assert_eq!(classes[0], PosClass::Open(OpenClassKind::Noun)); // Time
+        assert_eq!(classes[1], PosClass::Open(OpenClassKind::Verb)); // flies (after noun subject)
+        assert_eq!(classes[4], PosClass::Open(OpenClassKind::Noun)); // arrow
+        assert_eq!(classes[9], PosClass::Open(OpenClassKind::Noun)); // banana
+
+        assert_eq!(
+            contextual_classes("the fast brown fox", &[(0, 3), (4, 8), (9, 14), (15, 18)]),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Open(OpenClassKind::Noun),
+            ]
+        );
+        assert_eq!(
+            contextual_classes(
+                "I answer questions for the answer",
+                &[(0, 1), (2, 8), (9, 18), (19, 22), (23, 26), (27, 33)]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Pronoun),
+                PosClass::Open(OpenClassKind::Verb),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Function(FunctionKind::Preposition),
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+            ]
+        );
+        assert_eq!(
+            contextual_classes(
+                "The fruit flies are small",
+                &[(0, 3), (4, 9), (10, 15), (16, 19), (20, 25)]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Function(FunctionKind::Auxiliary),
+                PosClass::Open(OpenClassKind::Adjective),
+            ]
+        );
+        assert_eq!(
+            contextual_classes(
+                "a light pack helps the work and we play",
+                &[
+                    (0, 1),
+                    (2, 7),
+                    (8, 12),
+                    (13, 18),
+                    (19, 22),
+                    (23, 27),
+                    (28, 31),
+                    (32, 34),
+                    (35, 39)
+                ]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Open(OpenClassKind::Verb),
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Function(FunctionKind::Conjunction),
+                PosClass::Function(FunctionKind::Pronoun),
+                PosClass::Open(OpenClassKind::Verb),
+            ]
+        );
+    }
+
+    #[test]
+    fn contextual_morphology_fallback_respects_exceptions_and_precedence() {
+        let source = "The friendly fox quietly compiles deterministic abstractions for reliability and was refactoring zqxwvut";
+        let spans = [
+            (0, 3),
+            (4, 12),
+            (13, 16),
+            (17, 24),
+            (25, 33),
+            (34, 47),
+            (48, 60),
+            (61, 64),
+            (65, 76),
+            (77, 80),
+            (81, 84),
+            (85, 96),
+            (97, 104),
+        ];
+        let classes = contextual_classes(source, &spans);
+        assert_eq!(classes[0], PosClass::Function(FunctionKind::Article));
+        assert_eq!(classes[1], PosClass::Open(OpenClassKind::Adjective)); // friendly (-ly adj exception)
+        assert_eq!(classes[2], PosClass::Open(OpenClassKind::Noun)); // fox
+        assert_eq!(classes[3], PosClass::Open(OpenClassKind::Adverb)); // quietly (-ly adverb)
+        assert_eq!(classes[5], PosClass::Open(OpenClassKind::Adjective)); // deterministic (-ic)
+        assert_eq!(classes[6], PosClass::Open(OpenClassKind::Noun)); // abstractions (-tions)
+        assert_eq!(classes[8], PosClass::Open(OpenClassKind::Noun)); // reliability (-ity)
+        assert_eq!(classes[11], PosClass::Open(OpenClassKind::Verb)); // was refactoring (Aux + -ing)
+        assert_eq!(classes[12], PosClass::Content); // zqxwvut (unknown stem)
+
+        assert_eq!(
+            contextual_classes("the belly rally", &[(0, 3), (4, 9), (10, 15)]),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Content,
+            ]
+        );
+        assert_eq!(
+            contextual_classes(
+                "The chapel is sacred and we apply our reply",
+                &[
+                    (0, 3),
+                    (4, 10),
+                    (11, 13),
+                    (14, 20),
+                    (21, 24),
+                    (25, 27),
+                    (28, 33),
+                    (34, 37),
+                    (38, 43)
+                ]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Content,
+                PosClass::Function(FunctionKind::Auxiliary),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Function(FunctionKind::Conjunction),
+                PosClass::Function(FunctionKind::Pronoun),
+                PosClass::Open(OpenClassKind::Verb),
+                PosClass::Function(FunctionKind::Determiner),
+                PosClass::Content,
+            ]
+        );
     }
 }
