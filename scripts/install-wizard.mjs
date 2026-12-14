@@ -15,7 +15,6 @@ import {
   multiselect,
   stepper,
   surfaceToString,
-  wizard,
 } from '@flyingrobots/bijou';
 import { createNodeContext } from '@flyingrobots/bijou-node';
 
@@ -34,12 +33,13 @@ const WORD_ROLE = new Map([
   ['with', 'fn'], ['and', 'fn'], ['or', 'fn'], ['the', 'fn'], ['a', 'fn'],
   ['an', 'fn'], ['in', 'fn'], ['into', 'fn'], ['no', 'fn'], ['are', 'fn'],
   ['from', 'fn'], ['your', 'fn'], ['this', 'fn'], ['on', 'fn'], ['via', 'fn'],
+  ['back', 'fn'], ['next', 'fn'],
   // Verbs
   ['want', 'verb'], ['install', 'verb'], ['installing', 'verb'], ['installed', 'verb'],
   ['proceed', 'verb'], ['toggle', 'verb'], ['confirm', 'verb'], ['press', 'verb'],
   ['run', 'verb'], ['open', 'verb'], ['cancelled', 'verb'], ['modified', 'verb'],
   ['select', 'verb'], ['choose', 'verb'], ['configuring', 'verb'], ['configure', 'verb'],
-  ['navigate', 'verb'],
+  ['navigate', 'verb'], ['cancel', 'verb'],
   // Adjectives
   ['colorful', 'adj'], ['interactive', 'adj'], ['local', 'adj'], ['deterministic', 'adj'],
   ['pure', 'adj'], ['ready', 'adj'], ['selected', 'adj'], ['all', 'adj'],
@@ -51,7 +51,7 @@ const WORD_ROLE = new Map([
   ['files', 'noun'], ['extension', 'noun'], ['source', 'noun'], ['config', 'noun'],
   ['snippet', 'noun'], ['prose', 'noun'], ['grammar', 'noun'], ['installation', 'noun'],
   ['release', 'noun'], ['location', 'noun'], ['plan', 'noun'], ['space', 'noun'],
-  ['enter', 'noun'],
+  ['enter', 'noun'], ['shortcut', 'noun'],
 ]);
 
 function colorProse(text, useColor) {
@@ -99,14 +99,37 @@ function statusBox(lines, borderHex, ctx) {
   });
 }
 
-async function promptTargets({ title, options, defaultValues, ctx, useColor }) {
-  if (ctx.mode !== 'interactive' || !process.stdin.isTTY) {
-    return multiselect({ title, options, defaultValues, maxVisible: 12, ctx });
-  }
+function readInteractiveKey(onKey) {
+  return new Promise((resolvePromise) => {
+    const stdin = process.stdin;
+    const wasRaw = stdin.isRaw;
+    stdin.setRawMode(true);
+    stdin.resume();
 
-  const checked = new Set(defaultValues);
-  let cursor = 0;
-  const kbdLine = `  ${kbd('↑/↓', { ctx })} ${colorProse('Navigate', useColor)}   ${kbd('Space', { ctx })} ${colorProse('Toggle', useColor)}   ${kbd('Enter', { ctx })} ${colorProse('Confirm', useColor)}`;
+    const cleanup = () => {
+      stdin.removeListener('data', onData);
+      stdin.setRawMode(Boolean(wasRaw));
+      stdin.pause();
+    };
+
+    const onData = (buf) => {
+      const key = buf.toString('utf8');
+      onKey(key, (result) => {
+        cleanup();
+        resolvePromise(result);
+      });
+    };
+
+    stdin.on('data', onData);
+  });
+}
+
+async function promptTargets({ title, options, checked, cursorRef, ctx, useColor }) {
+  const kbdLine =
+    `  ${kbd('↑/↓', { ctx })} ${colorProse('Navigate', useColor)}` +
+    `   ${kbd('Space', { ctx })} ${colorProse('Toggle', useColor)}` +
+    `   ${kbd('→ / Enter', { ctx })} ${colorProse('Next', useColor)}` +
+    `   ${kbd('Esc', { ctx })} ${colorProse('Cancel', useColor)}`;
   const totalLines = 1 + options.length + 2; // title + options + blank + kbdLine
 
   const render = (firstRender) => {
@@ -116,7 +139,7 @@ async function promptTargets({ title, options, defaultValues, ctx, useColor }) {
     ctx.io.write(`\x1b[36m?\x1b[0m ${title}\n`);
     for (let i = 0; i < options.length; i += 1) {
       const opt = options[i];
-      const active = i === cursor;
+      const active = i === cursorRef.index;
       const isChecked = checked.has(opt.value);
       const pointer = active ? '\x1b[36m❯\x1b[0m' : ' ';
       const bullet = isChecked ? '\x1b[32m●\x1b[0m' : '\x1b[2m○\x1b[0m';
@@ -130,57 +153,127 @@ async function promptTargets({ title, options, defaultValues, ctx, useColor }) {
   ctx.io.write('\x1b[?25l');
   render(true);
 
-  return new Promise((resolvePromise) => {
-    const stdin = process.stdin;
-    const wasRaw = stdin.isRaw;
-    stdin.setRawMode(true);
-    stdin.resume();
-
-    const cleanup = () => {
-      stdin.removeListener('data', onData);
-      stdin.setRawMode(Boolean(wasRaw));
-      stdin.pause();
+  const outcome = await readInteractiveKey((key, done) => {
+    if (key === '\x03' || key === '\x1b' || key === 'q') {
       ctx.io.write('\x1b[?25h');
-    };
-
-    const onData = (buf) => {
-      const key = buf.toString('utf8');
-      if (key === '\x03' || key === 'q') {
-        cleanup();
-        ctx.io.write(`\x1b[${totalLines}A\x1b[0J`);
-        ctx.io.write(`\x1b[36m?\x1b[0m ${title} \x1b[2mcancelled\x1b[0m\n`);
-        resolvePromise([]);
-        return;
-      }
-      if (key === '\r' || key === '\n') {
-        cleanup();
-        const chosen = options.filter((o) => checked.has(o.value));
-        const summary = chosen.map((o) => o.label).join(', ') || 'none';
-        ctx.io.write(`\x1b[${totalLines}A\x1b[0J`);
-        ctx.io.write(`\x1b[32m✔\x1b[0m ${title} \x1b[36m${summary}\x1b[0m\n`);
-        resolvePromise(chosen.map((o) => o.value));
-        return;
-      }
-      if (key === ' ') {
-        const val = options[cursor].value;
-        if (checked.has(val)) checked.delete(val);
-        else checked.add(val);
-        render(false);
-        return;
-      }
-      if (key === '\x1b[A' || key === 'k') {
-        cursor = (cursor - 1 + options.length) % options.length;
-        render(false);
-        return;
-      }
-      if (key === '\x1b[B' || key === 'j') {
-        cursor = (cursor + 1) % options.length;
-        render(false);
-      }
-    };
-
-    stdin.on('data', onData);
+      ctx.io.write(`\x1b[${totalLines}A\x1b[0J`);
+      done({ action: 'cancel' });
+      return;
+    }
+    if (key === '\r' || key === '\n' || key === '\x1b[C') {
+      ctx.io.write('\x1b[?25h');
+      ctx.io.write(`\x1b[${totalLines}A\x1b[0J`);
+      done({ action: 'next' });
+      return;
+    }
+    if (key === ' ') {
+      const val = options[cursorRef.index].value;
+      if (checked.has(val)) checked.delete(val);
+      else checked.add(val);
+      render(false);
+      return;
+    }
+    if (key === '\x1b[A' || key === 'k') {
+      cursorRef.index = (cursorRef.index - 1 + options.length) % options.length;
+      render(false);
+      return;
+    }
+    if (key === '\x1b[B' || key === 'j') {
+      cursorRef.index = (cursorRef.index + 1) % options.length;
+      render(false);
+    }
   });
+
+  return outcome;
+}
+
+async function promptConfirmButtons({ title, planBox, summaryLine, ctx, useColor }) {
+  let yesSelected = true;
+  const kbdLine =
+    `  ${kbd('←', { ctx })} ${colorProse('Back / Yes', useColor)}` +
+    `   ${kbd('→', { ctx })} ${colorProse('No', useColor)}` +
+    `   ${kbd('y/n', { ctx })} ${colorProse('Shortcut', useColor)}` +
+    `   ${kbd('Enter', { ctx })} ${colorProse('Confirm', useColor)}` +
+    `   ${kbd('Esc', { ctx })} ${colorProse('Cancel', useColor)}`;
+
+  const buttonRow = () => {
+    const yesBtn = yesSelected
+      ? '\x1b[42;30;1m  Yes  \x1b[0m'
+      : '\x1b[2m[ Yes ]\x1b[0m';
+    const noBtn = !yesSelected
+      ? '\x1b[41;37;1m  No   \x1b[0m'
+      : '\x1b[2m[ No  ]\x1b[0m';
+    return `\x1b[36m?\x1b[0m ${title}   ${yesBtn}  ${noBtn}`;
+  };
+
+  const planLines = planBox.split('\n').length;
+  // summary(1) + blank(1) + planBox + blank(1) + buttonRow(1) + blank(1) + kbdLine(1)
+  const blockLines = 1 + 1 + planLines + 1 + 1 + 1 + 1;
+
+  const renderButtons = () => {
+    ctx.io.write('\x1b[3A\x1b[0J');
+    ctx.io.write(`${buttonRow()}\n\n${kbdLine}\n`);
+  };
+
+  ctx.io.write('\x1b[?25l');
+  ctx.io.write(`${summaryLine}\n\n${planBox}\n\n${buttonRow()}\n\n${kbdLine}\n`);
+
+  const outcome = await readInteractiveKey((key, done) => {
+    if (key === '\x03' || key === '\x1b' || key === 'q') {
+      ctx.io.write('\x1b[?25h');
+      ctx.io.write(`\x1b[${blockLines}A\x1b[0J`);
+      done({ action: 'cancel' });
+      return;
+    }
+    if (key === 'y' || key === 'Y') {
+      ctx.io.write('\x1b[?25h');
+      ctx.io.write(`\x1b[${blockLines}A\x1b[0J`);
+      done({ action: 'yes' });
+      return;
+    }
+    if (key === 'n' || key === 'N') {
+      ctx.io.write('\x1b[?25h');
+      ctx.io.write(`\x1b[${blockLines}A\x1b[0J`);
+      done({ action: 'cancel' });
+      return;
+    }
+    if (key === '\x7f' || key === '\b') {
+      ctx.io.write('\x1b[?25h');
+      ctx.io.write(`\x1b[${blockLines}A\x1b[0J`);
+      done({ action: 'back' });
+      return;
+    }
+    if (key === '\x1b[D' || key === 'h') {
+      if (yesSelected) {
+        ctx.io.write('\x1b[?25h');
+        ctx.io.write(`\x1b[${blockLines}A\x1b[0J`);
+        done({ action: 'back' });
+        return;
+      }
+      yesSelected = true;
+      renderButtons();
+      return;
+    }
+    if (key === '\x1b[C' || key === 'l') {
+      if (yesSelected) {
+        yesSelected = false;
+        renderButtons();
+      }
+      return;
+    }
+    if (key === '\t') {
+      yesSelected = !yesSelected;
+      renderButtons();
+      return;
+    }
+    if (key === '\r' || key === '\n') {
+      ctx.io.write('\x1b[?25h');
+      ctx.io.write(`\x1b[${blockLines}A\x1b[0J`);
+      done({ action: yesSelected ? 'yes' : 'cancel' });
+    }
+  });
+
+  return outcome;
 }
 
 async function main() {
@@ -201,6 +294,18 @@ async function main() {
     { label: 'Install' },
   ];
 
+  const targetOptions = [
+    { label: 'CLI + LSP', value: 'cli', description: colorProse('colorful + colorful-lsp binaries', useColor) },
+    { label: 'VS Code', value: 'vscode', description: colorProse('Install .vsix extension', useColor) },
+    { label: 'Cursor', value: 'cursor', description: colorProse('Install .vsix extension', useColor) },
+    { label: 'Zed', value: 'zed', description: colorProse('Install Zed dev extension source', useColor) },
+    { label: 'Neovim (0.9+)', value: 'neovim', description: colorProse('Print Lua config snippet', useColor) },
+    { label: 'Helix', value: 'helix', description: colorProse('Print languages.toml snippet', useColor) },
+    { label: 'Emacs (Eglot)', value: 'emacs', description: colorProse('Print Eglot config snippet', useColor) },
+    { label: 'Sublime Text', value: 'sublime', description: colorProse('Print LSP config snippet', useColor) },
+    { label: 'Kate', value: 'kate', description: colorProse('Print LSP config snippet', useColor) },
+  ];
+
   ctx.io.write('\n');
   ctx.io.write(
     headerBox('Colorful Language', {
@@ -212,97 +317,107 @@ async function main() {
     `  ${renderBadge('Rust + LSP', 'info', ctx)}  ${renderBadge(opts.repo, 'muted', ctx)}\n\n`,
   );
 
-  ctx.io.write(stepper(wizardSteps, { current: 0, ctx }) + '\n\n');
+  let selected = [];
 
-  let targetSummaryLine = '';
-  let confirmBlockLines = 0;
-
-  const result = await wizard({
-    steps: [
-      {
-        key: 'editors',
-        field: async () => {
-          const picked = await promptTargets({
-            title: colorProse('Select targets to install', useColor),
-            defaultValues: ['cli'],
-            options: [
-              { label: 'CLI + LSP', value: 'cli', description: colorProse('colorful + colorful-lsp binaries', useColor) },
-              { label: 'VS Code', value: 'vscode', description: colorProse('Install .vsix extension', useColor) },
-              { label: 'Cursor', value: 'cursor', description: colorProse('Install .vsix extension', useColor) },
-              { label: 'Zed', value: 'zed', description: colorProse('Install Zed dev extension source', useColor) },
-              { label: 'Neovim (0.9+)', value: 'neovim', description: colorProse('Print Lua config snippet', useColor) },
-              { label: 'Helix', value: 'helix', description: colorProse('Print languages.toml snippet', useColor) },
-              { label: 'Emacs (Eglot)', value: 'emacs', description: colorProse('Print Eglot config snippet', useColor) },
-              { label: 'Sublime Text', value: 'sublime', description: colorProse('Print LSP config snippet', useColor) },
-              { label: 'Kate', value: 'kate', description: colorProse('Print LSP config snippet', useColor) },
-            ],
-            ctx,
-            useColor,
-          });
-          targetSummaryLine = picked.join(', ');
-          return picked;
-        },
-      },
-      {
-        key: 'proceed',
-        field: (values) => {
-          const targets = Array.isArray(values.editors) ? values.editors : [];
-          if (targets.length === 0) return false;
-
-          const planBox = statusBox(
-            [
-              `Release:   v${opts.version}`,
-              `Targets:   ${targets.join(', ')}`,
-              `Binaries:  ${opts.binDir}`,
-            ],
-            '#81a8ff',
-            ctx,
-          );
-          const summary = `\x1b[32m✔\x1b[0m ${colorProse('Select targets to install', useColor)} \x1b[36m${targetSummaryLine}\x1b[0m`;
-
-          if (ctx.mode === 'interactive' && process.stdin.isTTY) {
-            // Rewind past: stepper(1) + blank(1) + promptTargets summary(1) = 3 lines
-            ctx.io.write('\x1b[3A\x1b[0J');
-            ctx.io.write(stepper(wizardSteps, { current: 1, ctx }) + '\n\n');
-            ctx.io.write(summary + '\n\n');
-            ctx.io.write(planBox + '\n\n');
-            // Lines below stepper: blank(1) + summary(1) + blank(1) + planBox + blank(1) + confirm(1)
-            confirmBlockLines = 4 + planBox.split('\n').length + 1;
-          } else {
-            ctx.io.write('\n' + stepper(wizardSteps, { current: 1, ctx }) + '\n\n');
-            ctx.io.write(planBox + '\n\n');
-          }
-
-          return confirm({
-            title: colorProse('Proceed with installation?', useColor),
-            defaultValue: true,
-            ctx,
-          });
-        },
-      },
-    ],
-  });
-
-  const selected = Array.isArray(result.values.editors) ? result.values.editors : [];
-
-  if (result.cancelled || !result.values.proceed || selected.length === 0) {
+  if (ctx.mode !== 'interactive' || !process.stdin.isTTY) {
+    ctx.io.write(stepper(wizardSteps, { current: 0, ctx }) + '\n\n');
+    selected = await multiselect({
+      title: 'Select targets to install',
+      options: targetOptions,
+      defaultValues: ['cli'],
+      maxVisible: 12,
+      ctx,
+    });
+    if (selected.length === 0) {
+      ctx.io.write('\n' + statusBox(['Installation cancelled — no files were modified.'], '#ff842f', ctx) + '\n');
+      process.exit(0);
+    }
+    ctx.io.write('\n' + stepper(wizardSteps, { current: 1, ctx }) + '\n\n');
     ctx.io.write(
-      '\n' +
-        statusBox(['Installation cancelled — no files were modified.'], '#ff842f', ctx) +
-        '\n',
+      statusBox(
+        [
+          `Release:   v${opts.version}`,
+          `Targets:   ${selected.join(', ')}`,
+          `Binaries:  ${opts.binDir}`,
+        ],
+        '#81a8ff',
+        ctx,
+      ) + '\n\n',
     );
-    process.exit(0);
-  }
+    const ok = await confirm({ title: 'Proceed with installation?', defaultValue: true, ctx });
+    if (!ok) {
+      ctx.io.write('\n' + statusBox(['Installation cancelled — no files were modified.'], '#ff842f', ctx) + '\n');
+      process.exit(0);
+    }
+    ctx.io.write('\n' + stepper(wizardSteps, { current: 2, ctx }) + '\n\n');
+  } else {
+    const checked = new Set(['cli']);
+    const cursorRef = { index: 0 };
+    let step = 0;
 
-  if (ctx.mode === 'interactive' && process.stdin.isTTY && confirmBlockLines > 0) {
-    // Rewind past the previous stepper + confirm block
-    ctx.io.write(`\x1b[${confirmBlockLines + 1}A\x1b[0J`);
+    while (step < 2) {
+      ctx.io.write(stepper(wizardSteps, { current: step, ctx }) + '\n\n');
+      if (step === 0) {
+        const res = await promptTargets({
+          title: colorProse('Select targets to install', useColor),
+          options: targetOptions,
+          checked,
+          cursorRef,
+          ctx,
+          useColor,
+        });
+        // Rewind past stepper(1) + blank(1)
+        ctx.io.write('\x1b[2A\x1b[0J');
+        if (res.action === 'cancel') {
+          ctx.io.write(statusBox(['Installation cancelled — no files were modified.'], '#ff842f', ctx) + '\n');
+          process.exit(0);
+        }
+        selected = targetOptions.filter((o) => checked.has(o.value)).map((o) => o.value);
+        if (selected.length === 0) {
+          ctx.io.write(statusBox(['Installation cancelled — no targets were selected.'], '#ff842f', ctx) + '\n');
+          process.exit(0);
+        }
+        step = 1;
+      } else {
+        const chosenLabels = targetOptions
+          .filter((o) => checked.has(o.value))
+          .map((o) => o.label)
+          .join(', ');
+        const summaryLine = `\x1b[32m✔\x1b[0m ${colorProse('Select targets to install', useColor)} \x1b[36m${chosenLabels}\x1b[0m`;
+        const planBox = statusBox(
+          [
+            `Release:   v${opts.version}`,
+            `Targets:   ${selected.join(', ')}`,
+            `Binaries:  ${opts.binDir}`,
+          ],
+          '#81a8ff',
+          ctx,
+        );
+        const res = await promptConfirmButtons({
+          title: colorProse('Proceed with installation?', useColor),
+          planBox,
+          summaryLine,
+          ctx,
+          useColor,
+        });
+        // Rewind past stepper(1) + blank(1)
+        ctx.io.write('\x1b[2A\x1b[0J');
+        if (res.action === 'cancel') {
+          ctx.io.write(statusBox(['Installation cancelled — no files were modified.'], '#ff842f', ctx) + '\n');
+          process.exit(0);
+        }
+        if (res.action === 'back') {
+          step = 0;
+          continue;
+        }
+        step = 2;
+      }
+    }
+
     ctx.io.write(stepper(wizardSteps, { current: 2, ctx }) + '\n\n');
     ctx.io.write(
       `\x1b[32m✔\x1b[0m ${colorProse('Targets', useColor)}: \x1b[36m${selected.join(', ')}\x1b[0m\n\n`,
     );
-  } else {
-    ctx.io.write('\n' + stepper(wizardSteps, { current: 2, ctx }) + '\n\n');
   }
 
   for (const target of selected) {
@@ -337,17 +452,15 @@ async function main() {
   }
 
   ctx.io.write(
-    '\n' +
-      statusBox(
-        [
-          `Colorful Language v${opts.version} is ready.`,
-          `Installed targets: ${selected.join(', ')}`,
-          `Run "colorful --help" to color prose in your terminal.`,
-        ],
-        '#97bc00',
-        ctx,
-      ) +
-      '\n',
+    statusBox(
+      [
+        `Colorful Language v${opts.version} is ready.`,
+        `Installed targets: ${selected.join(', ')}`,
+        `Run "colorful --help" to color prose in your terminal.`,
+      ],
+      '#97bc00',
+      ctx,
+    ) + '\n',
   );
 }
 
