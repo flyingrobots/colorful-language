@@ -264,6 +264,37 @@ Verification for install paths and published artifacts.
   *Evidence:* `crates/colorful-wasm/js/loader.test.mjs`
   `arguments that are not strings or bytes are E_ARGUMENT and do not poison`
   and `typed statuses 1-3 leave the instance usable`. *Status:* implemented.
+- **DIST-11a** — *Requirement:* DIST-11. *Behavior:* a clean checkout builds
+  `colorful_wasm.wasm` and the static `playground/` Vite + Vue + TypeScript
+  bundle configured with `base: '/colorful-language/'` without relying on
+  sibling repositories, remote fonts, external runtime dependencies, or
+  analytics, while preserving `crates/colorful-wasm/examples/browser/index.html`.
+  *Oracle:* production build emits `playground/dist/colorful_wasm.wasm` and
+  all built asset references resolve under `/colorful-language/`.
+  *Evidence type:* deterministic build script and static asset check.
+  *Tracking:* [#461](https://github.com/flyingrobots/colorful-language/issues/461).
+  *Status:* planned.
+- **DIST-11b** — *Requirement:* DIST-11. *Behavior:* the playground analysis
+  controller runs `colorful.ir()` via a Web Worker boundary with monotonic
+  request sequencing so stale responses never overwrite newer editor state, and
+  rejects oversized inputs before entering WASM without leaving partial trusted
+  output. *Oracle:* unit tests verify stale sequence suppression, typed
+  `ColorfulWasmError` and oversized-input errors without partial output, and
+  recovery on valid subsequent input. *Evidence type:* deterministic Node/Vitest
+  unit tests. *Tracking:*
+  [#461](https://github.com/flyingrobots/colorful-language/issues/461).
+  *Status:* planned.
+- **DIST-11c** — *Requirement:* DIST-11. *Behavior:* UTF-8 byte ranges from
+  `colorful.ir()` map accurately to JS UTF-16 code units (including multi-byte
+  Unicode, combining marks, emoji, CJK, and RTL) for interactive grammatical
+  highlighting, token inspection, category legend filtering, curated examples,
+  expandable canonical IR, and an accessible text-equivalent breakdown;
+  `theme-book` light/dark theme tokens clear WCAG AA contrast. *Oracle:*
+  unit tests verify UTF-8-to-UTF-16 span mapping and accessible text rows;
+  `theme-book audit` passes on the generated theme tokens. *Evidence type:*
+  deterministic unit tests and `theme-book audit`. *Tracking:*
+  [#461](https://github.com/flyingrobots/colorful-language/issues/461).
+  *Status:* planned.
 
 ## Open verification gaps
 
