@@ -302,8 +302,6 @@ static FUNCTION_WORDS: phf::Map<&'static str, FunctionKind> = phf_map! {
 /// contract, not an attempt at a production dictionary.
 static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     // Nouns
-    "answer" => OpenClassKind::Noun,
-    "answers" => OpenClassKind::Noun,
     "ant" => OpenClassKind::Noun,
     "ants" => OpenClassKind::Noun,
     "apple" => OpenClassKind::Noun,
@@ -321,8 +319,6 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "bags" => OpenClassKind::Noun,
     "banana" => OpenClassKind::Noun,
     "bananas" => OpenClassKind::Noun,
-    "bear" => OpenClassKind::Noun,
-    "bears" => OpenClassKind::Noun,
     "bed" => OpenClassKind::Noun,
     "beds" => OpenClassKind::Noun,
     "bee" => OpenClassKind::Noun,
@@ -352,8 +348,6 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "cars" => OpenClassKind::Noun,
     "cat" => OpenClassKind::Noun,
     "cats" => OpenClassKind::Noun,
-    "cause" => OpenClassKind::Noun,
-    "causes" => OpenClassKind::Noun,
     "center" => OpenClassKind::Noun,
     "chair" => OpenClassKind::Noun,
     "chairs" => OpenClassKind::Noun,
@@ -370,10 +364,6 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "cloud" => OpenClassKind::Noun,
     "clouds" => OpenClassKind::Noun,
     "coffee" => OpenClassKind::Noun,
-    "color" => OpenClassKind::Noun,
-    "colors" => OpenClassKind::Noun,
-    "colour" => OpenClassKind::Noun,
-    "colours" => OpenClassKind::Noun,
     "compiler" => OpenClassKind::Noun,
     "compilers" => OpenClassKind::Noun,
     "corner" => OpenClassKind::Noun,
@@ -1316,10 +1306,20 @@ static AMBIGUOUS_WORDS: phf::Map<&'static str, &'static [Sense]> = phf_map! {
             matches: next_is_nounish_context,
         },
     ],
+    "answer" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "answers" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "bear" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "bears" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "build" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "call" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "cause" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "causes" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "check" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "code" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "color" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "colors" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "colour" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "colours" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "end" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "face" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "file" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
@@ -1613,7 +1613,9 @@ fn is_verb_context(word: ContextWord<'_>) -> bool {
 fn is_nounish_context(word: ContextWord<'_>) -> bool {
     matches!(
         word.class,
-        PosClass::Content | PosClass::Open(OpenClassKind::Noun) | PosClass::ProperNoun
+        PosClass::Content
+            | PosClass::Open(OpenClassKind::Noun | OpenClassKind::Adjective)
+            | PosClass::ProperNoun
     )
 }
 
@@ -2211,6 +2213,30 @@ mod tests {
         assert_eq!(classes[1], PosClass::Open(OpenClassKind::Verb)); // flies (after noun subject)
         assert_eq!(classes[4], PosClass::Open(OpenClassKind::Noun)); // arrow
         assert_eq!(classes[9], PosClass::Open(OpenClassKind::Noun)); // banana
+
+        assert_eq!(
+            contextual_classes("the fast brown fox", &[(0, 3), (4, 8), (9, 14), (15, 18)]),
+            vec![
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Open(OpenClassKind::Adjective),
+                PosClass::Open(OpenClassKind::Noun),
+            ]
+        );
+        assert_eq!(
+            contextual_classes(
+                "I answer questions for the answer",
+                &[(0, 1), (2, 8), (9, 18), (19, 22), (23, 26), (27, 33)]
+            ),
+            vec![
+                PosClass::Function(FunctionKind::Pronoun),
+                PosClass::Open(OpenClassKind::Verb),
+                PosClass::Open(OpenClassKind::Noun),
+                PosClass::Function(FunctionKind::Preposition),
+                PosClass::Function(FunctionKind::Article),
+                PosClass::Open(OpenClassKind::Noun),
+            ]
+        );
     }
 
     #[test]
