@@ -620,7 +620,9 @@ mistaking an idea for a committed milestone or an already validated user need.
   [#462](https://github.com/flyingrobots/colorful-language/issues/462), and
   expanded `colorful-lexicon` open-class coverage with deterministic morphology
   fallback [#468](https://github.com/flyingrobots/colorful-language/issues/468).
-  <!-- roadmap-primary: delivered #461 #462 #468 -->
+  Release `v0.4.3` prepared in
+  [#470](https://github.com/flyingrobots/colorful-language/issues/470).
+  <!-- roadmap-primary: delivered #461 #462 #468 #470 -->
 - **Follow-up slices toward #175 (parked):** GitHub Pages deployment with
   `build.json` identity
   [#463](https://github.com/flyingrobots/colorful-language/issues/463), first-use

@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-14
+
 ### Added
+
+- **Interactive installer (`scripts/install.sh`).** Single-entry installer for
+  the `colorful` CLI, `colorful-lsp`, and editor integrations.
 
 - **Experimental WebAssembly build of `colorful ir` (unpublished).** The new
   `colorful-wasm` crate compiles the production analysis stack to
