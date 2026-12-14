@@ -319,7 +319,8 @@ Verification for install paths and published artifacts.
   serving `playground/dist` under `/colorful-language/`.
   *Evidence type:* Playwright browser conformance test suite.
   *Tracking:* [#462](https://github.com/flyingrobots/colorful-language/issues/462).
-  *Status:* planned.
+  *Evidence:* `playground/tests/browser-conformance.mjs` (`npm --prefix playground run test:browser`).
+  *Status:* implemented.
 
 ## Open verification gaps
 
