@@ -312,9 +312,10 @@ Verification for install paths and published artifacts.
 - **DIST-11d** — *Requirement:* DIST-11. *Behavior:* a Playwright headless
   browser conformance suite against the built `playground/dist` served under
   `/colorful-language/` verifies initial WASM load, live prose edits,
-  Unicode/emoji/CJK/RTL highlighting, keyboard token navigation, accessible
-  text-equivalent rows, oversized-input typed failure (`E_OVERSIZED`) with no
-  partial output, recovery on valid input, and offline analysis after init.
+  Unicode/emoji/CJK/RTL highlighting, stale-result suppression in the Web
+  Worker pipeline, keyboard token navigation, accessible text-equivalent rows,
+  oversized-input typed failure (`E_OVERSIZED`) with no partial output, recovery
+  on valid input, and offline analysis after init.
   *Oracle:* all headless browser assertions pass against a real Chromium engine
   serving `playground/dist` under `/colorful-language/`.
   *Evidence type:* Playwright browser conformance test suite.

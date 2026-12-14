@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -47,7 +47,7 @@ function startStaticServer() {
       }
       const rel = reqPath.slice(BASE_PATH.length) || 'index.html';
       const safePath = resolve(distDir, rel);
-      if (!safePath.startsWith(distDir)) {
+      if (safePath !== distDir && !safePath.startsWith(`${distDir}${sep}`)) {
         res.writeHead(403);
         res.end('Forbidden');
         return;
@@ -188,6 +188,67 @@ test('DIST-11d: headless browser conformance (load, edit, Unicode, keyboard, acc
 
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${pageErrors.join('; ')}`);
   assert.deepEqual(externalRequests, [], `unexpected external network requests: ${externalRequests.join(', ')}`);
+
+  await context.close();
+});
+
+test('DIST-11d: stale-result suppression in browser Web Worker never overwrites newer edit', async () => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    window.Worker = class DelayedStaleWorker extends NativeWorker {
+      constructor(url, options) {
+        super(url, options);
+        this.staleIds = new Set();
+        const originalPostMessage = this.postMessage.bind(this);
+        this.postMessage = (data, ...rest) => {
+          if (data && typeof data.text === 'string' && data.text.includes('STALE_MARKER_PROSE')) {
+            this.staleIds.add(data.id);
+          }
+          return originalPostMessage(data, ...rest);
+        };
+      }
+      addEventListener(type, listener, options) {
+        if (type !== 'message') {
+          return super.addEventListener(type, listener, options);
+        }
+        const wrapped = (event) => {
+          if (event.data && this.staleIds.has(event.data.id)) {
+            setTimeout(() => listener(event), 250);
+            return;
+          }
+          listener(event);
+        };
+        return super.addEventListener(type, wrapped, options);
+      }
+    };
+  });
+
+  const page = await context.newPage();
+  await page.goto(baseUrl, { waitUntil: 'networkidle' });
+  const highlightRegion = page.locator('[aria-label="Grammatically highlighted prose"]');
+  await highlightRegion.locator('button').first().waitFor({ state: 'visible', timeout: 10_000 });
+
+  const editor = page.locator('#prose-editor');
+  await editor.fill('STALE_MARKER_PROSE sentence.');
+  // Wait past the 40ms debounce so the stale request is in-flight, then supersede it.
+  await page.waitForTimeout(80);
+  await editor.fill('Fresh final text.');
+
+  await page.waitForFunction(
+    () => {
+      const region = document.querySelector('[aria-label="Grammatically highlighted prose"]');
+      return region && region.textContent && region.textContent.includes('Fresh');
+    },
+    null,
+    { timeout: 10_000 },
+  );
+
+  // Wait past the 250ms delayed stale response and confirm it did not overwrite the newer text.
+  await page.waitForTimeout(320);
+  const finalText = await highlightRegion.textContent();
+  assert.match(finalText || '', /Fresh/);
+  assert.doesNotMatch(finalText || '', /STALE_MARKER_PROSE/);
 
   await context.close();
 });
