@@ -306,6 +306,7 @@ async function main() {
   }
 
   for (const target of selected) {
+    ctx.io.write(`\x1b[36m▸\x1b[0m ${colorProse(`Installing ${target}…`, useColor)}\n`);
     const child = spawnSync(
       'bash',
       [
@@ -318,7 +319,7 @@ async function main() {
         String(target),
       ],
       {
-        stdio: 'inherit',
+        stdio: ['ignore', 'inherit', 'inherit'],
         env: { ...process.env, COLORFUL_REPO: opts.repo },
       },
     );
@@ -331,6 +332,8 @@ async function main() {
       );
       process.exit(child.status ?? 1);
     }
+
+    ctx.io.write(`\x1b[32m✔\x1b[0m ${colorProse(`${target} installed`, useColor)}\n\n`);
   }
 
   ctx.io.write(

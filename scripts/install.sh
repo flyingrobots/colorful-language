@@ -80,8 +80,15 @@ detect_target() {
 
 binary_matches_version() {
   local bin="$1"
-  command -v "$bin" >/dev/null 2>&1 || return 1
-  [[ "$("$bin" --version 2>/dev/null || true)" == *"${VER}"* ]]
+  local candidate=""
+  if [[ -x "${BIN_DIR}/${bin}" ]]; then
+    candidate="${BIN_DIR}/${bin}"
+  elif command -v "$bin" >/dev/null 2>&1; then
+    candidate="$(command -v "$bin")"
+  else
+    return 1
+  fi
+  [[ "$("$candidate" --version 2>/dev/null || true)" == *"${VER}"* ]]
 }
 
 install_binaries() {
@@ -147,9 +154,11 @@ install_vsix() {
   local tmp
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
-  curl -fsSL "${BASE_URL}/${vsix}" -o "${tmp}/${vsix}"
+  printf 'Downloading %s...\n' "${BASE_URL}/${vsix}"
+  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${vsix}" -o "${tmp}/${vsix}"
   if command -v "$cli_cmd" >/dev/null 2>&1; then
-    "$cli_cmd" --install-extension "${tmp}/${vsix}"
+    printf 'Installing %s via %s...\n' "$vsix" "$cli_cmd"
+    "$cli_cmd" --install-extension "${tmp}/${vsix}" </dev/null
   else
     printf '%s CLI not found on PATH. Downloaded VSIX to %s/%s — install manually via Extensions -> Install from VSIX...\n' "$cli_cmd" "$PWD" "$vsix"
     cp "${tmp}/${vsix}" "./${vsix}"
@@ -160,7 +169,8 @@ install_zed() {
   local archive="colorful-language-${TAG}-zed-source.tar.gz"
   local dest="${XDG_DATA_HOME:-"$HOME/.local/share"}/colorful-language/zed-${TAG}"
   mkdir -p "$dest"
-  curl -fsSL "${BASE_URL}/${archive}" | tar -xz -C "$dest" --strip-components=1
+  printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
+  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" | tar -xz -C "$dest" --strip-components=1
   cat <<EOF
 
 Extracted Zed extension source to:
