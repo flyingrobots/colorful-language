@@ -18,6 +18,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   figure moves only when `.github/coverage-policy.json` is updated through
   review.
 
+## [0.4.2] - 2026-12-13
+
+`v0.4.2` is the first installable release of the 0.4 line and the
+patch-forward release for the `v0.4.1` tag (`3cd2772`), whose publish workflow
+run `45793654064` failed during `cargo publish -p colorful-core --locked`
+because generated `sbom.json` files were left untracked in the crate
+directories. `v0.4.2` carries the `0.4` Rust source unchanged plus the SBOM
+working-tree cleanup, security/dependency refreshes, and CI policy fixes below.
+
+### Changed
+
+- **Version 0.4.2
+  ([#455](https://github.com/flyingrobots/colorful-language/issues/455)).**
+  All eight release version sources in `.continuum/release.yml` move to `0.4.2`;
+  editor adapters keep `colorful-lsp` `>=0.4.0 <0.5.0`.
+- **Clean release SBOM working tree
+  ([#447](https://github.com/flyingrobots/colorful-language/issues/447)).**
+  `.github/workflows/release.yml` removes generated `sbom.json` files after copying
+  the `dist` CycloneDX artifacts so `cargo publish --locked` sees a clean working tree.
+- **Abandoned `v0.4.1` witness and security/dependency refreshes
+  ([#453](https://github.com/flyingrobots/colorful-language/issues/453),
+  [#444](https://github.com/flyingrobots/colorful-language/issues/444),
+  [#440](https://github.com/flyingrobots/colorful-language/issues/440),
+  [#450](https://github.com/flyingrobots/colorful-language/issues/450),
+  [#335](https://github.com/flyingrobots/colorful-language/issues/335)).**
+  Transitioned `docs/goalposts/v0.4.1/verification.md` to `abandoned` with
+  `v0.4.2` as its forward version; updated `serde_json` to `1.0.157`,
+  `proptest` to `=1.12.0`, `toml` to `1.2.3`, `mdast-util-gfm-table` to
+  `2.0.1`, GitHub Actions pins, and `editors/vscode` (`vscode-languageclient`
+  `11.0.1`, `@vscode/vsce` `4.1.1`, `esbuild` `0.28.2`, `minimatch ^11.0.9`
+  override).
+
 ## [0.4.1] - 2026-11-26
 
 `v0.4.1` is the first installable release of the 0.4 line and the
@@ -1256,7 +1288,8 @@ First public release — **Goalpost 0, "English lights up."**
     semantic tokens were unified on the LSP line model; `is_number` accepts
     Unicode `\p{N}`; letter-initial alphanumeric words (`covid19`) stay whole.
 
-[Unreleased]: https://github.com/flyingrobots/colorful-language/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/flyingrobots/colorful-language/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/flyingrobots/colorful-language/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/flyingrobots/colorful-language/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/flyingrobots/colorful-language/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/flyingrobots/colorful-language/compare/v0.2.1...v0.3.0
