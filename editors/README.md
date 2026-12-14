@@ -5,15 +5,23 @@ integration drives **one engine** — the `colorful-lsp` language server — so 
 analysis is identical everywhere; each editor just needs a thin adapter pointing
 its LSP client at the server for `plaintext`/`markdown` buffers.
 
-From the repository root, install the matching server from this checkout:
+Install `colorful-lsp` and your editor integration with the interactive installer:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash
+```
+
+Or install `colorful-lsp` directly from crates.io, a [GitHub Release](https://github.com/flyingrobots/colorful-language/releases)
+archive, or this checkout:
 
 ```bash
 cargo install --path crates/colorful-lsp --locked
 ```
 
-Compatible public server binaries are not yet published. Track
-[#154](https://github.com/flyingrobots/colorful-language/issues/154) for the
-first synchronized editor release.
+Public `colorful-lsp` binaries, the VS Code / Cursor `.vsix`, and the Zed
+source archive are published on [GitHub Releases](https://github.com/flyingrobots/colorful-language/releases).
+Marketplace/Open VSX/Zed registry listings are tracked in
+[#154](https://github.com/flyingrobots/colorful-language/issues/154).
 
 The VS Code and Zed adapters share the repository release version. Use a stable
 `colorful-lsp` from the same pre-1.0 minor line; for adapter `0.Y.Z`, the
