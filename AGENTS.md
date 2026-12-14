@@ -182,6 +182,22 @@ implementation, honest current reference.
 - Do not describe an unbuilt goalpost as if it exists, in `ROADMAP.md` or
   anywhere else. The "Horizon" section is for directions, not commitments.
 
+## Taskalisk Planning and Execution
+
+Use **Taskalisk** (`taskalisk` and `taskalisk-execute`) to plan and execute all
+work in this repository:
+
+- Every modeled issue carries valid `issue-dag/2` YAML frontmatter with its exact
+  `.id: flyingrobots/colorful-language#N`, `.blocked_by` edges using full
+  `owner/repo#N` references, and the required body sections (`## Outcome`,
+  `## Scope`, `## Acceptance`, etc.).
+- Run `taskalisk doctor` after creating or editing issue DAG entries and fix
+  reported errors before proceeding.
+- Use `taskalisk plan` to select work from the open frontier and follow
+  `taskalisk-execute` (draft PR first, RED-to-GREEN evidence, fresh-context
+  Baker Street review, bounded bot-review wait, and strict merge gate) when
+  executing assigned tasks.
+
 ## Before You Say "Done"
 
 Run the local gate and confirm it is clean. Once crates exist:
