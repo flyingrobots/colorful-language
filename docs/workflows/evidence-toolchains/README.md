@@ -32,7 +32,8 @@ the IR topic owns the behavioral evidence.
 Ruby is a release-only evidence runtime. The tag workflow installs Ruby 3.4.10
 through the reviewed full-SHA `ruby/setup-ruby` action before syntax-checking
 the generated Homebrew formula. `scripts/check-release-distribution.mjs`
-rejects a different action commit, Ruby release, or setup input; normal
+validates the `ruby/setup-ruby` action identity, full-SHA pin syntax,
+allowed step fields, and `ruby-version` (`3.4.10`) input; normal
 repository JavaScript and Rust evidence does not depend on Ruby.
 
 ## Property and fuzz evidence

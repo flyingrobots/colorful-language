@@ -1654,7 +1654,7 @@ test("delegates roadmap policy to bounded pure owners", () => {
     const spec = packageJson.devDependencies?.[packageName];
     assert.match(
       spec ?? "",
-      new RegExp(`^${major}\\.\\d+\\.\\d+$`, "u"),
+      new RegExp(`^${major}\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$`, "u"),
       `${packageName} must be an exact direct development dependency on major ${major}`,
     );
   }
