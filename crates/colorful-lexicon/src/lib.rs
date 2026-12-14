@@ -1187,4 +1187,77 @@ mod tests {
         assert_eq!(OPEN_CLASS_WORDS.into_iter().count(), OPEN_CLASS_WORDS.len());
         assert_eq!(AMBIGUOUS_WORDS.into_iter().count(), AMBIGUOUS_WORDS.len());
     }
+
+    #[test]
+    fn expanded_open_class_and_ambiguous_prose_coverage() {
+        let lexicon = SeedOpenClassLexicon::new();
+
+        assert!(
+            SeedOpenClassLexicon::word_count() >= 400,
+            "expected expanded open-class vocabulary (>= 400), got {}",
+            SeedOpenClassLexicon::word_count()
+        );
+        assert_eq!(lexicon.classify("fox"), PosClass::Open(OpenClassKind::Noun));
+        assert_eq!(
+            lexicon.classify("jumps"),
+            PosClass::Open(OpenClassKind::Verb)
+        );
+        assert_eq!(
+            lexicon.classify("brown"),
+            PosClass::Open(OpenClassKind::Adjective)
+        );
+        assert_eq!(
+            lexicon.classify("always"),
+            PosClass::Open(OpenClassKind::Adverb)
+        );
+
+        let source = "Time flies like an arrow fruit flies like a banana";
+        let spans = [
+            (0, 4),
+            (5, 10),
+            (11, 15),
+            (16, 18),
+            (19, 24),
+            (25, 30),
+            (31, 36),
+            (37, 41),
+            (42, 43),
+            (44, 50),
+        ];
+        let classes = contextual_classes(source, &spans);
+        assert_eq!(classes[0], PosClass::Open(OpenClassKind::Noun)); // Time
+        assert_eq!(classes[1], PosClass::Open(OpenClassKind::Verb)); // flies (after noun subject)
+        assert_eq!(classes[4], PosClass::Open(OpenClassKind::Noun)); // arrow
+        assert_eq!(classes[9], PosClass::Open(OpenClassKind::Noun)); // banana
+    }
+
+    #[test]
+    fn contextual_morphology_fallback_respects_exceptions_and_precedence() {
+        let source = "The friendly fox quietly compiles deterministic abstractions for reliability and was refactoring zqxwvut";
+        let spans = [
+            (0, 3),
+            (4, 12),
+            (13, 16),
+            (17, 24),
+            (25, 33),
+            (34, 47),
+            (48, 60),
+            (61, 64),
+            (65, 76),
+            (77, 80),
+            (81, 84),
+            (85, 96),
+            (97, 104),
+        ];
+        let classes = contextual_classes(source, &spans);
+        assert_eq!(classes[0], PosClass::Function(FunctionKind::Article));
+        assert_eq!(classes[1], PosClass::Open(OpenClassKind::Adjective)); // friendly (-ly adj exception)
+        assert_eq!(classes[2], PosClass::Open(OpenClassKind::Noun)); // fox
+        assert_eq!(classes[3], PosClass::Open(OpenClassKind::Adverb)); // quietly (-ly adverb)
+        assert_eq!(classes[5], PosClass::Open(OpenClassKind::Adjective)); // deterministic (-ic)
+        assert_eq!(classes[6], PosClass::Open(OpenClassKind::Noun)); // abstractions (-tions)
+        assert_eq!(classes[8], PosClass::Open(OpenClassKind::Noun)); // reliability (-ity)
+        assert_eq!(classes[11], PosClass::Open(OpenClassKind::Verb)); // was refactoring (Aux + -ing)
+        assert_eq!(classes[12], PosClass::Content); // zqxwvut (unknown stem)
+    }
 }
