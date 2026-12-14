@@ -39,6 +39,7 @@ const WORD_ROLE = new Map([
   ['proceed', 'verb'], ['toggle', 'verb'], ['confirm', 'verb'], ['press', 'verb'],
   ['run', 'verb'], ['open', 'verb'], ['cancelled', 'verb'], ['modified', 'verb'],
   ['select', 'verb'], ['choose', 'verb'], ['configuring', 'verb'], ['configure', 'verb'],
+  ['navigate', 'verb'],
   // Adjectives
   ['colorful', 'adj'], ['interactive', 'adj'], ['local', 'adj'], ['deterministic', 'adj'],
   ['pure', 'adj'], ['ready', 'adj'], ['selected', 'adj'], ['all', 'adj'],
@@ -98,6 +99,90 @@ function statusBox(lines, borderHex, ctx) {
   });
 }
 
+async function promptTargets({ title, options, defaultValues, ctx, useColor }) {
+  if (ctx.mode !== 'interactive' || !process.stdin.isTTY) {
+    return multiselect({ title, options, defaultValues, maxVisible: 12, ctx });
+  }
+
+  const checked = new Set(defaultValues);
+  let cursor = 0;
+  const kbdLine = `  ${kbd('↑/↓', { ctx })} ${colorProse('Navigate', useColor)}   ${kbd('Space', { ctx })} ${colorProse('Toggle', useColor)}   ${kbd('Enter', { ctx })} ${colorProse('Confirm', useColor)}`;
+  const totalLines = 1 + options.length + 2; // title + options + blank + kbdLine
+
+  const render = (firstRender) => {
+    if (!firstRender) {
+      ctx.io.write(`\x1b[${totalLines}A\x1b[0J`);
+    }
+    ctx.io.write(`\x1b[36m?\x1b[0m ${title}\n`);
+    for (let i = 0; i < options.length; i += 1) {
+      const opt = options[i];
+      const active = i === cursor;
+      const isChecked = checked.has(opt.value);
+      const pointer = active ? '\x1b[36m❯\x1b[0m' : ' ';
+      const bullet = isChecked ? '\x1b[32m●\x1b[0m' : '\x1b[2m○\x1b[0m';
+      const label = active ? `\x1b[1m${opt.label}\x1b[0m` : opt.label;
+      const desc = opt.description ? ` \x1b[2m—\x1b[0m ${opt.description}` : '';
+      ctx.io.write(`${pointer} ${bullet} ${label}${desc}\n`);
+    }
+    ctx.io.write(`\n${kbdLine}\n`);
+  };
+
+  ctx.io.write('\x1b[?25l');
+  render(true);
+
+  return new Promise((resolvePromise) => {
+    const stdin = process.stdin;
+    const wasRaw = stdin.isRaw;
+    stdin.setRawMode(true);
+    stdin.resume();
+
+    const cleanup = () => {
+      stdin.removeListener('data', onData);
+      stdin.setRawMode(Boolean(wasRaw));
+      stdin.pause();
+      ctx.io.write('\x1b[?25h');
+    };
+
+    const onData = (buf) => {
+      const key = buf.toString('utf8');
+      if (key === '\x03' || key === 'q') {
+        cleanup();
+        ctx.io.write(`\x1b[${totalLines}A\x1b[0J`);
+        ctx.io.write(`\x1b[36m?\x1b[0m ${title} \x1b[2mcancelled\x1b[0m\n`);
+        resolvePromise([]);
+        return;
+      }
+      if (key === '\r' || key === '\n') {
+        cleanup();
+        const chosen = options.filter((o) => checked.has(o.value));
+        const summary = chosen.map((o) => o.label).join(', ') || 'none';
+        ctx.io.write(`\x1b[${totalLines}A\x1b[0J`);
+        ctx.io.write(`\x1b[32m✔\x1b[0m ${title} \x1b[36m${summary}\x1b[0m\n`);
+        resolvePromise(chosen.map((o) => o.value));
+        return;
+      }
+      if (key === ' ') {
+        const val = options[cursor].value;
+        if (checked.has(val)) checked.delete(val);
+        else checked.add(val);
+        render(false);
+        return;
+      }
+      if (key === '\x1b[A' || key === 'k') {
+        cursor = (cursor - 1 + options.length) % options.length;
+        render(false);
+        return;
+      }
+      if (key === '\x1b[B' || key === 'j') {
+        cursor = (cursor + 1) % options.length;
+        render(false);
+      }
+    };
+
+    stdin.on('data', onData);
+  });
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const ctx = createNodeContext();
@@ -127,19 +212,15 @@ async function main() {
     `  ${renderBadge('Rust + LSP', 'info', ctx)}  ${renderBadge(opts.repo, 'muted', ctx)}\n\n`,
   );
 
-  ctx.io.write(stepper(wizardSteps, { current: 0, ctx }) + '\n');
-  ctx.io.write(
-    `  ${kbd('↑/↓', { ctx })} ${colorProse('Navigate', useColor)}   ${kbd('Space', { ctx })} ${colorProse('Toggle', useColor)}   ${kbd('Enter', { ctx })} ${colorProse('Confirm', useColor)}\n\n`,
-  );
+  ctx.io.write(stepper(wizardSteps, { current: 0, ctx }) + '\n\n');
 
   const result = await wizard({
     steps: [
       {
         key: 'editors',
         field: () =>
-          multiselect({
+          promptTargets({
             title: colorProse('Select targets to install', useColor),
-            maxVisible: 12,
             defaultValues: ['cli'],
             options: [
               { label: 'CLI + LSP', value: 'cli', description: colorProse('colorful + colorful-lsp binaries', useColor) },
@@ -153,6 +234,7 @@ async function main() {
               { label: 'Kate', value: 'kate', description: colorProse('Print LSP config snippet', useColor) },
             ],
             ctx,
+            useColor,
           }),
       },
       {
