@@ -12,9 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Regular verb conjugation lookup (`colorful-lexicon`).** `SeedOpenClassLexicon`
   now resolves regular English verb inflections (`-s`, `-es`, `-ies`, `-ed`,
   `-d`, `-ied`, doubled-consonant `-ed`/`-ing`, and silent-`e` drop
-  `-ed`/`-ing`) from known verb stems in `OPEN_CLASS_WORDS`, plus missing
-  literary verbs (`admire`, `animate`, `caress`, `embrace`, `mark`, `submit`,
-  `twinkle`) (#480).
+  `-ed`/`-ing`) from known base verb stems in `OPEN_CLASS_WORDS`, plus missing
+  literary verbs (`admire`, `animate`, `caress`, `embrace`, `submit`,
+  `twinkle`) and ambiguous `mark` (`marked`/`marking` resolve as `Verb` while
+  `mark`/`marks` remain context-disambiguated) (#480).
 
 ### Fixed
 

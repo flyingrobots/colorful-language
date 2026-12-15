@@ -1723,18 +1723,32 @@ fn lookup(word: &str) -> Option<FunctionKind> {
     None
 }
 
-fn is_known_verb_stem(stem: &str, allow_ambiguous: bool) -> bool {
-    if OPEN_CLASS_WORDS.get(stem) == Some(&OpenClassKind::Verb) {
-        return true;
+fn is_base_verb_stem(stem: &str, allow_ambiguous: bool) -> bool {
+    let is_entry = OPEN_CLASS_WORDS.get(stem) == Some(&OpenClassKind::Verb)
+        || (allow_ambiguous
+            && AMBIGUOUS_WORDS
+                .get(stem)
+                .is_some_and(|senses| senses.iter().any(|s| s.kind == OpenClassKind::Verb)));
+    if !is_entry {
+        return false;
     }
-    allow_ambiguous
-        && AMBIGUOUS_WORDS
-            .get(stem)
-            .is_some_and(|senses| senses.iter().any(|s| s.kind == OpenClassKind::Verb))
+    // Reject already-inflected entries in OPEN_CLASS_WORDS (`earning`, `belonging`,
+    // `walked`) so conjugation cannot stack (`earnings`, `belongings`).
+    if let Some(root) = stem.strip_suffix("ing") {
+        if root.len() >= 2 && stem_with_suffix_candidates(root, true) {
+            return false;
+        }
+    }
+    if let Some(root) = stem.strip_suffix("ed") {
+        if root.len() >= 2 && stem_with_suffix_candidates(root, true) {
+            return false;
+        }
+    }
+    true
 }
 
 fn stem_with_suffix_candidates(stem: &str, allow_ambiguous: bool) -> bool {
-    if is_known_verb_stem(stem, allow_ambiguous) {
+    if is_base_verb_stem(stem, allow_ambiguous) {
         return true;
     }
     // Silent-e restoration (`twinkled` -> `twinkle`, `admiring` -> `admire`).
@@ -1744,7 +1758,7 @@ fn stem_with_suffix_candidates(stem: &str, allow_ambiguous: bool) -> bool {
         let mut with_e = String::with_capacity(stem.len() + 1);
         with_e.push_str(stem);
         with_e.push('e');
-        if is_known_verb_stem(&with_e, allow_ambiguous) {
+        if is_base_verb_stem(&with_e, allow_ambiguous) {
             return true;
         }
     }
@@ -1752,7 +1766,7 @@ fn stem_with_suffix_candidates(stem: &str, allow_ambiguous: bool) -> bool {
     let bytes = stem.as_bytes();
     if bytes.len() >= 3 && bytes[bytes.len() - 1] == bytes[bytes.len() - 2] {
         let deduped = &stem[..stem.len() - 1];
-        if is_known_verb_stem(deduped, allow_ambiguous) {
+        if is_base_verb_stem(deduped, allow_ambiguous) {
             return true;
         }
     }
@@ -1771,18 +1785,18 @@ fn lookup_verb_conjugation(lower: &str) -> Option<OpenClassKind> {
             let mut with_y = String::with_capacity(stem.len() + 1);
             with_y.push_str(stem);
             with_y.push('y');
-            if is_known_verb_stem(&with_y, false) {
+            if is_base_verb_stem(&with_y, false) {
                 return Some(OpenClassKind::Verb);
             }
         }
     }
     if let Some(stem) = lower.strip_suffix("es") {
-        if stem.len() >= 2 && is_known_verb_stem(stem, false) {
+        if stem.len() >= 2 && is_base_verb_stem(stem, false) {
             return Some(OpenClassKind::Verb);
         }
     }
     if let Some(stem) = lower.strip_suffix('s') {
-        if stem.len() >= 2 && is_known_verb_stem(stem, false) {
+        if stem.len() >= 2 && is_base_verb_stem(stem, false) {
             return Some(OpenClassKind::Verb);
         }
     }
@@ -1791,7 +1805,7 @@ fn lookup_verb_conjugation(lower: &str) -> Option<OpenClassKind> {
             let mut with_y = String::with_capacity(stem.len() + 1);
             with_y.push_str(stem);
             with_y.push('y');
-            if is_known_verb_stem(&with_y, true) {
+            if is_base_verb_stem(&with_y, true) {
                 return Some(OpenClassKind::Verb);
             }
         }
@@ -1806,7 +1820,7 @@ fn lookup_verb_conjugation(lower: &str) -> Option<OpenClassKind> {
             let mut with_ie = String::with_capacity(stem.len() + 2);
             with_ie.push_str(stem);
             with_ie.push_str("ie");
-            if is_known_verb_stem(&with_ie, true) {
+            if is_base_verb_stem(&with_ie, true) {
                 return Some(OpenClassKind::Verb);
             }
         }
@@ -2584,5 +2598,7 @@ mod tests {
         assert_eq!(seed_classify("buildings"), PosClass::Content);
         assert_eq!(seed_classify("seed"), PosClass::Content);
         assert_eq!(seed_classify("feed"), PosClass::Content);
+        assert_eq!(seed_classify("earnings"), PosClass::Content);
+        assert_eq!(seed_classify("belongings"), PosClass::Content);
     }
 }
