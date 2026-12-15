@@ -23,13 +23,12 @@ const props = withDefaults(
 function onEnter(el: Element, done: () => void) {
   gsap.fromTo(
     el,
-    { opacity: 0, y: 4 },
+    { opacity: 0 },
     {
       opacity: 1,
-      y: 0,
-      duration: 0.2,
+      duration: 0.18,
       ease: 'power2.out',
-      clearProps: 'transform,opacity',
+      clearProps: 'opacity',
       onComplete: done,
     },
   );
@@ -38,7 +37,6 @@ function onEnter(el: Element, done: () => void) {
 function onLeave(el: Element, done: () => void) {
   gsap.to(el, {
     opacity: 0,
-    y: 2,
     duration: 0.14,
     ease: 'power2.in',
     onComplete: done,
