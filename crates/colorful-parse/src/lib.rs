@@ -248,6 +248,42 @@ mod tests {
     }
 
     #[test]
+    fn adjacent_quoted_sentences_do_not_absorb_next_opening_quote() {
+        // Typographic quotes: “One.”“Two.” (each curly quote is 3 UTF-8 bytes)
+        assert_eq!(
+            parse("\u{201C}One.\u{201D}\u{201C}Two.\u{201D}"),
+            vec![
+                sentence(
+                    0,
+                    10,
+                    vec![punct(0, 3), word(3, 6), punct(6, 7), punct(7, 10)]
+                ),
+                sentence(
+                    10,
+                    20,
+                    vec![punct(10, 13), word(13, 16), punct(16, 17), punct(17, 20)]
+                ),
+            ]
+        );
+        // Straight quotes: "One.""Two."
+        assert_eq!(
+            parse("\"One.\"\"Two.\""),
+            vec![
+                sentence(
+                    0,
+                    6,
+                    vec![punct(0, 1), word(1, 4), punct(4, 5), punct(5, 6)]
+                ),
+                sentence(
+                    6,
+                    12,
+                    vec![punct(6, 7), word(7, 10), punct(10, 11), punct(11, 12)]
+                ),
+            ]
+        );
+    }
+
+    #[test]
     fn unicode_spaces_are_skipped() {
         // A thin space (U+2009, 3 bytes) separates words and is not punctuation.
         assert_eq!(
