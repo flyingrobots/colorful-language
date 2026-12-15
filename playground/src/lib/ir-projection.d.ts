@@ -87,5 +87,11 @@ export function classifyToken(token: IrToken): {
   swatchClass: string;
   underlineClass: string;
 };
+export interface GrammarGuideEntry {
+  heading: string;
+  text: string;
+}
+
+export function grammarGuide(token: ProjectedToken): GrammarGuideEntry[];
 export function projectTokens(text: string, ir: Pick<DocumentAnalysis, 'tokens'> | null | undefined): ProjectedToken[];
 export function buildHighlightedSegments(text: string, projectedTokens: ProjectedToken[]): HighlightSegment[];

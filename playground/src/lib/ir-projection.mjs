@@ -188,6 +188,87 @@ export function classifyToken(token) {
   };
 }
 
+export function grammarGuide(token) {
+  switch (token.category) {
+    case 'verb':
+      return [
+        {
+          heading: 'Action & State',
+          text: 'Action (run, think), Stative (know, believe), or Linking (be, seem, feel).',
+        },
+        {
+          heading: 'Object & Form',
+          text: 'Transitive (takes an object) vs. Intransitive (sleep, arrive); Regular (-ed) vs. Irregular (go → went); Phrasal (give up, break down).',
+        },
+        {
+          heading: 'Helping & Modals',
+          text: 'Pairs with auxiliaries (be, do, have) and modals (can, must, should, will) for tense, voice, or mood.',
+        },
+      ];
+    case 'noun':
+      return [
+        {
+          heading: 'Entities & Concepts',
+          text: 'Names people, places, things, ideas, or proper nouns.',
+        },
+        {
+          heading: 'Roles in Clause',
+          text: 'Serves as subject, direct/indirect object, or object of a preposition.',
+        },
+      ];
+    case 'adjective':
+      return [
+        {
+          heading: 'Modification',
+          text: 'Describes or narrows a noun (quick, bright, vertical); appears attributively or after a linking verb.',
+        },
+      ];
+    case 'adverb':
+      return [
+        {
+          heading: 'Modification',
+          text: 'Modifies a verb, adjective, clause, or another adverb (quietly, independently, fast).',
+        },
+      ];
+    case 'function':
+      if (token.functionKind === 'AUXILIARY') {
+        return [
+          {
+            heading: 'Helping & Modals',
+            text: 'Auxiliary (be, do, have) or Modal (can, could, may, might, must, should, will, would) — teams up with a main verb for tense, voice, or mood.',
+          },
+        ];
+      }
+      return [
+        {
+          heading: 'Sentence Skeleton',
+          text: 'Closed-class structure word (article, preposition, pronoun, conjunction, or auxiliary) that binds content words together.',
+        },
+      ];
+    case 'number':
+      return [
+        {
+          heading: 'Numeric Literal',
+          text: 'Cardinal, decimal, or Unicode numeral representing a quantity or identifier.',
+        },
+      ];
+    case 'punctuation':
+      return [
+        {
+          heading: 'Delimiter & Cadence',
+          text: 'Marks sentence boundaries, clauses, quotes, or symbols.',
+        },
+      ];
+    default:
+      return [
+        {
+          heading: 'Open-Class Content',
+          text: 'Content word not yet narrowed to a specific noun, verb, adjective, or adverb entry.',
+        },
+      ];
+  }
+}
+
 export function projectTokens(text, ir) {
   if (!ir || !Array.isArray(ir.tokens)) return [];
   const map = buildUtf8ToUtf16Map(text);

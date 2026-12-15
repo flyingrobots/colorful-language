@@ -45,6 +45,7 @@ import {
   buildHighlightedSegments,
   CATEGORY_LEGEND,
   CURATED_EXAMPLES,
+  grammarGuide,
   projectTokens,
   type ProjectedToken,
 } from '@/lib/ir-projection';
@@ -587,7 +588,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                         "
                       >{{ seg.text }}</button>
                     </HoverCardTrigger>
-                    <HoverCardContent class="w-80 rainbow-card-bg text-white border-white/25">
+                    <HoverCardContent class="w-96 rainbow-card-bg text-white border-white/25">
                       <div class="flex items-baseline justify-between gap-2 border-b border-white/25 pb-2 mb-3">
                         <div class="flex items-baseline gap-2 min-w-0">
                           <span class="font-mono text-xs font-semibold text-white shrink-0">
@@ -601,7 +602,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                           {{ seg.token.byteRange.startUtf8 }}..{{ seg.token.byteRange.endUtf8 }} B
                         </span>
                       </div>
-                      <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                      <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                         <div class="col-span-2">
                           <dt class="text-[10px] uppercase tracking-wider text-white/75">Role</dt>
                           <dd class="mt-0.5 font-mono text-white">{{ seg.token.detailLabel }}</dd>
@@ -623,6 +624,16 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                           <dd class="mt-0.5 font-mono text-white">{{ seg.token.functionKind ?? '—' }}</dd>
                         </div>
                       </dl>
+                      <div class="mt-3 border-t border-white/25 pt-2.5 flex flex-col gap-2 text-xs">
+                        <div v-for="entry in grammarGuide(seg.token)" :key="entry.heading">
+                          <div class="font-mono text-[10px] uppercase tracking-wider text-white/80">
+                            {{ entry.heading }}
+                          </div>
+                          <p class="mt-0.5 text-white/95 leading-snug">
+                            {{ entry.text }}
+                          </p>
+                        </div>
+                      </div>
                     </HoverCardContent>
                   </HoverCard>
                 </template>
