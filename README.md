@@ -127,27 +127,18 @@ the exact contract):
 
 ## Editor Support (LSP)
 
-> [!note]
-> The integrations exist, build in CI, and have isolated pre-publication
-> package smoke evidence; they are **not yet published** as editor marketplace
-> packages. The tag workflow is prepared to attach one smoke-tested VSIX and
-> licensed Zed source to the GitHub Release without marketplace credentials,
-> but no current reference claims those assets before public URLs and rollback
-> evidence exist. Install from source today.
+The **Language Server** (`colorful-lsp`) provides live grammatical
+highlighting — and live lint diagnostics — in any LSP editor:
 
-The real magic is the **Language Server** (`colorful-lsp`), which gives live
-coloring — and, as of Goalpost 1, live lint diagnostics — in any LSP editor:
-
-- **VS Code** / **Cursor** — source extension in [`editors/vscode/`](editors/vscode/)
-- **Zed** — source extension in [`editors/zed/`](editors/zed/)
+- **VS Code** / **Cursor** — packaged `.vsix` on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.2` (source in [`editors/vscode/`](editors/vscode/))
+- **Zed** — packaged source archive on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.2` (source in [`editors/zed/`](editors/zed/))
 - **Neovim**, **Helix**, **Emacs**, **Sublime**, **Kate** — copy-paste config
   recipes in [`editors/README.md`](editors/README.md)
 
-From this source checkout, install the synchronized server with
-`cargo install --path crates/colorful-lsp --locked` and point the source editor
-adapter at it per the recipes above. Compatible public adapter/server artifacts
-do not exist yet. See
-[`docs/topics/editor-integrations/`](docs/topics/editor-integrations/) for the
+Use the interactive installer (`scripts/install.sh`) to install `colorful-lsp`
+and your editor integration in one step, or install `colorful-lsp` and
+configure your editor manually using [`editors/README.md`](editors/README.md).
+See [`docs/topics/editor-integrations/`](docs/topics/editor-integrations/) for the
 current integration boundary, timing witness, text-equivalent visual demo,
 evidence, and theme caveats.
 
@@ -299,25 +290,30 @@ maturity runway that orders current work.
 
 ## Installation
 
+**Interactive installer (CLI, LSP, and editors):**
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) --version 0.4.3
+```
+
+Or pick an editor non-interactively (`cli`, `vscode`, `cursor`, `zed`, `neovim`,
+`helix`, `emacs`, `sublime`, `kate`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash -s -- --editor vscode --version 0.4.3
+```
+
 **From crates.io** (installs the `colorful` CLI and the `colorful-lsp` server):
 
 ```bash
-cargo install colorful-cli
-cargo install colorful-lsp
+cargo install colorful-cli colorful-lsp
 ```
 
-**Prebuilt binaries:** the latest public release includes a Linux
-`x86_64-unknown-linux-gnu` archive containing `colorful` and `colorful-lsp`.
-Download it from the
-[Releases](https://github.com/flyingrobots/colorful-language/releases) page.
-The `main` tag workflow is prepared to add checksummed, provenance-attested
-Apple Silicon and Windows x86-64 archives on the next deliberate release; those
-are not install paths until public assets exist. Use Cargo or build from source
-on macOS, Windows, and other Linux targets today.
-
-That workflow also derives an attested `colorful.rb` formula asset from the
-verified Linux x86-64 and Apple Silicon archives. No public Homebrew tap exists
-yet, so Homebrew is not a current installation path.
+**Prebuilt binaries & editor packages:** each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases)
+from `v0.4.2` onward includes checksummed, provenance-attested archives for `colorful` and `colorful-lsp`
+(`aarch64-apple-darwin`, `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`),
+the VS Code / Cursor `.vsix`, the Zed source archive, and a `colorful.rb`
+Homebrew formula asset (no public Homebrew tap exists yet).
 
 **From git** (latest `main`):
 

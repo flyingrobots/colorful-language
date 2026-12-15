@@ -53,6 +53,69 @@ enum Tok {
     Punct,
 }
 
+/// Quote styles tracked via O(1) per-style open counters so nested,
+/// multi-sentence, and direction-dependent quotations (such as `„…“` and
+/// `»…«`) know whether a trailing quote closes an open quotation or opens the
+/// next one without scanning a stack.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(usize)]
+enum QuoteStyle {
+    StraightDouble = 0,
+    StraightSingle = 1,
+    TypographicDouble = 2,
+    TypographicSingle = 3,
+    LowDouble = 4,
+    LowSingle = 5,
+    OutwardGuillemet = 6,
+    InwardGuillemet = 7,
+}
+
+fn classify_quote(token_text: &str, counts: &[usize; 8]) -> Option<(bool, QuoteStyle)> {
+    match token_text {
+        "\"" => Some((
+            counts[QuoteStyle::StraightDouble as usize] > 0,
+            QuoteStyle::StraightDouble,
+        )),
+        "'" => Some((
+            counts[QuoteStyle::StraightSingle as usize] > 0,
+            QuoteStyle::StraightSingle,
+        )),
+        "\u{201D}" => Some((true, QuoteStyle::TypographicDouble)),
+        "\u{2019}" => Some((true, QuoteStyle::TypographicSingle)),
+        "\u{201C}" => {
+            if counts[QuoteStyle::LowDouble as usize] > 0 {
+                Some((true, QuoteStyle::LowDouble))
+            } else {
+                Some((false, QuoteStyle::TypographicDouble))
+            }
+        }
+        "\u{2018}" => {
+            if counts[QuoteStyle::LowSingle as usize] > 0 {
+                Some((true, QuoteStyle::LowSingle))
+            } else {
+                Some((false, QuoteStyle::TypographicSingle))
+            }
+        }
+        "\u{201E}" => Some((false, QuoteStyle::LowDouble)),
+        "\u{201A}" => Some((false, QuoteStyle::LowSingle)),
+        "\u{00BB}" => {
+            if counts[QuoteStyle::OutwardGuillemet as usize] > 0 {
+                Some((true, QuoteStyle::OutwardGuillemet))
+            } else {
+                Some((false, QuoteStyle::InwardGuillemet))
+            }
+        }
+        "\u{00AB}" => {
+            if counts[QuoteStyle::InwardGuillemet as usize] > 0 {
+                Some((true, QuoteStyle::InwardGuillemet))
+            } else {
+                Some((false, QuoteStyle::OutwardGuillemet))
+            }
+        }
+        _ => None,
+    }
+}
+
 /// The structural prose parser.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ProseParser;
@@ -82,6 +145,9 @@ impl Parser for ProseParser {
         // bracket sitting immediately after it is absorbed into the sentence
         // rather than leaking into the next one.
         let mut pending_flush = false;
+        let mut quote_counts = [0usize; 8];
+        let mut absorbed_double = false;
+        let mut absorbed_single = false;
 
         let mut lexer = Tok::lexer(text);
         while let Some(result) = lexer.next() {
@@ -91,12 +157,30 @@ impl Parser for ProseParser {
             let is_number = result.is_err() && extend_numeric_error(&mut lexer);
             let range = lexer.span();
             let span = Span::new(range.start, range.end);
-            let is_closer =
-                matches!(result, Ok(Tok::Quote)) || matches!(span.slice(text), ")" | "]" | "}");
+            let token_text = span.slice(text);
+            let quote_info = classify_quote(token_text, &quote_counts);
+            let is_closer = match quote_info {
+                Some((true, _)) => true,
+                Some((false, QuoteStyle::StraightDouble)) => !absorbed_double,
+                Some((false, QuoteStyle::StraightSingle)) => !absorbed_single,
+                Some((false, _)) => false,
+                None => matches!(token_text, ")" | "]" | "}"),
+            };
 
             if pending_flush {
                 if is_closer && span.start == sent_end {
                     // Adjacent trailing closer: keep it in the current sentence.
+                    if let Some((is_closing, style)) = quote_info {
+                        if is_closing {
+                            let idx = style as usize;
+                            quote_counts[idx] = quote_counts[idx].saturating_sub(1);
+                        }
+                        match style {
+                            QuoteStyle::StraightDouble => absorbed_double = true,
+                            QuoteStyle::StraightSingle => absorbed_single = true,
+                            _ => {}
+                        }
+                    }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
                     continue;
@@ -107,6 +191,17 @@ impl Parser for ProseParser {
                     parts: std::mem::take(&mut parts),
                 });
                 pending_flush = false;
+                absorbed_double = false;
+                absorbed_single = false;
+            }
+
+            if let Some((is_closing, style)) = quote_info {
+                let idx = style as usize;
+                if is_closing {
+                    quote_counts[idx] = quote_counts[idx].saturating_sub(1);
+                } else {
+                    quote_counts[idx] += 1;
+                }
             }
 
             if parts.is_empty() {
@@ -242,6 +337,251 @@ mod tests {
                     4,
                     9,
                     vec![punct(4, 5), word(5, 7), punct(7, 8), punct(8, 9)]
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn adjacent_quoted_sentences_do_not_absorb_next_opening_quote() {
+        // Typographic quotes: “One.”“Two.” (each curly quote is 3 UTF-8 bytes)
+        assert_eq!(
+            parse("\u{201C}One.\u{201D}\u{201C}Two.\u{201D}"),
+            vec![
+                sentence(
+                    0,
+                    10,
+                    vec![punct(0, 3), word(3, 6), punct(6, 7), punct(7, 10)]
+                ),
+                sentence(
+                    10,
+                    20,
+                    vec![punct(10, 13), word(13, 16), punct(16, 17), punct(17, 20)]
+                ),
+            ]
+        );
+        // Straight quotes: "One.""Two."
+        assert_eq!(
+            parse("\"One.\"\"Two.\""),
+            vec![
+                sentence(
+                    0,
+                    6,
+                    vec![punct(0, 1), word(1, 4), punct(4, 5), punct(5, 6)]
+                ),
+                sentence(
+                    6,
+                    12,
+                    vec![punct(6, 7), word(7, 10), punct(10, 11), punct(11, 12)]
+                ),
+            ]
+        );
+        // Nested straight quotes: "'Hi.'"
+        assert_eq!(
+            parse("\"'Hi.'\""),
+            vec![sentence(
+                0,
+                7,
+                vec![
+                    punct(0, 1),
+                    punct(1, 2),
+                    word(2, 4),
+                    punct(4, 5),
+                    punct(5, 6),
+                    punct(6, 7)
+                ]
+            )]
+        );
+        // German-style low-opening / left-closing quotes: „Hi.“ and „One. Two.“
+        assert_eq!(
+            parse("\u{201E}Hi.\u{201C}"),
+            vec![sentence(
+                0,
+                9,
+                vec![punct(0, 3), word(3, 5), punct(5, 6), punct(6, 9)]
+            )]
+        );
+        assert_eq!(
+            parse("\u{201E}One. Two.\u{201C}"),
+            vec![
+                sentence(0, 7, vec![punct(0, 3), word(3, 6), punct(6, 7)]),
+                sentence(8, 15, vec![word(8, 11), punct(11, 12), punct(12, 15)]),
+            ]
+        );
+        // Inward-pointing guillemets: »Hi.« and outward guillemets: «Hi» and «Bye.»
+        assert_eq!(
+            parse("\u{00BB}Hi.\u{00AB}"),
+            vec![sentence(
+                0,
+                7,
+                vec![punct(0, 2), word(2, 4), punct(4, 5), punct(5, 7)]
+            )]
+        );
+        assert_eq!(
+            parse("\u{00AB}Hi\u{00BB} and \u{00AB}Bye.\u{00BB}"),
+            vec![sentence(
+                0,
+                19,
+                vec![
+                    punct(0, 2),
+                    word(2, 4),
+                    punct(4, 6),
+                    word(7, 10),
+                    punct(11, 13),
+                    word(13, 16),
+                    punct(16, 17),
+                    punct(17, 19),
+                ]
+            )]
+        );
+        // Nested straight quote inside German-style outer quote: „He said "Hi."“
+        assert_eq!(
+            parse("\u{201E}He said \"Hi.\"\u{201C}"),
+            vec![sentence(
+                0,
+                19,
+                vec![
+                    punct(0, 3),
+                    word(3, 5),
+                    word(6, 10),
+                    punct(11, 12),
+                    word(12, 14),
+                    punct(14, 15),
+                    punct(15, 16),
+                    punct(16, 19),
+                ]
+            )]
+        );
+        // Plural possessive apostrophe inside straight double quotes: "The dogs' toys."
+        assert_eq!(
+            parse("\"The dogs' toys.\""),
+            vec![sentence(
+                0,
+                17,
+                vec![
+                    punct(0, 1),
+                    word(1, 4),
+                    word(5, 9),
+                    punct(9, 10),
+                    word(11, 15),
+                    punct(15, 16),
+                    punct(16, 17),
+                ]
+            )]
+        );
+        // Leading elision apostrophe inside guillemets: «Music of the '90s.»
+        assert_eq!(
+            parse("\u{00AB}Music of the '90s.\u{00BB}"),
+            vec![sentence(
+                0,
+                22,
+                vec![
+                    punct(0, 2),
+                    word(2, 7),
+                    word(8, 10),
+                    word(11, 14),
+                    punct(15, 16),
+                    word(16, 18),
+                    word(18, 19),
+                    punct(19, 20),
+                    punct(20, 22),
+                ]
+            )]
+        );
+        // Inch mark inside straight quotes with nested typographic quote:
+        // "They called the 6" size “large.”"
+        assert_eq!(
+            parse("\"They called the 6\" size \u{201C}large.\u{201D}\""),
+            vec![sentence(
+                0,
+                38,
+                vec![
+                    punct(0, 1),
+                    word(1, 5),
+                    word(6, 12),
+                    word(13, 16),
+                    word(17, 18),
+                    punct(18, 19),
+                    word(20, 24),
+                    punct(25, 28),
+                    word(28, 33),
+                    punct(33, 34),
+                    punct(34, 37),
+                    punct(37, 38),
+                ]
+            )]
+        );
+        // Possessive apostrophe inside single-quoted prose: 'The dogs' toys are "new."'
+        assert_eq!(
+            parse("'The dogs' toys are \"new.\"'"),
+            vec![sentence(
+                0,
+                27,
+                vec![
+                    punct(0, 1),
+                    word(1, 4),
+                    word(5, 9),
+                    punct(9, 10),
+                    word(11, 15),
+                    word(16, 19),
+                    punct(20, 21),
+                    word(21, 24),
+                    punct(24, 25),
+                    punct(25, 26),
+                    punct(26, 27),
+                ]
+            )]
+        );
+        // Single-quoted word in sentence 1 followed by single-quoted sentence 2:
+        // Use 'foo' here. 'He said "Hi."'
+        assert_eq!(
+            parse("Use 'foo' here. 'He said \"Hi.\"'"),
+            vec![
+                sentence(
+                    0,
+                    15,
+                    vec![
+                        word(0, 3),
+                        punct(4, 5),
+                        word(5, 8),
+                        punct(8, 9),
+                        word(10, 14),
+                        punct(14, 15),
+                    ]
+                ),
+                sentence(
+                    16,
+                    31,
+                    vec![
+                        punct(16, 17),
+                        word(17, 19),
+                        word(20, 24),
+                        punct(25, 26),
+                        word(26, 28),
+                        punct(28, 29),
+                        punct(29, 30),
+                        punct(30, 31),
+                    ]
+                ),
+            ]
+        );
+        // Multi-sentence single quotation with nested double closer: 'One. He said "Hi."'
+        assert_eq!(
+            parse("'One. He said \"Hi.\"'"),
+            vec![
+                sentence(0, 5, vec![punct(0, 1), word(1, 4), punct(4, 5)]),
+                sentence(
+                    6,
+                    20,
+                    vec![
+                        word(6, 8),
+                        word(9, 13),
+                        punct(14, 15),
+                        word(15, 17),
+                        punct(17, 18),
+                        punct(18, 19),
+                        punct(19, 20),
+                    ]
                 ),
             ]
         );
