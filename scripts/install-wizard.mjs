@@ -114,6 +114,54 @@ function renderKeycapLogo(useColor) {
   return lines.join('\n');
 }
 
+function colorizeOutput(text, colorfulBin, useColor) {
+  if (!useColor || !text) return text;
+  if (colorfulBin && existsSync(colorfulBin)) {
+    const res = spawnSync(colorfulBin, [], {
+      input: text,
+      encoding: 'utf8',
+      env: { ...process.env, CLICOLOR_FORCE: '1' },
+    });
+    if (res.status === 0 && typeof res.stdout === 'string' && res.stdout.length > 0) {
+      return res.stdout;
+    }
+  }
+  return colorProse(text, useColor);
+}
+
+async function runTargetInstall({ installSh, opts, target, colorfulBin, useColor }) {
+  const { spawn } = await import('node:child_process');
+  return new Promise((resolvePromise) => {
+    const child = spawn(
+      'bash',
+      [
+        installSh,
+        '--version',
+        opts.version,
+        '--bin-dir',
+        opts.binDir,
+        '--editor',
+        String(target),
+      ],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, COLORFUL_REPO: opts.repo },
+      },
+    );
+
+    const writeColored = (chunk, isErr) => {
+      const str = chunk.toString('utf8');
+      const colored = colorizeOutput(str, colorfulBin, useColor);
+      if (isErr) process.stderr.write(colored);
+      else process.stdout.write(colored);
+    };
+
+    child.stdout.on('data', (chunk) => writeColored(chunk, false));
+    child.stderr.on('data', (chunk) => writeColored(chunk, true));
+    child.on('close', (code) => resolvePromise(code ?? 1));
+  });
+}
+
 function statusBox(lines, borderHex, ctx) {
   const useColor = ctx.mode === 'interactive' && !process.env.NO_COLOR;
   const body = lines.map((line) => colorProse(line, useColor)).join('\n');
@@ -443,32 +491,25 @@ async function main() {
     );
   }
 
+  const colorfulBin = join(opts.binDir, 'colorful');
+
   for (const target of selected) {
     ctx.io.write(`\x1b[36m▸\x1b[0m ${colorProse(`Installing ${target}…`, useColor)}\n`);
-    const child = spawnSync(
-      'bash',
-      [
-        installSh,
-        '--version',
-        opts.version,
-        '--bin-dir',
-        opts.binDir,
-        '--editor',
-        String(target),
-      ],
-      {
-        stdio: ['ignore', 'inherit', 'inherit'],
-        env: { ...process.env, COLORFUL_REPO: opts.repo },
-      },
-    );
+    const status = await runTargetInstall({
+      installSh,
+      opts,
+      target,
+      colorfulBin,
+      useColor,
+    });
 
-    if (child.status !== 0) {
+    if (status !== 0) {
       ctx.io.write(
         '\n' +
-          statusBox([`Installer failed for ${target} (exit ${child.status ?? 1}).`], '#ff5555', ctx) +
+          statusBox([`Installer failed for ${target} (exit ${status}).`], '#ff5555', ctx) +
           '\n',
       );
-      process.exit(child.status ?? 1);
+      process.exit(status);
     }
 
     ctx.io.write(`\x1b[32m✔\x1b[0m ${colorProse(`${target} installed`, useColor)}\n\n`);

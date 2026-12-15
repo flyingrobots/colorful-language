@@ -92,8 +92,8 @@ binary_matches_version() {
 }
 
 install_binaries() {
-  if binary_matches_version colorful && binary_matches_version colorful-lsp; then
-    printf 'colorful and colorful-lsp %s are already on PATH (%s).\n' "$VER" "$(command -v colorful-lsp)"
+  if binary_matches_version colorful && { [[ -x "${BIN_DIR}/colorful-lsp" ]] || command -v colorful-lsp >/dev/null 2>&1; }; then
+    printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "${BIN_DIR}/colorful"
     return 0
   fi
 
