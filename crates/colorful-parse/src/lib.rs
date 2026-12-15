@@ -146,8 +146,8 @@ impl Parser for ProseParser {
         // rather than leaking into the next one.
         let mut pending_flush = false;
         let mut quote_counts = [0usize; 8];
-        let mut absorbed_closing_quote = false;
-        let mut prev_word_end: Option<usize> = None;
+        let mut absorbed_double = false;
+        let mut absorbed_single = false;
 
         let mut lexer = Tok::lexer(text);
         while let Some(result) = lexer.next() {
@@ -158,17 +158,11 @@ impl Parser for ProseParser {
             let range = lexer.span();
             let span = Span::new(range.start, range.end);
             let token_text = span.slice(text);
-            let is_trailing_apostrophe = token_text == "'" && prev_word_end == Some(span.start);
-            let quote_info = if is_trailing_apostrophe {
-                None
-            } else {
-                classify_quote(token_text, &quote_counts)
-            };
+            let quote_info = classify_quote(token_text, &quote_counts);
             let is_closer = match quote_info {
                 Some((true, _)) => true,
-                Some((false, QuoteStyle::StraightDouble | QuoteStyle::StraightSingle)) => {
-                    !absorbed_closing_quote
-                }
+                Some((false, QuoteStyle::StraightDouble)) => !absorbed_double,
+                Some((false, QuoteStyle::StraightSingle)) => !absorbed_single,
                 Some((false, _)) => false,
                 None => matches!(token_text, ")" | "]" | "}"),
             };
@@ -181,11 +175,18 @@ impl Parser for ProseParser {
                             let idx = style as usize;
                             quote_counts[idx] = quote_counts[idx].saturating_sub(1);
                         }
-                        absorbed_closing_quote = true;
+                        match style {
+                            QuoteStyle::StraightDouble
+                            | QuoteStyle::TypographicDouble
+                            | QuoteStyle::LowDouble => absorbed_double = true,
+                            QuoteStyle::StraightSingle
+                            | QuoteStyle::TypographicSingle
+                            | QuoteStyle::LowSingle => absorbed_single = true,
+                            QuoteStyle::OutwardGuillemet | QuoteStyle::InwardGuillemet => {}
+                        }
                     }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
-                    prev_word_end = None;
                     continue;
                 }
                 // The sentence is complete; flush it before this token.
@@ -194,15 +195,11 @@ impl Parser for ProseParser {
                     parts: std::mem::take(&mut parts),
                 });
                 pending_flush = false;
-                absorbed_closing_quote = false;
-                quote_counts[QuoteStyle::StraightSingle as usize] = 0;
+                absorbed_double = false;
+                absorbed_single = false;
             }
 
-            if let Some((is_closing, style)) = if is_trailing_apostrophe {
-                None
-            } else {
-                classify_quote(token_text, &quote_counts)
-            } {
+            if let Some((is_closing, style)) = quote_info {
                 let idx = style as usize;
                 if is_closing {
                     quote_counts[idx] = quote_counts[idx].saturating_sub(1);
@@ -210,12 +207,6 @@ impl Parser for ProseParser {
                     quote_counts[idx] += 1;
                 }
             }
-
-            prev_word_end = if matches!(result, Ok(Tok::Word)) || (result.is_err() && is_number) {
-                Some(span.end)
-            } else {
-                None
-            };
 
             if parts.is_empty() {
                 sent_start = span.start;
@@ -567,6 +558,26 @@ mod tests {
                         punct(28, 29),
                         punct(29, 30),
                         punct(30, 31),
+                    ]
+                ),
+            ]
+        );
+        // Multi-sentence single quotation with nested double closer: 'One. He said "Hi."'
+        assert_eq!(
+            parse("'One. He said \"Hi.\"'"),
+            vec![
+                sentence(0, 5, vec![punct(0, 1), word(1, 4), punct(4, 5)]),
+                sentence(
+                    6,
+                    20,
+                    vec![
+                        word(6, 8),
+                        word(9, 13),
+                        punct(14, 15),
+                        word(15, 17),
+                        punct(17, 18),
+                        punct(18, 19),
+                        punct(19, 20),
                     ]
                 ),
             ]
