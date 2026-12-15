@@ -617,19 +617,19 @@ mistaking an idea for a committed milestone or an already validated user need.
   using Vite, Vue, TypeScript, and `colorful.ir()` in a Web Worker
   [#461](https://github.com/flyingrobots/colorful-language/issues/461), plus
   Playwright headless browser conformance suite
-  [#462](https://github.com/flyingrobots/colorful-language/issues/462), and
+  [#462](https://github.com/flyingrobots/colorful-language/issues/462),
+  GitHub Pages deployment with `build.json` identity
+  [#463](https://github.com/flyingrobots/colorful-language/issues/463), and
   expanded `colorful-lexicon` open-class coverage with deterministic morphology
   fallback [#468](https://github.com/flyingrobots/colorful-language/issues/468).
   Release `v0.4.3` prepared in
   [#470](https://github.com/flyingrobots/colorful-language/issues/470).
-  <!-- roadmap-primary: delivered #461 #462 #468 #470 -->
-- **Follow-up slices toward #175 (parked):** GitHub Pages deployment with
-  `build.json` identity
-  [#463](https://github.com/flyingrobots/colorful-language/issues/463), first-use
+  <!-- roadmap-primary: delivered #461 #462 #463 #468 #470 -->
+- **Follow-up slices toward #175 (parked):** first-use
   study [#464](https://github.com/flyingrobots/colorful-language/issues/464), and
   `colorful-wasm` lint diagnostics export
   [#465](https://github.com/flyingrobots/colorful-language/issues/465).
-  <!-- roadmap-primary: parked #463 #464 #465 -->
+  <!-- roadmap-primary: parked #464 #465 -->
 
 **Promotion rule:** move an experiment into M0–M4 only when a current user job,
 dependency boundary, and executable proof justify its place. Parking preserves

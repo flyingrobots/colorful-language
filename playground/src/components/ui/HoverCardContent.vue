@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import gsap from 'gsap';
 import { HoverCardContent, type HoverCardContentProps, HoverCardPortal } from 'reka-ui';
 import { cn } from '@/lib/utils';
 
@@ -21,26 +20,22 @@ const props = withDefaults(
 );
 
 function onEnter(el: Element, done: () => void) {
-  gsap.fromTo(
-    el,
-    { opacity: 0 },
-    {
-      opacity: 1,
-      duration: 0.18,
-      ease: 'power2.out',
-      clearProps: 'opacity',
-      onComplete: done,
-    },
-  );
+  const anim = el.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: 180,
+    easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+  });
+  anim.onfinish = () => done();
+  anim.oncancel = () => done();
 }
 
 function onLeave(el: Element, done: () => void) {
-  gsap.to(el, {
-    opacity: 0,
-    duration: 0.14,
-    ease: 'power2.in',
-    onComplete: done,
+  const anim = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: 140,
+    easing: 'cubic-bezier(0.55, 0.085, 0.68, 0.53)',
+    fill: 'forwards',
   });
+  anim.onfinish = () => done();
+  anim.oncancel = () => done();
 }
 </script>
 

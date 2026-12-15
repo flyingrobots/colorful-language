@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import gsap from 'gsap';
 
 const props = defineProps<{
   text: string;
@@ -19,7 +18,7 @@ const RAINBOW = [
 
 const rootRef = ref<HTMLElement | null>(null);
 const chars = computed(() => Array.from(props.text));
-let activeTimeline: gsap.core.Timeline | null = null;
+let activeAnimations: Animation[] = [];
 
 function getLetterSpans(): HTMLElement[] {
   if (!rootRef.value) return [];
@@ -31,35 +30,28 @@ function startRainbow() {
   const spans = getLetterSpans();
   if (spans.length === 0) return;
 
-  const tl = gsap.timeline({ repeat: -1 });
-  spans.forEach((span, idx) => {
+  activeAnimations = spans.map((span, idx) => {
     const offset = idx % RAINBOW.length;
     const sequence = [...RAINBOW.slice(offset), ...RAINBOW.slice(0, offset), RAINBOW[offset]];
-    gsap.set(span, { color: sequence[0] });
-    sequence.slice(1).forEach((color, stepIdx) => {
-      tl.to(
-        span,
-        {
-          color,
-          duration: 0.18,
-          ease: 'none',
-        },
-        stepIdx * 0.18,
-      );
-    });
+    return span.animate(
+      sequence.map((color) => ({ color })),
+      {
+        duration: RAINBOW.length * 180,
+        iterations: Infinity,
+        easing: 'linear',
+      },
+    );
   });
-  activeTimeline = tl;
 }
 
 function stopRainbow() {
-  if (activeTimeline) {
-    activeTimeline.kill();
-    activeTimeline = null;
+  for (const anim of activeAnimations) {
+    anim.cancel();
   }
+  activeAnimations = [];
   const spans = getLetterSpans();
-  if (spans.length > 0) {
-    gsap.killTweensOf(spans);
-    gsap.set(spans, { clearProps: 'color' });
+  for (const span of spans) {
+    span.style.removeProperty('color');
   }
 }
 

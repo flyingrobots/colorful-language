@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import gsap from 'gsap';
 import {
   Check,
   Code2,
@@ -98,10 +97,33 @@ onMounted(() => {
     const len = el.value.length;
     el.setSelectionRange(len, len);
   }
-  const tl = gsap.timeline({ defaults: { duration: 0.35, ease: 'power2.out', clearProps: 'transform,opacity' } });
-  tl.from('[data-gsap="header"]', { y: -8, opacity: 0 })
-    .from('[data-gsap="pane"]', { y: 6, opacity: 0, stagger: 0.06 }, '-=0.2')
-    .from('[data-gsap="footer"]', { opacity: 0 }, '-=0.15');
+  const easeOut = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  document.querySelectorAll('[data-gsap="header"]').forEach((el) => {
+    el.animate(
+      [
+        { opacity: 0, transform: 'translateY(-8px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 350, easing: easeOut },
+    );
+  });
+  document.querySelectorAll('[data-gsap="pane"]').forEach((el, idx) => {
+    el.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 350, delay: 150 + idx * 60, easing: easeOut, fill: 'backwards' },
+    );
+  });
+  document.querySelectorAll('[data-gsap="footer"]').forEach((el) => {
+    el.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 350,
+      delay: 260,
+      easing: easeOut,
+      fill: 'backwards',
+    });
+  });
 });
 
 onBeforeUnmount(() => {
