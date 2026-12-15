@@ -2,6 +2,7 @@
   <img alt="Colorful Language" src="https://github.com/user-attachments/assets/94c48976-9b6d-49fa-a634-7aab2d302592" />
     <h3><strong><i>“Easier said than done.”</i></strong></h3>
 <h3><code>IDE-grade syntax highlighting for English prose.</code></h3>
+<p><strong><a href="https://flyingrobots.github.io/colorful-language/">Try it now, in your browser!</a></strong></p>
 </div>
 
 _Open a `.txt`, essay draft, novel chapter, or design doc and watch the grammar light up, just like your editor does for code. Function words become **keywords**, proper nouns pop as **types**, quotation marks glow as **strings** while the words inside keep their own roles, and the skeleton of every sentence becomes visible._
@@ -46,6 +47,8 @@ locked dependency graphs. See the
 ownership and forward-compatibility policy.
 
 ## Try it now (30 seconds)
+
+**[Try it now, in your browser!](https://flyingrobots.github.io/colorful-language/)** — analysis runs locally via WebAssembly after the page loads.
 
 ```bash
 # Install the CLI
@@ -290,10 +293,10 @@ maturity runway that orders current work.
 
 ## Installation
 
-**Interactive installer (CLI, LSP, and editors):**
+**Interactive installer (CLI + LSP + Editors):**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) --version 0.4.3
+curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash
 ```
 
 Or pick an editor non-interactively (`cli`, `vscode`, `cursor`, `zed`, `neovim`,
@@ -303,7 +306,7 @@ Or pick an editor non-interactively (`cli`, `vscode`, `cursor`, `zed`, `neovim`,
 curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash -s -- --editor vscode --version 0.4.3
 ```
 
-**From crates.io** (installs the `colorful` CLI and the `colorful-lsp` server):
+**Cargo (crates.io):**
 
 ```bash
 cargo install colorful-cli colorful-lsp
