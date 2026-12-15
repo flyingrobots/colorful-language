@@ -1128,7 +1128,9 @@ Keep symbols and later offsets intact.
 
 ### html-as-text
 
-> <em>They record the record.</em> & “Jumps”
+```text
+<em>They record the record.</em> & “Jumps”
+```
 
 The plain-text editor should display markup literally and preserve its spelling.
 
@@ -1137,7 +1139,9 @@ The plain-text editor should display markup literally and preserve its spelling.
 
 ### quoted-code
 
-> Use `record` to record the record.
+```text
+Use `record` to record the record.
+```
 
 This is whole-source plain text. The second and third occurrences have strong local context.
 
@@ -1155,7 +1159,9 @@ Lowercase control for unicode-rtl. All byte positions are identical.
 
 ### html-as-text-lower
 
-> <em>They record the record.</em> & “jumps”
+```text
+<em>They record the record.</em> & “jumps”
+```
 
 Lowercase control for html-as-text. Inspect literal text in both panes.
 
