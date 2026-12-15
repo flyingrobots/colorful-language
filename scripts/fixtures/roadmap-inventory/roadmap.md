@@ -15,8 +15,7 @@
 - Delivered slice [#103](https://example.test/issues/103).
   <!-- roadmap-primary: delivered #103 -->
 
-Ordinary historical [#104](https://example.test/issues/104) and epic
-[#900](https://example.test/issues/900) links are non-owning references.
+Ordinary historical [#104](https://example.test/issues/104) and epic [#900](https://example.test/issues/900) links are non-owning references.
 
 ## Architecture accountability
 

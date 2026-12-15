@@ -1,31 +1,20 @@
 # Colorful Language — Zed extension
 
-Part-of-speech syntax highlighting for **English prose** in [Zed](https://zed.dev),
-powered by the `colorful-lsp` language server. It registers `colorful-lsp` for
-Markdown and Plain Text buffers.
+Part-of-speech syntax highlighting for **English prose** in [Zed](https://zed.dev), powered by the `colorful-lsp` language server. It registers `colorful-lsp` for Markdown and Plain Text buffers.
 
 ## Requirements
 
-The extension version is synchronized with the Colorful workspace release. For
-extension `0.Y.Z`, use a stable `colorful-lsp` in
-`>=0.Y.0 <0.(Y+1).0`; prereleases and a different minor line are unsupported.
+The extension version is synchronized with the Colorful workspace release. For extension `0.Y.Z`, use a stable `colorful-lsp` in `>=0.Y.0 <0.(Y+1).0`; prereleases and a different minor line are unsupported.
 
-The extension starts a separately installed `colorful-lsp` language server. For
-source development, install the matching server from the same checkout:
+The extension starts a separately installed `colorful-lsp` language server. For source development, install the matching server from the same checkout:
 
 ```bash
 cargo install --path crates/colorful-lsp --locked
 ```
 
-For a registry-installed extension, install the same version of
-[`colorful-lsp`](https://crates.io/crates/colorful-lsp) or use a native archive
-from the matching tag on
-[GitHub Releases](https://github.com/flyingrobots/colorful-language/releases).
-Use an archive only when that exact target and version appear in the release
-asset list; otherwise install the server with Cargo.
+For a registry-installed extension, install the same version of [`colorful-lsp`](https://crates.io/crates/colorful-lsp) or use a native archive from the matching tag on [GitHub Releases](https://github.com/flyingrobots/colorful-language/releases). Use an archive only when that exact target and version appear in the release asset list; otherwise install the server with Cargo.
 
-If Zed cannot see your shell `PATH`, set the binary path explicitly in
-`settings.json`:
+If Zed cannot see your shell `PATH`, set the binary path explicitly in `settings.json`:
 
 ```json
 {
@@ -39,36 +28,21 @@ If Zed cannot see your shell `PATH`, set the binary path explicitly in
 }
 ```
 
-If no binary path is configured and `PATH` does not resolve the server, the
-extension reports the stable failure category `[colorful/server-not-found]`.
-Zed itself owns launch errors for an explicitly configured path, so confirm that
-an override exists and is executable before relying on it.
+If no binary path is configured and `PATH` does not resolve the server, the extension reports the stable failure category `[colorful/server-not-found]`. Zed itself owns launch errors for an explicitly configured path, so confirm that an override exists and is executable before relying on it.
 
 ## Install
 
-**As a dev extension (local):** in Zed, open the command palette →
-**`zed: install dev extension`** → select this `editors/zed` directory. Zed
-compiles the extension to WebAssembly and loads it.
+**As a dev extension (local):** in Zed, open the command palette → **`zed: install dev extension`** → select this `editors/zed` directory. Zed compiles the extension to WebAssembly and loads it.
 
-**From the registry:** once published to the Zed extension registry, install it
-by name from **Extensions**.
+**From the registry:** once published to the Zed extension registry, install it by name from **Extensions**.
 
-The repository's portable package smoke stages the exact Zed registry-source
-inventory, verifies its license against repository authority, and builds that
-isolated source to Wasm. Zed does not expose a headless dev-extension install
-command, so the
-[editor integration test plan](https://github.com/flyingrobots/colorful-language/blob/main/docs/topics/editor-integrations/test-plan.md)
-contains the clean-profile manual host oracle.
+The repository's portable package smoke stages the exact Zed registry-source inventory, verifies its license against repository authority, and builds that isolated source to Wasm. Zed does not expose a headless dev-extension install command, so the [editor integration test plan](https://github.com/flyingrobots/colorful-language/blob/main/docs/topics/editor-integrations/test-plan.md) contains the clean-profile manual host oracle.
 
 ## Plain Text highlighting
 
-The extension attaches to Zed's built-in **Markdown** and **Plain Text**
-languages and sends LSP language IDs `markdown` and `plaintext`, respectively.
-A `.txt` file should show **Plain Text** in Zed's language selector.
+The extension attaches to Zed's built-in **Markdown** and **Plain Text** languages and sends LSP language IDs `markdown` and `plaintext`, respectively. A `.txt` file should show **Plain Text** in Zed's language selector.
 
-Colorful uses LSP semantic tokens for highlighting. Zed defaults semantic tokens
-to `off`, so enable them globally. `full` is the clearest mode for prose because
-Plain Text has no useful syntax layer to merge with:
+Colorful uses LSP semantic tokens for highlighting. Zed defaults semantic tokens to `off`, so enable them globally. `full` is the clearest mode for prose because Plain Text has no useful syntax layer to merge with:
 
 ```json
 {
@@ -91,9 +65,7 @@ Or enable them only for prose buffers:
 }
 ```
 
-Most Zed themes do not style Colorful's custom open-class token types by
-default. Add semantic token rules that map Colorful roles onto visible starter
-colors:
+Most Zed themes do not style Colorful's custom open-class token types by default. Add semantic token rules that map Colorful roles onto visible starter colors:
 
 ```json
 {
@@ -136,23 +108,16 @@ colors:
 }
 ```
 
-Restart the language server, reload the extension, or reopen the buffer after
-changing this setting.
+Restart the language server, reload the extension, or reopen the buffer after changing this setting.
 
 If highlighting still does not appear:
 
 1. Open Zed's log with **zed: open log** and look for `colorful-lsp`.
-2. Reopen the `.txt` buffer and confirm the log gets a fresh
-   `starting language server process` entry for `colorful-lsp`.
+2. Reopen the `.txt` buffer and confirm the log gets a fresh `starting language server process` entry for `colorful-lsp`.
 3. Confirm the buffer language is **Plain Text** or **Markdown**.
 4. Confirm the configured `colorful-lsp` path exists and is executable.
-5. Reinstall the dev extension if Zed's extension index still shows stale
-   metadata after a manifest change.
+5. Reinstall the dev extension if Zed's extension index still shows stale metadata after a manifest change.
 
 ## How it works
 
-A small Rust→WebAssembly extension (`zed_extension_api`) whose
-`language_server_command` returns the configured `colorful-lsp` binary, or falls
-back to resolving `colorful-lsp` from `PATH`. All analysis lives in the server,
-shared with every other editor — see the
-[editor recipes](https://github.com/flyingrobots/colorful-language/blob/main/editors/README.md).
+A small Rust→WebAssembly extension (`zed_extension_api`) whose `language_server_command` returns the configured `colorful-lsp` binary, or falls back to resolving `colorful-lsp` from `PATH`. All analysis lives in the server, shared with every other editor — see the [editor recipes](https://github.com/flyingrobots/colorful-language/blob/main/editors/README.md).

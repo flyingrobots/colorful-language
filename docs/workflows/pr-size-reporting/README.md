@@ -1,14 +1,10 @@
 # PR size reporting
 
-PR size reporting provides a non-blocking advisory signal to contributors about
-the physical size of their pull request. This workflow exists to prompt the
-splitting of large PRs along logical boundaries (such as transport, domain,
-evidence, or documentation) before review.
+PR size reporting provides a non-blocking advisory signal to contributors about the physical size of their pull request. This workflow exists to prompt the splitting of large PRs along logical boundaries (such as transport, domain, evidence, or documentation) before review.
 
 ## Current behavior
 
-The PR size is analyzed during the pull request CI run by the `pr-size` job in
-`.github/workflows/ci.yml`. This job executes the size reporting script:
+The PR size is analyzed during the pull request CI run by the `pr-size` job in `.github/workflows/ci.yml`. This job executes the size reporting script:
 
 ```bash
 bash scripts/pr-size-report.sh

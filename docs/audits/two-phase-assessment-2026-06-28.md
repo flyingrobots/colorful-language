@@ -1,17 +1,8 @@
 # Two-Phase Assessment — `colorful-language`
 
-> **Historical snapshot.** This audit is a point-in-time record of the codebase
-> as of 2026-06-28. Its headline finding — the `panic!` in `visual_role_for`
-> (`crates/colorful-ir/src/vocabulary.rs`) — was fixed shortly after this audit
-> was written: the function now returns `Option<VisualRole>` instead of
-> panicking, and `colorful-cli`/`colorful-lsp` propagate `None` to "no
-> styling." Read the analysis below as the reasoning that led to that fix, not
-> as a description of the current codebase.
+> **Historical snapshot.** This audit is a point-in-time record of the codebase as of 2026-06-28. Its headline finding — the `panic!` in `visual_role_for` (`crates/colorful-ir/src/vocabulary.rs`) — was fixed shortly after this audit was written: the function now returns `Option<VisualRole>` instead of panicking, and `colorful-cli`/`colorful-lsp` propagate `None` to "no styling." Read the analysis below as the reasoning that led to that fix, not as a description of the current codebase.
 
-**Date:** 2026-06-28
-**Reviewer perspectives:** Senior Developer Advocate (DX), Senior Architect & Auditor (IQ), Strategic Lead (synthesis)
-**Codebase type:** Rust workspace — a deterministic English-prose syntax engine published as a CLI (`colorful`), an LSP server (`colorful-lsp`), and a stable `colorful.syntax/v1` IR consumed by Graft/jedit/editors. 7 crates, ~5.9k Rust LOC, 125 tests, `v0.3.0` (published). Remote: `flyingrobots/colorful-language`.
-**Headline:** A genuinely well-engineered, already-shipping toolchain. The one structural soft spot is a runtime `panic!` used as an exhaustiveness assertion on the live projection path of *both* shipped binaries.
+**Date:** 2026-06-28 **Reviewer perspectives:** Senior Developer Advocate (DX), Senior Architect & Auditor (IQ), Strategic Lead (synthesis) **Codebase type:** Rust workspace — a deterministic English-prose syntax engine published as a CLI (`colorful`), an LSP server (`colorful-lsp`), and a stable `colorful.syntax/v1` IR consumed by Graft/jedit/editors. 7 crates, ~5.9k Rust LOC, 125 tests, `v0.3.0` (published). Remote: `flyingrobots/colorful-language`. **Headline:** A genuinely well-engineered, already-shipping toolchain. The one structural soft spot is a runtime `panic!` used as an exhaustiveness assertion on the live projection path of *both* shipped binaries.
 
 ---
 
