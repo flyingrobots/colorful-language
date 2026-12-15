@@ -64,6 +64,7 @@ const activeCategoryFilter = ref<string | null>(null);
 const selectedOccurrenceId = ref<number | null>(null);
 const copiedIr = ref(false);
 const copiedCommand = ref<'installer' | 'cargo' | null>(null);
+const aboutExpanded = ref(false);
 const whiteLogoUrl = `${import.meta.env.BASE_URL}colorful-logo-white.svg`;
 const currentYear = new Date().getFullYear();
 const installerCmd =
@@ -272,6 +273,31 @@ async function copyInstallCommand(kind: 'installer' | 'cargo', text: string) {
     }, 1600);
   } catch {
     copiedCommand.value = null;
+  }
+}
+
+watch(selectedOccurrenceId, () => {
+  aboutExpanded.value = false;
+});
+
+function aboutHeading(category: string): string {
+  switch (category) {
+    case 'verb':
+      return 'About verbs';
+    case 'noun':
+      return 'About nouns';
+    case 'adjective':
+      return 'About adjectives';
+    case 'adverb':
+      return 'About adverbs';
+    case 'function':
+      return 'About function words';
+    case 'number':
+      return 'About numbers';
+    case 'punctuation':
+      return 'About punctuation';
+    default:
+      return 'About content words';
   }
 }
 
@@ -590,9 +616,9 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                     </HoverCardTrigger>
                     <HoverCardContent
                       v-if="!selectedToken || selectedToken.occurrenceId === seg.token.occurrenceId"
-                      class="w-96 rainbow-card-bg text-white border-white/25"
+                      class="w-80 rainbow-card-bg text-white border-white/25"
                     >
-                      <div class="flex items-baseline justify-between gap-2 border-b border-white/25 pb-2 mb-3">
+                      <div class="flex items-baseline justify-between gap-2 border-b border-white/25 pb-2 mb-2.5">
                         <div class="flex items-baseline gap-2 min-w-0">
                           <span class="font-mono text-xs font-semibold text-white shrink-0">
                             Word #{{ seg.token.occurrenceId }}
@@ -627,14 +653,25 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                           <dd class="mt-0.5 font-mono text-white">{{ seg.token.functionKind ?? '—' }}</dd>
                         </div>
                       </dl>
-                      <div class="mt-3 border-t border-white/25 pt-2.5 flex flex-col gap-2 text-xs">
-                        <div v-for="entry in grammarGuide(seg.token)" :key="entry.heading">
-                          <div class="font-mono text-[10px] uppercase tracking-wider text-white/80">
-                            {{ entry.heading }}
+                      <div class="mt-2.5 border-t border-white/25 pt-2">
+                        <button
+                          type="button"
+                          class="flex w-full items-center justify-between font-mono text-[11px] text-white/90 hover:text-white cursor-pointer"
+                          :aria-expanded="aboutExpanded"
+                          @click="aboutExpanded = !aboutExpanded"
+                        >
+                          <span>{{ aboutHeading(seg.token.category) }}</span>
+                          <span>{{ aboutExpanded ? '▾' : '▸' }}</span>
+                        </button>
+                        <div v-if="aboutExpanded" class="mt-2 flex flex-col gap-2 text-xs">
+                          <div v-for="entry in grammarGuide(seg.token)" :key="entry.heading">
+                            <div class="font-mono text-[10px] uppercase tracking-wider text-white/80">
+                              {{ entry.heading }}
+                            </div>
+                            <p class="mt-0.5 text-white/95 leading-snug">
+                              {{ entry.text }}
+                            </p>
                           </div>
-                          <p class="mt-0.5 text-white/95 leading-snug">
-                            {{ entry.text }}
-                          </p>
                         </div>
                       </div>
                     </HoverCardContent>
