@@ -6,9 +6,8 @@ on:
       - main
   workflow_dispatch:
 
-# Permissions: workflow-level read-only; deploy job requests pages/id-token write.
 permissions:
-  contents: read
+  contents: read # Repository checkout and WASM/playground build.
 
 concurrency:
   group: pages
@@ -69,10 +68,9 @@ jobs:
     name: Deploy to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
-    # Permissions: GitHub Pages deployment requires pages: write and OIDC id-token: write.
     permissions:
-      pages: write
-      id-token: write
+      pages: write # Deploy static site artifact to GitHub Pages.
+      id-token: write # OIDC token for GitHub Pages deployment.
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
