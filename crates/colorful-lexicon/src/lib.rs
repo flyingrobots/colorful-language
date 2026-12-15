@@ -2411,4 +2411,27 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn regular_verb_conjugations_resolve_from_known_stems() {
+        for verb in [
+            "twinkle", "twinkles", "twinkled", "twinkling", "animate", "animates", "animated",
+            "animating", "embrace", "embraces", "embraced", "embracing", "caress", "caresses",
+            "caressed", "caressing", "submit", "submits", "submitted", "submitting", "mark",
+            "marks", "marked", "marking", "admire", "admires", "admired", "admiring", "try",
+            "tries", "tried", "trying", "stop", "stops", "stopped", "stopping", "walk", "walks",
+            "walked", "walking",
+        ] {
+            assert_eq!(
+                seed_classify(verb),
+                PosClass::Open(OpenClassKind::Verb),
+                "expected {verb:?} to classify as Verb"
+            );
+        }
+
+        // Explicit non-verb entries and -ed adjective exceptions must not be
+        // overridden by conjugation fallback.
+        assert_eq!(seed_classify("sacred"), PosClass::Content);
+        assert_eq!(seed_classify("buildings"), PosClass::Content);
+    }
 }
