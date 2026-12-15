@@ -576,7 +576,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                             ? 'opacity-25'
                             : 'opacity-100',
                           selectedToken?.occurrenceId === seg.token.occurrenceId
-                            ? 'selected-rainbow-border'
+                            ? 'underline underline-offset-4 decoration-2'
                             : '',
                         ]"
                         @click="
@@ -587,40 +587,40 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                         "
                       >{{ seg.text }}</button>
                     </HoverCardTrigger>
-                    <HoverCardContent class="w-80">
-                      <div class="flex items-baseline justify-between gap-2 border-b border-border pb-2 mb-3">
+                    <HoverCardContent class="w-80 rainbow-card-bg text-white border-white/25">
+                      <div class="flex items-baseline justify-between gap-2 border-b border-white/25 pb-2 mb-3">
                         <div class="flex items-baseline gap-2 min-w-0">
-                          <span class="font-mono text-xs font-semibold text-foreground shrink-0">
+                          <span class="font-mono text-xs font-semibold text-white shrink-0">
                             Word #{{ seg.token.occurrenceId }}
                           </span>
-                          <code :class="['font-mono text-sm font-semibold truncate', seg.token.swatchClass]">
+                          <code class="font-mono text-sm font-semibold text-white bg-black/30 px-1.5 py-0.5 rounded-sm truncate">
                             {{ seg.token.surface }}
                           </code>
                         </div>
-                        <span class="font-mono text-[10px] text-muted-foreground shrink-0">
+                        <span class="font-mono text-[10px] text-white/80 shrink-0">
                           {{ seg.token.byteRange.startUtf8 }}..{{ seg.token.byteRange.endUtf8 }} B
                         </span>
                       </div>
                       <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                         <div class="col-span-2">
-                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Role</dt>
-                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.detailLabel }}</dd>
+                          <dt class="text-[10px] uppercase tracking-wider text-white/75">Role</dt>
+                          <dd class="mt-0.5 font-mono text-white">{{ seg.token.detailLabel }}</dd>
                         </div>
                         <div>
-                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Kind</dt>
-                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.tokenKind }}</dd>
+                          <dt class="text-[10px] uppercase tracking-wider text-white/75">Kind</dt>
+                          <dd class="mt-0.5 font-mono text-white">{{ seg.token.tokenKind }}</dd>
                         </div>
                         <div>
-                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Class</dt>
-                          <dd class="mt-0.5 font-mono text-foreground break-all">{{ seg.token.lexicalClass ?? '—' }}</dd>
+                          <dt class="text-[10px] uppercase tracking-wider text-white/75">Class</dt>
+                          <dd class="mt-0.5 font-mono text-white break-all">{{ seg.token.lexicalClass ?? '—' }}</dd>
                         </div>
                         <div>
-                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Open</dt>
-                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.openClassKind ?? '—' }}</dd>
+                          <dt class="text-[10px] uppercase tracking-wider text-white/75">Open</dt>
+                          <dd class="mt-0.5 font-mono text-white">{{ seg.token.openClassKind ?? '—' }}</dd>
                         </div>
                         <div>
-                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Func</dt>
-                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.functionKind ?? '—' }}</dd>
+                          <dt class="text-[10px] uppercase tracking-wider text-white/75">Func</dt>
+                          <dd class="mt-0.5 font-mono text-white">{{ seg.token.functionKind ?? '—' }}</dd>
                         </div>
                       </dl>
                     </HoverCardContent>

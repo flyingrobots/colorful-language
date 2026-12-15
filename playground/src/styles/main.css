@@ -82,21 +82,3 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-
-@keyframes rainbow-outline {
-  0% { outline-color: #ff3b30; }
-  14% { outline-color: #ff9500; }
-  28% { outline-color: #ffd60a; }
-  42% { outline-color: #34c759; }
-  57% { outline-color: #00c7be; }
-  71% { outline-color: #007aff; }
-  85% { outline-color: #af52de; }
-  100% { outline-color: #ff3b30; }
-}
-
-.selected-rainbow-border {
-  outline: 2px solid #ff3b30;
-  outline-offset: 2px;
-  border-radius: 2px;
-  animation: rainbow-outline 3s linear infinite;
-}
