@@ -120,6 +120,15 @@ fn classify_quote(token_text: &str, stack: &[QuoteStyle]) -> Option<(bool, Quote
     }
 }
 
+fn pop_matching_quote(stack: &mut Vec<QuoteStyle>, style: QuoteStyle) -> bool {
+    if let Some(pos) = stack.iter().rposition(|&s| s == style) {
+        stack.truncate(pos);
+        true
+    } else {
+        false
+    }
+}
+
 /// The structural prose parser.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ProseParser;
@@ -152,6 +161,7 @@ impl Parser for ProseParser {
         let mut quote_stack: Vec<QuoteStyle> = Vec::new();
         let mut absorbed_straight_double = false;
         let mut absorbed_straight_single = false;
+        let mut prev_word_end: Option<usize> = None;
 
         let mut lexer = Tok::lexer(text);
         while let Some(result) = lexer.next() {
@@ -162,14 +172,23 @@ impl Parser for ProseParser {
             let range = lexer.span();
             let span = Span::new(range.start, range.end);
             let token_text = span.slice(text);
-            let quote_info = classify_quote(token_text, &quote_stack);
+            let is_trailing_apostrophe = token_text == "'" && prev_word_end == Some(span.start);
+            let quote_info = if is_trailing_apostrophe
+                && quote_stack.last() != Some(&QuoteStyle::StraightSingle)
+            {
+                None
+            } else {
+                classify_quote(token_text, &quote_stack)
+            };
             let is_closer = match quote_info {
                 Some((true, _)) => true,
                 Some((false, QuoteStyle::StraightDouble)) => {
-                    quote_stack.is_empty() && !absorbed_straight_double
+                    (quote_stack.is_empty() && !absorbed_straight_double)
+                        || quote_stack.contains(&QuoteStyle::StraightDouble)
                 }
                 Some((false, QuoteStyle::StraightSingle)) => {
-                    quote_stack.is_empty() && !absorbed_straight_single
+                    (quote_stack.is_empty() && !absorbed_straight_single)
+                        || quote_stack.contains(&QuoteStyle::StraightSingle)
                 }
                 Some((false, _)) => false,
                 None => matches!(token_text, ")" | "]" | "}"),
@@ -179,8 +198,13 @@ impl Parser for ProseParser {
                 if is_closer && span.start == sent_end {
                     // Adjacent trailing closer: keep it in the current sentence.
                     if let Some((is_closing, style)) = quote_info {
-                        if is_closing && quote_stack.last() == Some(&style) {
-                            quote_stack.pop();
+                        if is_closing
+                            || matches!(
+                                style,
+                                QuoteStyle::StraightDouble | QuoteStyle::StraightSingle
+                            )
+                        {
+                            pop_matching_quote(&mut quote_stack, style);
                         }
                         if style == QuoteStyle::StraightDouble {
                             absorbed_straight_double = true;
@@ -190,6 +214,7 @@ impl Parser for ProseParser {
                     }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
+                    prev_word_end = None;
                     continue;
                 }
                 // The sentence is complete; flush it before this token.
@@ -204,13 +229,24 @@ impl Parser for ProseParser {
 
             if let Some((is_closing, style)) = quote_info {
                 if is_closing {
-                    if quote_stack.last() == Some(&style) {
-                        quote_stack.pop();
+                    pop_matching_quote(&mut quote_stack, style);
+                } else if matches!(
+                    style,
+                    QuoteStyle::StraightDouble | QuoteStyle::StraightSingle
+                ) {
+                    if !pop_matching_quote(&mut quote_stack, style) {
+                        quote_stack.push(style);
                     }
                 } else {
                     quote_stack.push(style);
                 }
             }
+
+            prev_word_end = if matches!(result, Ok(Tok::Word)) || (result.is_err() && is_number) {
+                Some(span.end)
+            } else {
+                None
+            };
 
             if parts.is_empty() {
                 sent_start = span.start;
@@ -457,6 +493,23 @@ mod tests {
                     punct(14, 15),
                     punct(15, 16),
                     punct(16, 19),
+                ]
+            )]
+        );
+        // Plural possessive apostrophe inside straight double quotes: "The dogs' toys."
+        assert_eq!(
+            parse("\"The dogs' toys.\""),
+            vec![sentence(
+                0,
+                17,
+                vec![
+                    punct(0, 1),
+                    word(1, 4),
+                    word(5, 9),
+                    punct(9, 10),
+                    word(11, 15),
+                    punct(15, 16),
+                    punct(16, 17),
                 ]
             )]
         );
