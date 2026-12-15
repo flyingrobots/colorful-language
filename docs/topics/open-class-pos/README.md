@@ -36,7 +36,11 @@ adverb entries.
 
 `ClosedClassLexicon` is still available and still leaves unknown content words as
 `Content`. `SeedOpenClassLexicon` preserves that closed-class and number
-precedence, and it also leaves unlisted content words as `Content`.
+precedence, resolves regular English verb conjugations (`-s`, `-es`, `-ies`,
+`-ed`, `-d`, `-ied`, doubled-consonant `-ed`/`-ing`, and silent-`e` drop
+`-ed`/`-ing`) from known verb stems unless an explicit entry, ambiguous-word
+rule, or `-ed` adjective exception applies, and leaves all other unlisted
+content words as `Content`.
 
 ## Contextual annotator
 

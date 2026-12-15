@@ -1738,11 +1738,15 @@ fn stem_with_suffix_candidates(stem: &str, allow_ambiguous: bool) -> bool {
         return true;
     }
     // Silent-e restoration (`twinkled` -> `twinkle`, `admiring` -> `admire`).
-    let mut with_e = String::with_capacity(stem.len() + 1);
-    with_e.push_str(stem);
-    with_e.push('e');
-    if is_known_verb_stem(&with_e, allow_ambiguous) {
-        return true;
+    // Skip stems already ending in `e` (`seed` -> `se + e` = `see`) so `-eed`
+    // words never match `-ee` verbs via single-`d` restoration.
+    if !stem.ends_with('e') {
+        let mut with_e = String::with_capacity(stem.len() + 1);
+        with_e.push_str(stem);
+        with_e.push('e');
+        if is_known_verb_stem(&with_e, allow_ambiguous) {
+            return true;
+        }
     }
     // Doubled-consonant deduplication (`submitted` -> `submit`, `stopped` -> `stop`, `signalled` -> `signal`).
     let bytes = stem.as_bytes();
@@ -2574,9 +2578,11 @@ mod tests {
         assert_eq!(seed_classify("stop"), PosClass::Content);
         assert_eq!(seed_classify("walk"), PosClass::Content);
 
-        // Explicit non-verb entries and -ed adjective exceptions must not be
-        // overridden by conjugation fallback.
+        // Explicit non-verb entries, -ed adjective exceptions, and -eed false
+        // positives (`seed` != `see + d`) must not be classified as verbs.
         assert_eq!(seed_classify("sacred"), PosClass::Content);
         assert_eq!(seed_classify("buildings"), PosClass::Content);
+        assert_eq!(seed_classify("seed"), PosClass::Content);
+        assert_eq!(seed_classify("feed"), PosClass::Content);
     }
 }
