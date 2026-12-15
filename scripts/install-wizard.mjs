@@ -54,9 +54,30 @@ const WORD_ROLE = new Map([
   ['enter', 'noun'], ['shortcut', 'noun'],
 ]);
 
+const RAINBOW_ANSI = ['\x1b[31m', '\x1b[33m', '\x1b[32m', '\x1b[36m', '\x1b[34m', '\x1b[35m', '\x1b[91m', '\x1b[95m'];
+
+function rainbowWord(word) {
+  return Array.from(word)
+    .map((ch, idx) => `${RAINBOW_ANSI[idx % RAINBOW_ANSI.length]}${ch}`)
+    .join('') + POS_COLOR.reset;
+}
+
+function rainbowColorfulMentions(text, useColor) {
+  if (!useColor) return text;
+  // Split around ANSI CSI escapes so escape sequences are never altered.
+  return text
+    .split(/(\x1b\[[0-9;]*m)/g)
+    .map((part) => {
+      if (part.startsWith('\x1b[')) return part;
+      return part.replace(/\bcolorful\b/gi, (word) => rainbowWord(word));
+    })
+    .join('');
+}
+
 function colorProse(text, useColor) {
   if (!useColor) return text;
   return text.replace(/[A-Za-z]+/g, (word) => {
+    if (word.toLowerCase() === 'colorful') return rainbowWord(word);
     const role = WORD_ROLE.get(word.toLowerCase());
     if (!role) return word;
     return `${POS_COLOR[role]}${word}${POS_COLOR.reset}`;
@@ -123,7 +144,7 @@ function colorizeOutput(text, colorfulBin, useColor) {
       env: { ...process.env, CLICOLOR_FORCE: '1' },
     });
     if (res.status === 0 && typeof res.stdout === 'string' && res.stdout.length > 0) {
-      return res.stdout;
+      return rainbowColorfulMentions(res.stdout, useColor);
     }
   }
   return colorProse(text, useColor);

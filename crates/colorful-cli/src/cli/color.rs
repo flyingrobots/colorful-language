@@ -108,6 +108,56 @@ pub fn decide_color(no_color_flag: bool, no_color_env: bool) -> bool {
     !no_color_flag && !no_color_env
 }
 
+fn rainbow_colorful_mentions(input: &str) -> String {
+    const SGR: [&str; 8] = ["31", "33", "32", "36", "34", "35", "91", "95"];
+    const NEEDLE: &[u8] = b"colorful";
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len() + 64);
+    let mut i = 0;
+
+    while i < bytes.len() {
+        // Preserve ANSI CSI sequences verbatim.
+        if bytes[i] == 0x1b && i + 1 < bytes.len() && bytes[i + 1] == b'[' {
+            let start = i;
+            i += 2;
+            while i < bytes.len() && !(0x40..=0x7e).contains(&bytes[i]) {
+                i += 1;
+            }
+            if i < bytes.len() {
+                i += 1;
+            }
+            out.push_str(&input[start..i]);
+            continue;
+        }
+
+        let prev_is_alnum = i > 0 && bytes[i - 1].is_ascii_alphanumeric();
+        let after = i + NEEDLE.len();
+        let next_is_alnum = after < bytes.len() && bytes[after].is_ascii_alphanumeric();
+
+        if !prev_is_alnum
+            && !next_is_alnum
+            && after <= bytes.len()
+            && bytes[i..after].eq_ignore_ascii_case(NEEDLE)
+        {
+            for (idx, ch) in input[i..after].chars().enumerate() {
+                out.push_str("\x1b[");
+                out.push_str(SGR[idx]);
+                out.push('m');
+                out.push(ch);
+            }
+            out.push_str("\x1b[0m");
+            i = after;
+            continue;
+        }
+
+        let ch = input[i..].chars().next().expect("valid utf-8 boundary");
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+
+    out
+}
+
 /// Print a command's `--help` text, syntax-colored by `colorful` itself when
 /// stdout is an interactive terminal (or `CLICOLOR_FORCE` is active) and
 /// `NO_COLOR` is unset.
@@ -118,7 +168,7 @@ pub(super) fn print_help(command: Command) -> io::Result<()> {
         && decide_color(false, std::env::var_os("NO_COLOR").is_some());
     if use_color {
         let colored = try_colorize(&text, true).map_err(io::Error::other)?;
-        print!("{colored}");
+        print!("{}", rainbow_colorful_mentions(&colored));
     } else {
         print!("{text}");
     }
