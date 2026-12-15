@@ -130,8 +130,8 @@ the exact contract):
 The **Language Server** (`colorful-lsp`) provides live grammatical
 highlighting — and live lint diagnostics — in any LSP editor:
 
-- **VS Code** / **Cursor** — packaged `.vsix` on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.0` (source in [`editors/vscode/`](editors/vscode/))
-- **Zed** — packaged source archive on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.0` (source in [`editors/zed/`](editors/zed/))
+- **VS Code** / **Cursor** — packaged `.vsix` on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.2` (source in [`editors/vscode/`](editors/vscode/))
+- **Zed** — packaged source archive on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.2` (source in [`editors/zed/`](editors/zed/))
 - **Neovim**, **Helix**, **Emacs**, **Sublime**, **Kate** — copy-paste config
   recipes in [`editors/README.md`](editors/README.md)
 
@@ -310,7 +310,7 @@ cargo install colorful-cli colorful-lsp
 ```
 
 **Prebuilt binaries & editor packages:** each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases)
-from `v0.4.0` onward includes checksummed, provenance-attested archives for `colorful` and `colorful-lsp`
+from `v0.4.2` onward includes checksummed, provenance-attested archives for `colorful` and `colorful-lsp`
 (`aarch64-apple-darwin`, `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`),
 the VS Code / Cursor `.vsix`, the Zed source archive, and a `colorful.rb`
 Homebrew formula asset (no public Homebrew tap exists yet).
