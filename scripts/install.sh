@@ -91,6 +91,32 @@ binary_matches_version() {
   [[ "$("$candidate" --version 2>/dev/null || true)" == *"${VER}"* ]]
 }
 
+verify_sha256() {
+  local file="$1"
+  local sha_url="${2}.sha256"
+  local expected actual
+  local sha_file="${file}.sha256"
+  if ! curl -fsSL --connect-timeout 15 --max-time 60 "$sha_url" -o "$sha_file" 2>/dev/null; then
+    return 0
+  fi
+  expected="$(awk '{print $1}' "$sha_file")"
+  if [[ -z "$expected" ]]; then
+    return 0
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "$file" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    actual="$(shasum -a 256 "$file" | awk '{print $1}')"
+  else
+    return 0
+  fi
+  if [[ "$actual" != "$expected" ]]; then
+    printf 'SHA-256 mismatch for %s:\n  expected: %s\n  actual:   %s\n' "$file" "$expected" "$actual" >&2
+    return 1
+  fi
+  printf 'Verified SHA-256 (%s)\n' "${actual:0:12}..."
+}
+
 install_binaries() {
   if binary_matches_version colorful && { [[ -x "${BIN_DIR}/colorful-lsp" ]] || command -v colorful-lsp >/dev/null 2>&1; }; then
     printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "${BIN_DIR}/colorful"
@@ -106,7 +132,8 @@ install_binaries() {
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' RETURN
     printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
-    curl -fsSL "${BASE_URL}/${archive}" -o "${tmp}/${archive}"
+    curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" -o "${tmp}/${archive}"
+    verify_sha256 "${tmp}/${archive}" "${BASE_URL}/${archive}"
     tar -xzf "${tmp}/${archive}" -C "$tmp"
     while IFS= read -r -d '' bin_path; do
       install -m 0755 "$bin_path" "$BIN_DIR/"
@@ -156,6 +183,7 @@ install_vsix() {
   trap 'rm -rf "$tmp"' RETURN
   printf 'Downloading %s...\n' "${BASE_URL}/${vsix}"
   curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${vsix}" -o "${tmp}/${vsix}"
+  verify_sha256 "${tmp}/${vsix}" "${BASE_URL}/${vsix}"
   if command -v "$cli_cmd" >/dev/null 2>&1; then
     printf 'Installing %s via %s...\n' "$vsix" "$cli_cmd"
     "$cli_cmd" --install-extension "${tmp}/${vsix}" </dev/null
@@ -174,7 +202,12 @@ install_zed() {
   local dest="${XDG_DATA_HOME:-"$HOME/.local/share"}/colorful-language/zed-${TAG}"
   mkdir -p "$dest"
   printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
-  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" | tar -xz -C "$dest" --strip-components=1
+  local tmp_zed
+  tmp_zed="$(mktemp -d)"
+  trap 'rm -rf "$tmp_zed"' RETURN
+  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" -o "${tmp_zed}/${archive}"
+  verify_sha256 "${tmp_zed}/${archive}" "${BASE_URL}/${archive}"
+  tar -xzf "${tmp_zed}/${archive}" -C "$dest" --strip-components=1
   cat <<EOF
 
 Extracted Zed extension source to:

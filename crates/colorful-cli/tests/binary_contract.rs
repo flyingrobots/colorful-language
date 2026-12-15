@@ -75,7 +75,11 @@ fn default_help_colorizes_when_forced_and_honors_no_color() {
         .output()
         .expect("spawn colorful --help with CLICOLOR_FORCE");
     assert_eq!(forced.status.code(), Some(0));
-    assert!(stdout(&forced).contains("\x1b["));
+    let forced_stdout = stdout(&forced);
+    assert!(forced_stdout.contains("\x1b["));
+    assert!(forced_stdout.contains(
+        "\x1b[31mc\x1b[33mo\x1b[32ml\x1b[36mo\x1b[34mr\x1b[35mf\x1b[91mu\x1b[95ml\x1b[0m"
+    ));
 
     let suppressed = Command::new(env!("CARGO_BIN_EXE_colorful"))
         .arg("--help")

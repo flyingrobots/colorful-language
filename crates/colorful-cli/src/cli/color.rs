@@ -114,9 +114,10 @@ fn rainbow_colorful_mentions(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut out = String::with_capacity(input.len() + 64);
     let mut i = 0;
+    let mut last_plain_byte: Option<u8> = None;
 
     while i < bytes.len() {
-        // Preserve ANSI CSI sequences verbatim.
+        // Preserve ANSI CSI sequences verbatim without treating 'm' as a word char.
         if bytes[i] == 0x1b && i + 1 < bytes.len() && bytes[i + 1] == b'[' {
             let start = i;
             i += 2;
@@ -130,7 +131,7 @@ fn rainbow_colorful_mentions(input: &str) -> String {
             continue;
         }
 
-        let prev_is_alnum = i > 0 && bytes[i - 1].is_ascii_alphanumeric();
+        let prev_is_alnum = last_plain_byte.is_some_and(|b| b.is_ascii_alphanumeric());
         let after = i + NEEDLE.len();
         let next_is_alnum = after < bytes.len() && bytes[after].is_ascii_alphanumeric();
 
@@ -146,12 +147,14 @@ fn rainbow_colorful_mentions(input: &str) -> String {
                 out.push(ch);
             }
             out.push_str("\x1b[0m");
+            last_plain_byte = Some(bytes[after - 1]);
             i = after;
             continue;
         }
 
         let ch = input[i..].chars().next().expect("valid utf-8 boundary");
         out.push(ch);
+        last_plain_byte = Some(bytes[i]);
         i += ch.len_utf8();
     }
 
