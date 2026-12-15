@@ -137,11 +137,11 @@ test('DIST-11d: headless browser conformance (load, edit, Unicode, keyboard, acc
   await firstTokenBtn.click();
   const inspector = page.locator('[aria-live="polite"]');
   await inspector.waitFor({ state: 'visible' });
-  assert.match(await inspector.textContent(), /Token #0/);
+  assert.match(await inspector.textContent(), /Word #0/);
   await firstTokenBtn.press('ArrowRight');
-  assert.match(await inspector.textContent(), /Token #1/);
+  assert.match(await inspector.textContent(), /Word #1/);
   await firstTokenBtn.press('l');
-  assert.match(await inspector.textContent(), /Token #2/);
+  assert.match(await inspector.textContent(), /Word #2/);
 
   // 4. Accessible text-equivalent output
   await page.getByRole('tab', { name: /Text Equivalent/i }).click();

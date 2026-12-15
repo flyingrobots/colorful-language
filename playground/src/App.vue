@@ -564,7 +564,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                         ? 'opacity-25'
                         : 'opacity-100',
                       selectedToken?.occurrenceId === seg.token.occurrenceId
-                        ? 'underline underline-offset-4 decoration-2'
+                        ? 'selected-rainbow-border'
                         : '',
                     ]"
                     @click="selectedOccurrenceId = seg.token.occurrenceId"
@@ -582,7 +582,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
               <div class="border-b border-border px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                   <span class="font-mono text-xs font-semibold text-foreground">
-                    Token #{{ selectedToken.occurrenceId }}
+                    Word #{{ selectedToken.occurrenceId }}
                   </span>
                   <code class="font-mono text-xs text-muted-foreground">
                     {{ selectedToken.surface }}
@@ -650,9 +650,9 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                 <thead class="border-b border-border bg-muted/30 text-muted-foreground text-[11px] uppercase tracking-wider">
                   <tr>
                     <th class="px-4 py-2 font-medium">#</th>
-                    <th class="px-4 py-2 font-medium">Token</th>
+                    <th class="px-4 py-2 font-medium">Word</th>
                     <th class="px-4 py-2 font-medium">Classification</th>
-                    <th class="px-4 py-2 font-medium">Token Kind</th>
+                    <th class="px-4 py-2 font-medium">Kind</th>
                     <th class="px-4 py-2 font-medium">UTF-8 Range</th>
                   </tr>
                 </thead>
