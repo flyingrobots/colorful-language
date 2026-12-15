@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Adjacent quoted sentence segmentation (`colorful-parse`).** `ProseParser`
+  no longer absorbs an immediately adjacent opening quotation mark after a
+  sentence-ending closing quote (`“One.”“Two.”`, `"One.""Two."`), while
+  preserving nested straight closers (`"'Hi.'"`) and German-style low-opening
+  quotations (`„Hi.“`) (#475).
+
 ### Changed
 
 - **Coverage floor carried forward from 0.4.0.** The versioned coverage policy

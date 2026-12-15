@@ -77,6 +77,13 @@ lives in `crates/colorful-parse/src/lib.rs`.
   `tests::sentence_absorbs_trailing_closing_quote`,
   `tests::opening_quote_after_terminator_starts_new_sentence`. *Status:*
   implemented.
+- **PAR-5b** — *Requirement:* PAR-5. *Behavior:* adjacent quoted sentences
+  (`“One.”“Two.”` and `"One.""Two."`) keep the closing quote in sentence 1 and
+  start sentence 2 at the next opening quote, while nested straight closers
+  (`"'Hi.'"`) stay in sentence 1. *Oracle:* structural equality. *Evidence:*
+  `tests::adjacent_quoted_sentences_do_not_absorb_next_opening_quote`.
+  *Tracking:* [#475](https://github.com/flyingrobots/colorful-language/issues/475).
+  *Status:* implemented.
 - **PAR-6a** — *Requirement:* PAR-6. *Behavior:* a thin space (U+2009) separates
   two words and is skipped. *Oracle:* structural equality. *Evidence:*
   `tests::unicode_spaces_are_skipped`. *Status:* implemented.
