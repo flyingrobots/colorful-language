@@ -396,13 +396,13 @@ jobs:
           Installs \`colorful\` + \`colorful-lsp\` and configures your editor (**VS Code**, **Cursor**, **Zed**, **Neovim**, **Helix**, **Emacs**, **Sublime**, or **Kate**):
 
           \`\`\`bash
-          curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh | bash
+          bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh) --version "${GITHUB_REF_NAME#v}"
           \`\`\`
 
           Or specify an editor directly (e.g., \`cli\`, \`vscode\`, \`cursor\`, \`zed\`, \`neovim\`, \`helix\`, \`emacs\`, \`sublime\`, \`kate\`):
 
           \`\`\`bash
-          curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh | bash -s -- --editor vscode
+          curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh | bash -s -- --editor vscode --version "${GITHUB_REF_NAME#v}"
           \`\`\`
 
           ### Cargo (crates.io)

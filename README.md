@@ -130,13 +130,14 @@ the exact contract):
 The **Language Server** (`colorful-lsp`) provides live grammatical
 highlighting — and live lint diagnostics — in any LSP editor:
 
-- **VS Code** / **Cursor** — packaged `.vsix` on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) (source in [`editors/vscode/`](editors/vscode/))
-- **Zed** — packaged source archive on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) (source in [`editors/zed/`](editors/zed/))
+- **VS Code** / **Cursor** — packaged `.vsix` on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.0` (source in [`editors/vscode/`](editors/vscode/))
+- **Zed** — packaged source archive on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.0` (source in [`editors/zed/`](editors/zed/))
 - **Neovim**, **Helix**, **Emacs**, **Sublime**, **Kate** — copy-paste config
   recipes in [`editors/README.md`](editors/README.md)
 
 Use the interactive installer (`scripts/install.sh`) to install `colorful-lsp`
-and your editor integration in one step, or follow [`editors/README.md`](editors/README.md).
+and your editor integration in one step, or install `colorful-lsp` and
+configure your editor manually using [`editors/README.md`](editors/README.md).
 See [`docs/topics/editor-integrations/`](docs/topics/editor-integrations/) for the
 current integration boundary, timing witness, text-equivalent visual demo,
 evidence, and theme caveats.
@@ -292,14 +293,14 @@ maturity runway that orders current work.
 **Interactive installer (CLI, LSP, and editors):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash
+bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) --version 0.4.3
 ```
 
 Or pick an editor non-interactively (`cli`, `vscode`, `cursor`, `zed`, `neovim`,
 `helix`, `emacs`, `sublime`, `kate`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash -s -- --editor vscode
+curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash -s -- --editor vscode --version 0.4.3
 ```
 
 **From crates.io** (installs the `colorful` CLI and the `colorful-lsp` server):
@@ -309,7 +310,7 @@ cargo install colorful-cli colorful-lsp
 ```
 
 **Prebuilt binaries & editor packages:** each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases)
-includes checksummed, provenance-attested archives for `colorful` and `colorful-lsp`
+from `v0.4.0` onward includes checksummed, provenance-attested archives for `colorful` and `colorful-lsp`
 (`aarch64-apple-darwin`, `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`),
 the VS Code / Cursor `.vsix`, the Zed source archive, and a `colorful.rb`
 Homebrew formula asset (no public Homebrew tap exists yet).

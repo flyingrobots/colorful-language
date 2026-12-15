@@ -8,13 +8,17 @@ its LSP client at the server for `plaintext`/`markdown` buffers.
 Install `colorful-lsp` and your editor integration with the interactive installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash
+bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh)
 ```
 
 Or install `colorful-lsp` directly from crates.io, a [GitHub Release](https://github.com/flyingrobots/colorful-language/releases)
-archive, or this checkout:
+archive (unpack and place `colorful-lsp` on your `PATH`), or this checkout:
 
 ```bash
+# From crates.io
+cargo install colorful-lsp
+
+# From a local checkout
 cargo install --path crates/colorful-lsp --locked
 ```
 
