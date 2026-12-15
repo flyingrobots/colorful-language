@@ -59,7 +59,6 @@ const activeExampleId = ref<string | null>(CURATED_EXAMPLES[0].id);
 const activeTab = ref<'highlighted' | 'accessible' | 'ir'>('highlighted');
 const activeCategoryFilter = ref<string | null>(null);
 const selectedOccurrenceId = ref<number | null>(null);
-const irExpanded = ref(false);
 const copiedIr = ref(false);
 const copiedCommand = ref<'installer' | 'cargo' | null>(null);
 const whiteLogoUrl = `${import.meta.env.BASE_URL}colorful-logo-white.svg`;
@@ -143,6 +142,40 @@ const categoryCounts = computed(() => {
 const formattedIr = computed(() => {
   if (!analysisState.value.analysis) return '';
   return JSON.stringify(analysisState.value.analysis, null, 2);
+});
+
+interface JsonToken {
+  text: string;
+  cls: string;
+}
+
+const highlightedIrTokens = computed<JsonToken[]>(() => {
+  const src = formattedIr.value;
+  if (!src) return [];
+  const out: JsonToken[] = [];
+  const re = /("(?:\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|[{}[\],:])/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(src)) !== null) {
+    if (match.index > last) {
+      out.push({ text: src.slice(last, match.index), cls: '' });
+    }
+    const tok = match[0];
+    let cls = 'text-muted-foreground';
+    if (tok.startsWith('"')) {
+      cls = match[2] ? 'text-chart-5' : 'text-chart-3';
+    } else if (/^(true|false|null)$/.test(tok)) {
+      cls = 'text-chart-1';
+    } else if (/^-?\d/.test(tok)) {
+      cls = 'text-chart-2';
+    }
+    out.push({ text: tok, cls });
+    last = re.lastIndex;
+  }
+  if (last < src.length) {
+    out.push({ text: src.slice(last), cls: '' });
+  }
+  return out;
 });
 
 const structureCounts = computed(() => {
@@ -565,44 +598,52 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
               </div>
 
               <dl class="grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-border">
-                <div class="px-4 py-2.5">
+                <div class="min-w-0 px-4 py-2.5">
                   <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Role</dt>
                   <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.detailLabel">
                     {{ selectedToken.detailLabel }}
                   </dd>
                 </div>
-                <div class="px-4 py-2.5">
+                <div class="min-w-0 px-4 py-2.5">
                   <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Kind</dt>
-                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.tokenKind }}</dd>
+                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.tokenKind">
+                    {{ selectedToken.tokenKind }}
+                  </dd>
                 </div>
-                <div class="px-4 py-2.5">
+                <div class="min-w-0 px-4 py-2.5">
                   <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">UTF-8</dt>
-                  <dd class="mt-0.5 font-mono text-xs tabular-nums">
+                  <dd class="mt-0.5 font-mono text-xs tabular-nums truncate">
                     {{ selectedToken.byteRange.startUtf8 }}..{{ selectedToken.byteRange.endUtf8 }}
                   </dd>
                 </div>
-                <div class="px-4 py-2.5">
+                <div class="min-w-0 px-4 py-2.5">
                   <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Class</dt>
-                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.lexicalClass ?? '—' }}</dd>
+                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.lexicalClass ?? '—'">
+                    {{ selectedToken.lexicalClass ?? '—' }}
+                  </dd>
                 </div>
-                <div class="px-4 py-2.5">
+                <div class="min-w-0 px-4 py-2.5">
                   <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Open</dt>
-                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.openClassKind ?? '—' }}</dd>
+                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.openClassKind ?? '—'">
+                    {{ selectedToken.openClassKind ?? '—' }}
+                  </dd>
                 </div>
-                <div class="px-4 py-2.5">
+                <div class="min-w-0 px-4 py-2.5">
                   <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Func</dt>
-                  <dd class="mt-0.5 font-mono text-xs">{{ selectedToken.functionKind ?? '—' }}</dd>
+                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.functionKind ?? '—'">
+                    {{ selectedToken.functionKind ?? '—' }}
+                  </dd>
                 </div>
               </dl>
             </div>
           </TabsContent>
 
           <!-- Accessible Text-Equivalent Breakdown -->
-          <TabsContent value="accessible" class="flex-1 flex flex-col mt-0 min-h-0">
-            <div class="border-b border-border px-4 sm:px-6 py-2 font-mono text-xs text-muted-foreground">
+          <TabsContent value="accessible" class="flex-1 flex flex-col mt-0 min-h-0 lg:overflow-hidden">
+            <div class="shrink-0 h-9 border-b border-border px-4 sm:px-6 flex items-center font-mono text-[11px] text-muted-foreground">
               {{ structureCounts.paragraphs }} {{ structureCounts.paragraphs === 1 ? 'paragraph' : 'paragraphs' }}
               · {{ structureCounts.sentences }} {{ structureCounts.sentences === 1 ? 'sentence' : 'sentences' }}
-              · {{ projectedTokens.length }} {{ projectedTokens.length === 1 ? 'token' : 'tokens' }}
+              · {{ wordCount }} {{ wordCount === 1 ? 'word' : 'words' }}
             </div>
             <div class="no-scrollbar flex-1 overflow-auto">
               <table class="w-full text-left text-sm">
@@ -633,30 +674,22 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
           </TabsContent>
 
           <!-- Canonical IR Inspector -->
-          <TabsContent value="ir" class="flex-1 flex flex-col mt-0 min-h-0">
-            <div v-if="analysisState.analysis" class="border-b border-border px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground">
+          <TabsContent value="ir" class="flex-1 flex flex-col mt-0 min-h-0 lg:overflow-hidden">
+            <div v-if="analysisState.analysis" class="shrink-0 h-9 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 font-mono text-[11px] text-muted-foreground truncate">
                 <span>{{ analysisState.analysis.contractVersion }}</span>
-                <span>{{ analysisState.analysis.source.contentHash.slice(0, 19) }}…</span>
+                <span class="truncate">{{ analysisState.analysis.source.contentHash.slice(0, 19) }}…</span>
               </div>
-              <div class="flex items-center gap-2">
-                <Button variant="ghost" size="sm" @click="irExpanded = !irExpanded">
-                  {{ irExpanded ? 'Collapse' : 'Expand' }}
-                </Button>
-                <Button variant="outline" size="sm" @click="copyCanonicalIr">
-                  <Check v-if="copiedIr" class="size-3.5" />
-                  <Copy v-else class="size-3.5" />
-                  {{ copiedIr ? 'Copied' : 'Copy IR' }}
-                </Button>
-              </div>
+              <Button variant="ghost" size="sm" class="h-7 px-2 font-mono text-xs shrink-0" @click="copyCanonicalIr">
+                <Check v-if="copiedIr" class="size-3.5" />
+                <Copy v-else class="size-3.5" />
+                {{ copiedIr ? 'Copied' : 'Copy IR' }}
+              </Button>
             </div>
             <pre
               v-if="analysisState.analysis"
-              :class="[
-                'no-scrollbar flex-1 overflow-auto p-6 font-mono text-xs leading-relaxed',
-                irExpanded ? 'max-h-none' : 'max-h-[28rem]',
-              ]"
-            >{{ formattedIr }}</pre>
+              class="no-scrollbar flex-1 min-h-0 overflow-auto p-6 font-mono text-xs leading-relaxed"
+            ><span v-for="(tok, idx) in highlightedIrTokens" :key="idx" :class="tok.cls">{{ tok.text }}</span></pre>
           </TabsContent>
         </Tabs>
       </section>
