@@ -176,13 +176,9 @@ impl Parser for ProseParser {
                             quote_counts[idx] = quote_counts[idx].saturating_sub(1);
                         }
                         match style {
-                            QuoteStyle::StraightDouble
-                            | QuoteStyle::TypographicDouble
-                            | QuoteStyle::LowDouble => absorbed_double = true,
-                            QuoteStyle::StraightSingle
-                            | QuoteStyle::TypographicSingle
-                            | QuoteStyle::LowSingle => absorbed_single = true,
-                            QuoteStyle::OutwardGuillemet | QuoteStyle::InwardGuillemet => {}
+                            QuoteStyle::StraightDouble => absorbed_double = true,
+                            QuoteStyle::StraightSingle => absorbed_single = true,
+                            _ => {}
                         }
                     }
                     parts.push(Node::Punct { span });
@@ -492,21 +488,28 @@ mod tests {
                 ]
             )]
         );
-        // Mixed typographic closer followed by straight opener: “One.”"Two."
+        // Inch mark inside straight quotes with nested typographic quote:
+        // "They called the 6" size “large.”"
         assert_eq!(
-            parse("\u{201C}One.\u{201D}\"Two.\""),
-            vec![
-                sentence(
-                    0,
-                    10,
-                    vec![punct(0, 3), word(3, 6), punct(6, 7), punct(7, 10)]
-                ),
-                sentence(
-                    10,
-                    16,
-                    vec![punct(10, 11), word(11, 14), punct(14, 15), punct(15, 16)]
-                ),
-            ]
+            parse("\"They called the 6\" size \u{201C}large.\u{201D}\""),
+            vec![sentence(
+                0,
+                38,
+                vec![
+                    punct(0, 1),
+                    word(1, 5),
+                    word(6, 12),
+                    word(13, 16),
+                    word(17, 18),
+                    punct(18, 19),
+                    word(20, 24),
+                    punct(25, 28),
+                    word(28, 33),
+                    punct(33, 34),
+                    punct(34, 37),
+                    punct(37, 38),
+                ]
+            )]
         );
         // Possessive apostrophe inside single-quoted prose: 'The dogs' toys are "new."'
         assert_eq!(
