@@ -53,48 +53,44 @@ enum Tok {
     Punct,
 }
 
-/// Quote styles tracked on a small stack so nested, multi-sentence, and
-/// direction-dependent quotations (such as `„…“` and `»…«`) know whether a
-/// trailing quote closes an open quotation or opens the next one.
+/// Quote styles tracked via O(1) per-style open counters so nested,
+/// multi-sentence, and direction-dependent quotations (such as `„…“` and
+/// `»…«`) know whether a trailing quote closes an open quotation or opens the
+/// next one without scanning a stack.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(usize)]
 enum QuoteStyle {
-    StraightDouble,
-    StraightSingle,
-    TypographicDouble,
-    TypographicSingle,
-    LowDouble,
-    LowSingle,
-    OutwardGuillemet,
-    InwardGuillemet,
+    StraightDouble = 0,
+    StraightSingle = 1,
+    TypographicDouble = 2,
+    TypographicSingle = 3,
+    LowDouble = 4,
+    LowSingle = 5,
+    OutwardGuillemet = 6,
+    InwardGuillemet = 7,
 }
 
-fn classify_quote(token_text: &str, stack: &[QuoteStyle]) -> Option<(bool, QuoteStyle)> {
+fn classify_quote(token_text: &str, counts: &[usize; 8]) -> Option<(bool, QuoteStyle)> {
     match token_text {
-        "\"" => {
-            if stack.last() == Some(&QuoteStyle::StraightDouble) {
-                Some((true, QuoteStyle::StraightDouble))
-            } else {
-                Some((false, QuoteStyle::StraightDouble))
-            }
-        }
-        "'" => {
-            if stack.last() == Some(&QuoteStyle::StraightSingle) {
-                Some((true, QuoteStyle::StraightSingle))
-            } else {
-                Some((false, QuoteStyle::StraightSingle))
-            }
-        }
+        "\"" => Some((
+            counts[QuoteStyle::StraightDouble as usize] > 0,
+            QuoteStyle::StraightDouble,
+        )),
+        "'" => Some((
+            counts[QuoteStyle::StraightSingle as usize] > 0,
+            QuoteStyle::StraightSingle,
+        )),
         "\u{201D}" => Some((true, QuoteStyle::TypographicDouble)),
         "\u{2019}" => Some((true, QuoteStyle::TypographicSingle)),
         "\u{201C}" => {
-            if stack.last() == Some(&QuoteStyle::LowDouble) {
+            if counts[QuoteStyle::LowDouble as usize] > 0 {
                 Some((true, QuoteStyle::LowDouble))
             } else {
                 Some((false, QuoteStyle::TypographicDouble))
             }
         }
         "\u{2018}" => {
-            if stack.last() == Some(&QuoteStyle::LowSingle) {
+            if counts[QuoteStyle::LowSingle as usize] > 0 {
                 Some((true, QuoteStyle::LowSingle))
             } else {
                 Some((false, QuoteStyle::TypographicSingle))
@@ -103,29 +99,20 @@ fn classify_quote(token_text: &str, stack: &[QuoteStyle]) -> Option<(bool, Quote
         "\u{201E}" => Some((false, QuoteStyle::LowDouble)),
         "\u{201A}" => Some((false, QuoteStyle::LowSingle)),
         "\u{00BB}" => {
-            if stack.last() == Some(&QuoteStyle::OutwardGuillemet) {
+            if counts[QuoteStyle::OutwardGuillemet as usize] > 0 {
                 Some((true, QuoteStyle::OutwardGuillemet))
             } else {
                 Some((false, QuoteStyle::InwardGuillemet))
             }
         }
         "\u{00AB}" => {
-            if stack.last() == Some(&QuoteStyle::InwardGuillemet) {
+            if counts[QuoteStyle::InwardGuillemet as usize] > 0 {
                 Some((true, QuoteStyle::InwardGuillemet))
             } else {
                 Some((false, QuoteStyle::OutwardGuillemet))
             }
         }
         _ => None,
-    }
-}
-
-fn pop_matching_quote(stack: &mut Vec<QuoteStyle>, style: QuoteStyle) -> bool {
-    if let Some(pos) = stack.iter().rposition(|&s| s == style) {
-        stack.truncate(pos);
-        true
-    } else {
-        false
     }
 }
 
@@ -158,7 +145,7 @@ impl Parser for ProseParser {
         // bracket sitting immediately after it is absorbed into the sentence
         // rather than leaking into the next one.
         let mut pending_flush = false;
-        let mut quote_stack: Vec<QuoteStyle> = Vec::new();
+        let mut quote_counts = [0usize; 8];
         let mut absorbed_straight_double = false;
         let mut absorbed_straight_single = false;
         let mut prev_word_end: Option<usize> = None;
@@ -174,22 +161,16 @@ impl Parser for ProseParser {
             let token_text = span.slice(text);
             let is_trailing_apostrophe = token_text == "'" && prev_word_end == Some(span.start);
             let quote_info = if is_trailing_apostrophe
-                && quote_stack.last() != Some(&QuoteStyle::StraightSingle)
+                && quote_counts[QuoteStyle::StraightSingle as usize] == 0
             {
                 None
             } else {
-                classify_quote(token_text, &quote_stack)
+                classify_quote(token_text, &quote_counts)
             };
             let is_closer = match quote_info {
                 Some((true, _)) => true,
-                Some((false, QuoteStyle::StraightDouble)) => {
-                    (quote_stack.is_empty() && !absorbed_straight_double)
-                        || quote_stack.contains(&QuoteStyle::StraightDouble)
-                }
-                Some((false, QuoteStyle::StraightSingle)) => {
-                    (quote_stack.is_empty() && !absorbed_straight_single)
-                        || quote_stack.contains(&QuoteStyle::StraightSingle)
-                }
+                Some((false, QuoteStyle::StraightDouble)) => !absorbed_straight_double,
+                Some((false, QuoteStyle::StraightSingle)) => !absorbed_straight_single,
                 Some((false, _)) => false,
                 None => matches!(token_text, ")" | "]" | "}"),
             };
@@ -198,13 +179,9 @@ impl Parser for ProseParser {
                 if is_closer && span.start == sent_end {
                     // Adjacent trailing closer: keep it in the current sentence.
                     if let Some((is_closing, style)) = quote_info {
-                        if is_closing
-                            || matches!(
-                                style,
-                                QuoteStyle::StraightDouble | QuoteStyle::StraightSingle
-                            )
-                        {
-                            pop_matching_quote(&mut quote_stack, style);
+                        if is_closing {
+                            let idx = style as usize;
+                            quote_counts[idx] = quote_counts[idx].saturating_sub(1);
                         }
                         if style == QuoteStyle::StraightDouble {
                             absorbed_straight_double = true;
@@ -228,17 +205,11 @@ impl Parser for ProseParser {
             }
 
             if let Some((is_closing, style)) = quote_info {
+                let idx = style as usize;
                 if is_closing {
-                    pop_matching_quote(&mut quote_stack, style);
-                } else if matches!(
-                    style,
-                    QuoteStyle::StraightDouble | QuoteStyle::StraightSingle
-                ) {
-                    if !pop_matching_quote(&mut quote_stack, style) {
-                        quote_stack.push(style);
-                    }
+                    quote_counts[idx] = quote_counts[idx].saturating_sub(1);
                 } else {
-                    quote_stack.push(style);
+                    quote_counts[idx] += 1;
                 }
             }
 
@@ -510,6 +481,25 @@ mod tests {
                     word(11, 15),
                     punct(15, 16),
                     punct(16, 17),
+                ]
+            )]
+        );
+        // Leading elision apostrophe inside guillemets: «Music of the '90s.»
+        assert_eq!(
+            parse("\u{00AB}Music of the '90s.\u{00BB}"),
+            vec![sentence(
+                0,
+                22,
+                vec![
+                    punct(0, 2),
+                    word(2, 7),
+                    word(8, 10),
+                    word(11, 14),
+                    punct(15, 16),
+                    word(16, 18),
+                    word(18, 19),
+                    punct(19, 20),
+                    punct(20, 22),
                 ]
             )]
         );
