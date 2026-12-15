@@ -588,7 +588,10 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                         "
                       >{{ seg.text }}</button>
                     </HoverCardTrigger>
-                    <HoverCardContent class="w-96 rainbow-card-bg text-white border-white/25">
+                    <HoverCardContent
+                      v-if="!selectedToken || selectedToken.occurrenceId === seg.token.occurrenceId"
+                      class="w-96 rainbow-card-bg text-white border-white/25"
+                    >
                       <div class="flex items-baseline justify-between gap-2 border-b border-white/25 pb-2 mb-3">
                         <div class="flex items-baseline gap-2 min-w-0">
                           <span class="font-mono text-xs font-semibold text-white shrink-0">
