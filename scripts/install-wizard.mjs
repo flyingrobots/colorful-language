@@ -100,11 +100,14 @@ function renderKeycapLogo(useColor) {
     let mid = '';
     let bot = '';
     row.letters.forEach((ch, i) => {
-      const c = useColor ? `\x1b[${row.codes[i]}m` : '';
+      const code = row.codes[i];
+      const borderCode = code === 30 ? 90 : code;
+      const bc = useColor ? `\x1b[${borderCode}m` : '';
+      const lc = useColor ? `\x1b[${code}m` : '';
       const r = useColor ? '\x1b[0m' : '';
-      top += `${c}┌───┐${r}`;
-      mid += `${c}│ ${ch} │${r}`;
-      bot += `${c}└───┘${r}`;
+      top += `${bc}┌───┐${r}`;
+      mid += `${bc}│ ${r}${lc}${ch}${r}${bc} │${r}`;
+      bot += `${bc}└───┘${r}`;
     });
     lines.push(top, mid, bot);
   }
