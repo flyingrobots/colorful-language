@@ -18,7 +18,7 @@ where
 {
     let parsed = match parse_input_args(Command::Lint, args)? {
         ParseOutcome::Help => {
-            print!("{}", Command::Lint.help_text());
+            super::color::print_help(Command::Lint)?;
             return Ok(ExitCode::SUCCESS);
         }
         ParseOutcome::Run(parsed) => parsed,

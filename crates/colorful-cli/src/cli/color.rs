@@ -3,7 +3,7 @@ use super::format::analysis_source_for;
 use colorful_core::{ClassificationError, PosClass, ValidatedClassification};
 use colorful_lexicon::{ContextualOpenClassAnnotator, SeedOpenClassLexicon};
 use colorful_parse::ProseParser;
-use std::io::{self, Read, Write};
+use std::io::{self, IsTerminal, Read, Write};
 
 /// The manifest projection for an optional role, or `None` if the role is
 /// absent (an uncovered token-axis combination) or itself has no manifest
@@ -108,16 +108,30 @@ pub fn decide_color(no_color_flag: bool, no_color_env: bool) -> bool {
     !no_color_flag && !no_color_env
 }
 
+/// Print a command's `--help` text, syntax-colored by `colorful` itself when
+/// stdout is an interactive terminal (or `CLICOLOR_FORCE` is active) and
+/// `NO_COLOR` is unset.
+pub(super) fn print_help(command: Command) -> io::Result<()> {
+    let text = command.help_text();
+    let force = std::env::var("CLICOLOR_FORCE").is_ok_and(|v| !v.is_empty() && v != "0");
+    let use_color = (std::io::stdout().is_terminal() || force)
+        && decide_color(false, std::env::var_os("NO_COLOR").is_some());
+    if use_color {
+        let colored = try_colorize(&text, true).map_err(io::Error::other)?;
+        print!("{colored}");
+    } else {
+        print!("{text}");
+    }
+    Ok(())
+}
+
 /// Colorize prose to ANSI in the terminal (the default subcommand).
 pub(super) fn run_color<I>(args: I) -> io::Result<()>
 where
     I: IntoIterator<Item = String>,
 {
     let parsed = match parse_input_args(Command::Color, args)? {
-        ParseOutcome::Help => {
-            print!("{}", Command::Color.help_text());
-            return Ok(());
-        }
+        ParseOutcome::Help => return print_help(Command::Color),
         ParseOutcome::Run(parsed) => parsed,
     };
 

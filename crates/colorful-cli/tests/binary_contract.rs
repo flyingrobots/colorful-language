@@ -67,6 +67,27 @@ fn default_help_is_a_process_contract() {
 }
 
 #[test]
+fn default_help_colorizes_when_forced_and_honors_no_color() {
+    let forced = Command::new(env!("CARGO_BIN_EXE_colorful"))
+        .arg("--help")
+        .env("CLICOLOR_FORCE", "1")
+        .env_remove("NO_COLOR")
+        .output()
+        .expect("spawn colorful --help with CLICOLOR_FORCE");
+    assert_eq!(forced.status.code(), Some(0));
+    assert!(stdout(&forced).contains("\x1b["));
+
+    let suppressed = Command::new(env!("CARGO_BIN_EXE_colorful"))
+        .arg("--help")
+        .env("CLICOLOR_FORCE", "1")
+        .env("NO_COLOR", "1")
+        .output()
+        .expect("spawn colorful --help with NO_COLOR");
+    assert_eq!(suppressed.status.code(), Some(0));
+    assert!(!stdout(&suppressed).contains("\x1b["));
+}
+
+#[test]
 fn stdin_file_no_color_and_canonical_ir_are_process_contracts() {
     const SOURCE: &str = "The cat connects quickly.\n";
 
