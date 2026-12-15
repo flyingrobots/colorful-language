@@ -82,6 +82,7 @@ impl Parser for ProseParser {
         // bracket sitting immediately after it is absorbed into the sentence
         // rather than leaking into the next one.
         let mut pending_flush = false;
+        let mut absorbed_closing_quote = false;
 
         let mut lexer = Tok::lexer(text);
         while let Some(result) = lexer.next() {
@@ -91,12 +92,17 @@ impl Parser for ProseParser {
             let is_number = result.is_err() && extend_numeric_error(&mut lexer);
             let range = lexer.span();
             let span = Span::new(range.start, range.end);
-            let is_closer =
-                matches!(result, Ok(Tok::Quote)) || matches!(span.slice(text), ")" | "]" | "}");
+            let token_text = span.slice(text);
+            let is_closing_quote = matches!(token_text, "\u{201D}" | "\u{2019}" | "\u{00BB}")
+                || (!absorbed_closing_quote && matches!(token_text, "\"" | "'"));
+            let is_closer = is_closing_quote || matches!(token_text, ")" | "]" | "}");
 
             if pending_flush {
                 if is_closer && span.start == sent_end {
                     // Adjacent trailing closer: keep it in the current sentence.
+                    if is_closing_quote {
+                        absorbed_closing_quote = true;
+                    }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
                     continue;
@@ -107,6 +113,7 @@ impl Parser for ProseParser {
                     parts: std::mem::take(&mut parts),
                 });
                 pending_flush = false;
+                absorbed_closing_quote = false;
             }
 
             if parts.is_empty() {
