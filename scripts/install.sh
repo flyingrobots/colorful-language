@@ -319,7 +319,7 @@ run_bijou_wizard() {
       printf '{"name":"colorful-installer","private":true,"type":"module"}\n' >"$cache_dir/package.json"
     fi
     npm --prefix "$cache_dir" install --no-save --silent --no-audit --no-fund \
-      "@flyingrobots/bijou@7.2.0" "@flyingrobots/bijou-node@7.2.0" >/dev/null
+      "@flyingrobots/bijou@7.2.0" "@flyingrobots/bijou-node@7.2.0" >/dev/null 2>&1 || return 1
   fi
 
   local script_dir=""
@@ -337,10 +337,10 @@ run_bijou_wizard() {
       -o "$cache_dir/install-wizard.mjs" 2>/dev/null; then
       ref="main"
       curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
-        -o "$cache_dir/install-wizard.mjs"
+        -o "$cache_dir/install-wizard.mjs" 2>/dev/null || return 1
     fi
     curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install.sh" \
-      -o "$cache_dir/install.sh"
+      -o "$cache_dir/install.sh" 2>/dev/null || return 1
     chmod +x "$cache_dir/install.sh"
     wizard_script="$cache_dir/install-wizard.mjs"
     self_script="$cache_dir/install.sh"
@@ -358,7 +358,7 @@ if [[ -z "$EDITOR_CHOICE" ]]; then
     && command -v node >/dev/null 2>&1 \
     && command -v npm >/dev/null 2>&1 \
     && (: < /dev/tty) 2>/dev/null; then
-    run_bijou_wizard
+    run_bijou_wizard || printf 'Interactive wizard unavailable; falling back to numbered menu.\n' >&2
   fi
 
   cat <<'EOF'
