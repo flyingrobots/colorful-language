@@ -160,8 +160,12 @@ install_vsix() {
     printf 'Installing %s via %s...\n' "$vsix" "$cli_cmd"
     "$cli_cmd" --install-extension "${tmp}/${vsix}" </dev/null
   else
-    printf '%s CLI not found on PATH. Downloaded VSIX to %s/%s — install manually via Extensions -> Install from VSIX...\n' "$cli_cmd" "$PWD" "$vsix"
-    cp "${tmp}/${vsix}" "./${vsix}"
+    local dest_dir="$HOME"
+    if [[ -d "$HOME/Downloads" ]]; then
+      dest_dir="$HOME/Downloads"
+    fi
+    cp "${tmp}/${vsix}" "${dest_dir}/${vsix}"
+    printf '%s CLI not found on PATH. Downloaded VSIX to %s/%s — install manually via Extensions -> Install from VSIX...\n' "$cli_cmd" "$dest_dir" "$vsix"
   fi
 }
 
