@@ -195,9 +195,14 @@ impl Parser for ProseParser {
                 });
                 pending_flush = false;
                 absorbed_closing_quote = false;
+                quote_counts[QuoteStyle::StraightSingle as usize] = 0;
             }
 
-            if let Some((is_closing, style)) = quote_info {
+            if let Some((is_closing, style)) = if is_trailing_apostrophe {
+                None
+            } else {
+                classify_quote(token_text, &quote_counts)
+            } {
                 let idx = style as usize;
                 if is_closing {
                     quote_counts[idx] = quote_counts[idx].saturating_sub(1);
@@ -532,6 +537,39 @@ mod tests {
                     punct(26, 27),
                 ]
             )]
+        );
+        // Single-quoted word in sentence 1 followed by single-quoted sentence 2:
+        // Use 'foo' here. 'He said "Hi."'
+        assert_eq!(
+            parse("Use 'foo' here. 'He said \"Hi.\"'"),
+            vec![
+                sentence(
+                    0,
+                    15,
+                    vec![
+                        word(0, 3),
+                        punct(4, 5),
+                        word(5, 8),
+                        punct(8, 9),
+                        word(10, 14),
+                        punct(14, 15),
+                    ]
+                ),
+                sentence(
+                    16,
+                    31,
+                    vec![
+                        punct(16, 17),
+                        word(17, 19),
+                        word(20, 24),
+                        punct(25, 26),
+                        word(26, 28),
+                        punct(28, 29),
+                        punct(29, 30),
+                        punct(30, 31),
+                    ]
+                ),
+            ]
         );
     }
 
