@@ -307,6 +307,17 @@ mod tests {
 
         assert_eq!(exports::colorful_version(), 0);
         assert_eq!(exports::host_read(), version_output().as_bytes());
+
+        exports::host_write("stdin“Signalled” is orange.".as_bytes());
+        assert_eq!(exports::colorful_syntactic_roles(5), 0);
+        assert_eq!(
+            exports::host_read(),
+            b"[{\"byteRange\":{\"startUtf8\":0,\"endUtf8\":15},\"roles\":[\"SUBJECT\",\"MENTION\"]}]"
+        );
+        exports::host_write(b"stdin\xff");
+        assert_eq!(exports::colorful_syntactic_roles(5), 1);
+        assert_eq!(exports::host_read(), b"stream did not contain valid UTF-8");
+
         exports::colorful_release();
         assert_eq!(exports::colorful_output_len(), 0);
     }

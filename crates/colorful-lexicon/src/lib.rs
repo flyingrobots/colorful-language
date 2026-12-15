@@ -1543,14 +1543,16 @@ where
         collect_tree_leaves(&tree.root, &mut leaves);
 
         let mut spans = Vec::new();
+        let mut used_as_closer = vec![false; leaves.len()];
         let mut i = 0;
         while i < leaves.len() {
-            if !leaves[i].is_word {
+            if !leaves[i].is_word && !used_as_closer[i] {
                 let open_text = leaves[i].span.slice(source);
                 if let Some(expected_close) = matching_quote_closer(open_text) {
                     if let Some(close_idx) =
                         find_matching_closer(&leaves, i, expected_close, source)
                     {
+                        used_as_closer[close_idx] = true;
                         if let Some(roles) = classify_quoted_span(&leaves, i, close_idx, source) {
                             spans.push(SyntacticSpan {
                                 span: Span::new(leaves[i].span.start, leaves[close_idx].span.end),
@@ -3034,5 +3036,163 @@ mod tests {
                 roles: vec![SyntacticRole::Utterance],
             }]
         );
+    }
+
+    #[test]
+    fn syntactic_roles_cover_nested_coordinated_modal_object_and_malformed_quotes() {
+        use colorful_core::{Span, SyntacticRole, SyntacticSpan};
+
+        let annotator = ContextualOpenClassAnnotator::default();
+        let make_tree = |source: &str, tokens: Vec<(usize, usize, bool)>| {
+            let parts = tokens
+                .into_iter()
+                .map(|(start, end, is_word)| {
+                    let span = Span::new(start, end);
+                    if is_word {
+                        Node::Word { span }
+                    } else {
+                        Node::Punct { span }
+                    }
+                })
+                .collect();
+            Tree::document(vec![Node::Sentence {
+                span: Span::new(0, source.len()),
+                parts,
+            }])
+        };
+
+        // Coordinated mentions + straight quotes: "And" and "or" are conjunctions.
+        let coord = "\"And\" and \"or\" are conjunctions.";
+        let coord_tree = make_tree(
+            coord,
+            vec![
+                (0, 1, false),
+                (1, 4, true),
+                (4, 5, false),
+                (6, 9, true),
+                (10, 11, false),
+                (11, 13, true),
+                (13, 14, false),
+                (15, 18, true),
+                (19, 31, true),
+                (31, 32, false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(coord, &coord_tree),
+            vec![
+                SyntacticSpan {
+                    span: Span::new(0, 5),
+                    roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+                },
+                SyntacticSpan {
+                    span: Span::new(10, 14),
+                    roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+                },
+            ]
+        );
+
+        // Modal + be + single quotes: 'Go!' can be a verb.
+        let modal = "'Go!' can be a verb.";
+        let modal_tree = make_tree(
+            modal,
+            vec![
+                (0, 1, false),
+                (1, 3, true),
+                (3, 4, false),
+                (4, 5, false),
+                (6, 9, true),
+                (10, 12, true),
+                (13, 14, true),
+                (15, 19, true),
+                (19, 20, false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(modal, &modal_tree),
+            vec![SyntacticSpan {
+                span: Span::new(0, 5),
+                roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+            }]
+        );
+
+        // Reporting clause before quote + nested curly quotes: She said, “The ‘runs’ has four.”
+        let nested = "She said, “The ‘runs’ has four.”";
+        let oq = nested.find('“').unwrap();
+        let oq_end = oq + '“'.len_utf8();
+        let sq = nested.find('‘').unwrap();
+        let sq_end = sq + '‘'.len_utf8();
+        let sc = nested.find('’').unwrap();
+        let sc_end = sc + '’'.len_utf8();
+        let cq = nested.find('”').unwrap();
+        let cq_end = cq + '”'.len_utf8();
+        let nested_tree = make_tree(
+            nested,
+            vec![
+                (0, 3, true),
+                (4, 8, true),
+                (8, 9, false),
+                (oq, oq_end, false),
+                (oq_end, oq_end + 3, true),
+                (sq, sq_end, false),
+                (sq_end, sc, true),
+                (sc, sc_end, false),
+                (sc_end + 1, sc_end + 4, true),
+                (sc_end + 5, sc_end + 9, true),
+                (cq - 1, cq, false),
+                (cq, cq_end, false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(nested, &nested_tree),
+            vec![
+                SyntacticSpan {
+                    span: Span::new(oq, cq_end),
+                    roles: vec![SyntacticRole::Utterance],
+                },
+                SyntacticSpan {
+                    span: Span::new(sq, sc_end),
+                    roles: vec![SyntacticRole::Mention],
+                },
+            ]
+        );
+
+        // Object mention: She erased “Go”.
+        let obj = "She erased “Go”.";
+        let oq2 = obj.find('“').unwrap();
+        let cq2 = obj.find('”').unwrap();
+        let obj_tree = make_tree(
+            obj,
+            vec![
+                (0, 3, true),
+                (4, 10, true),
+                (oq2, oq2 + '“'.len_utf8(), false),
+                (oq2 + '“'.len_utf8(), cq2, true),
+                (cq2, cq2 + '”'.len_utf8(), false),
+                (cq2 + '”'.len_utf8(), obj.len(), false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(obj, &obj_tree),
+            vec![SyntacticSpan {
+                span: Span::new(oq2, cq2 + '”'.len_utf8()),
+                roles: vec![SyntacticRole::Mention],
+            }]
+        );
+
+        // Empty and unclosed quotes produce no syntactic spans.
+        let empty = "“” “unclosed";
+        let empty_tree = make_tree(
+            empty,
+            vec![
+                (0, 3, false),
+                (3, 6, false),
+                (7, 10, false),
+                (10, empty.len(), true),
+            ],
+        );
+        assert!(annotator
+            .annotate_syntactic_roles(empty, &empty_tree)
+            .is_empty());
     }
 }
