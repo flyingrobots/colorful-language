@@ -234,10 +234,10 @@ fn diagnose_json_covers_editor_smoke_fixture() {
     assert_eq!(
         value["summary"],
         serde_json::json!({
-            "ansiColoredTokens": 142,
+            "ansiColoredTokens": 143,
             "diagnostics": 0,
-            "graftStyledTokens": 115,
-            "lspSemanticTokens": 115,
+            "graftStyledTokens": 116,
+            "lspSemanticTokens": 116,
             "tokens": 173,
         })
     );
@@ -246,7 +246,7 @@ fn diagnose_json_covers_editor_smoke_fixture() {
     assert_eq!(
         count_field(tokens, "lspTokenType"),
         [
-            ("<null>", 58),
+            ("<null>", 57),
             ("adjective", 17),
             ("adverb", 8),
             ("class", 4),
@@ -254,7 +254,7 @@ fn diagnose_json_covers_editor_smoke_fixture() {
             ("noun", 24),
             ("number", 1),
             ("string", 4),
-            ("verb", 17),
+            ("verb", 18),
         ]
         .into_iter()
         .map(|(key, count)| (key.to_string(), count))
@@ -271,8 +271,8 @@ fn diagnose_json_covers_editor_smoke_fixture() {
             ("QUOTED", 4),
             ("STRUCTURAL_KEYWORD", 40),
             ("TYPE_LIKE", 4),
-            ("UNSTYLED", 31),
-            ("VERB", 17),
+            ("UNSTYLED", 30),
+            ("VERB", 18),
         ]
         .into_iter()
         .map(|(key, count)| (key.to_string(), count))

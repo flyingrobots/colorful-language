@@ -126,9 +126,10 @@ Requirements:
   drop `-ed`/`-ing`) for any base verb in `OPEN_CLASS_WORDS` unless an explicit
   non-verb entry or `-ed` adjective exception applies. *Oracle:* exact
   `PosClass::OpenClass(OpenClassKind::Verb)` equality on conjugated forms.
-  *Evidence type:* unit test. *Tracking:*
+  *Evidence type:* unit test. *Evidence:*
+  `tests::regular_verb_conjugations_resolve_from_known_stems`. *Tracking:*
   [#480](https://github.com/flyingrobots/colorful-language/issues/480).
-  *Status:* planned.
+  *Status:* implemented.
 
 ## Known gaps
 
