@@ -18,6 +18,7 @@ proven by deterministic executable evidence.
 | `design/` | Historical, proposal-era design documents. |
 | `audits/` | Point-in-time engineering assessments (historical snapshots, not living references). |
 | `goalposts/vX.Y.Z/` | Release packets and verification witnesses (delivery evidence). |
+| [`../fixtures/torture/`](../fixtures/torture/README.md) | The 138-document torture fixture suite ([casebook](../fixtures/torture/casebook.md) and [measured results](../fixtures/torture/results.md)). |
 | [`RELEASING.md`](RELEASING.md) | The release lifecycle, profile adapter, gates, publication, verification, and retrospective runbook. |
 | [`../ROADMAP.md`](../ROADMAP.md) | Preserved moonshot phases, current product-maturity tracks, issue ownership, execution order, and evidence gates. |
 
