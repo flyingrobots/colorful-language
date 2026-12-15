@@ -82,7 +82,8 @@ impl Parser for ProseParser {
         // bracket sitting immediately after it is absorbed into the sentence
         // rather than leaking into the next one.
         let mut pending_flush = false;
-        let mut absorbed_closing_quote = false;
+        let mut absorbed_double_quote = false;
+        let mut absorbed_single_quote = false;
 
         let mut lexer = Tok::lexer(text);
         while let Some(result) = lexer.next() {
@@ -93,15 +94,20 @@ impl Parser for ProseParser {
             let range = lexer.span();
             let span = Span::new(range.start, range.end);
             let token_text = span.slice(text);
+            let is_double_straight = token_text == "\"" && !absorbed_double_quote;
+            let is_single_straight = token_text == "'" && !absorbed_single_quote;
             let is_closing_quote = matches!(token_text, "\u{201D}" | "\u{2019}" | "\u{00BB}")
-                || (!absorbed_closing_quote && matches!(token_text, "\"" | "'"));
+                || is_double_straight
+                || is_single_straight;
             let is_closer = is_closing_quote || matches!(token_text, ")" | "]" | "}");
 
             if pending_flush {
                 if is_closer && span.start == sent_end {
                     // Adjacent trailing closer: keep it in the current sentence.
-                    if is_closing_quote {
-                        absorbed_closing_quote = true;
+                    if is_double_straight {
+                        absorbed_double_quote = true;
+                    } else if is_single_straight {
+                        absorbed_single_quote = true;
                     }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
@@ -113,7 +119,8 @@ impl Parser for ProseParser {
                     parts: std::mem::take(&mut parts),
                 });
                 pending_flush = false;
-                absorbed_closing_quote = false;
+                absorbed_double_quote = false;
+                absorbed_single_quote = false;
             }
 
             if parts.is_empty() {
@@ -287,6 +294,22 @@ mod tests {
                     vec![punct(6, 7), word(7, 10), punct(10, 11), punct(11, 12)]
                 ),
             ]
+        );
+        // Nested straight quotes: "'Hi.'"
+        assert_eq!(
+            parse("\"'Hi.'\""),
+            vec![sentence(
+                0,
+                7,
+                vec![
+                    punct(0, 1),
+                    punct(1, 2),
+                    word(2, 4),
+                    punct(4, 5),
+                    punct(5, 6),
+                    punct(6, 7)
+                ]
+            )]
         );
     }
 
