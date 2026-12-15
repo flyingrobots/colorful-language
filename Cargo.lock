@@ -343,6 +343,7 @@ dependencies = [
 name = "colorful-wasm"
 version = "0.4.3"
 dependencies = [
+ "colorful-core",
  "colorful-ir",
  "colorful-lexicon",
  "colorful-parse",

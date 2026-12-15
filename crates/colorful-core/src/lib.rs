@@ -170,6 +170,39 @@ pub enum PosClass {
     Quote,
 }
 
+/// Span-level syntactic role assigned by contextual analysis without
+/// overwriting lexical part-of-speech classifications on inner words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SyntacticRole {
+    /// Clause subject (for example, a metalinguistically mentioned quote).
+    Subject,
+    /// Metalinguistic mention of a word or phrase (for example, `“Signalled” is orange.`).
+    Mention,
+    /// Quoted speech or utterance with an external reporting clause (for example, `“Run!” shouted the guard.`).
+    Utterance,
+}
+
+impl SyntacticRole {
+    /// Canonical uppercase wire name for this syntactic role.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Subject => "SUBJECT",
+            Self::Mention => "MENTION",
+            Self::Utterance => "UTTERANCE",
+        }
+    }
+}
+
+/// A UTF-8 byte span paired with one or more [`SyntacticRole`]s.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyntacticSpan {
+    /// The UTF-8 byte span covered by this syntactic role assignment.
+    pub span: Span,
+    /// Ordered syntactic roles assigned to `span`.
+    pub roles: Vec<SyntacticRole>,
+}
+
 /// A node in the shallow prose syntax tree.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Node {
@@ -492,6 +525,13 @@ pub trait Annotator {
     /// Produce the classified tokens for `source`, given its parsed `tree`, in
     /// source order.
     fn annotate(&self, source: &str, tree: &Tree) -> Vec<Token>;
+
+    /// Produce span-level [`SyntacticSpan`] annotations (such as quoted
+    /// `Subject`/`Mention` vs. `Utterance`) without overwriting lexical
+    /// part-of-speech classifications on inner words.
+    fn annotate_syntactic_roles(&self, _source: &str, _tree: &Tree) -> Vec<SyntacticSpan> {
+        Vec::new()
+    }
 
     /// This annotator's provenance. The default is invalid by construction
     /// (see [`PassIdentity`]) — a production implementation must override it.

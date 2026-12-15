@@ -269,7 +269,40 @@ export function grammarGuide(token) {
   }
 }
 
-export function projectTokens(text, ir) {
+const SYNTACTIC_ROLE_LABELS = {
+  SUBJECT: 'Subject',
+  MENTION: 'Mention',
+  UTTERANCE: 'Utterance',
+};
+
+function formatSyntacticRole(role) {
+  return SYNTACTIC_ROLE_LABELS[role] ?? role;
+}
+
+function tokenSyntacticRoles(token, syntacticSpans) {
+  if (!Array.isArray(syntacticSpans) || syntacticSpans.length === 0 || token.tokenKind !== 'WORD') {
+    return [];
+  }
+  const roles = [];
+  for (const span of syntacticSpans) {
+    if (
+      span?.byteRange &&
+      token.byteRange.startUtf8 >= span.byteRange.startUtf8 &&
+      token.byteRange.endUtf8 <= span.byteRange.endUtf8 &&
+      Array.isArray(span.roles)
+    ) {
+      for (const role of span.roles) {
+        const label = formatSyntacticRole(role);
+        if (!roles.includes(label)) {
+          roles.push(label);
+        }
+      }
+    }
+  }
+  return roles;
+}
+
+export function projectTokens(text, ir, syntacticSpans = []) {
   if (!ir || !Array.isArray(ir.tokens)) return [];
   const map = buildUtf8ToUtf16Map(text);
   const maxByte = map.length - 1;
@@ -281,10 +314,12 @@ export function projectTokens(text, ir) {
     const endUtf16 = map[endByte];
     const surface = text.slice(startUtf16, endUtf16);
     const meta = classifyToken(token);
+    const syntacticRoles = tokenSyntacticRoles(token, syntacticSpans);
 
     return {
       ...token,
       ...meta,
+      syntacticRoles,
       surface,
       utf16Range: { startUtf16, endUtf16 },
     };

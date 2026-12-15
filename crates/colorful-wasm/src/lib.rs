@@ -18,6 +18,7 @@
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
+use colorful_core::{Annotator, Parser};
 use colorful_lexicon::ContextualOpenClassAnnotator;
 use colorful_parse::ProseParser;
 
@@ -86,6 +87,40 @@ pub fn ir_output(unit_id: &[u8], input: &[u8]) -> Result<String, Failure> {
 #[must_use]
 pub fn version_output() -> String {
     format!("colorful {}\n", env!("CARGO_PKG_VERSION"))
+}
+
+/// JSON array of span-level syntactic roles for `input` read as `unit_id`.
+///
+/// # Errors
+///
+/// Returns [`Failure::InvalidUtf8`] when either input is not UTF-8.
+pub fn syntactic_roles_output(unit_id: &[u8], input: &[u8]) -> Result<String, Failure> {
+    let _unit_id = std::str::from_utf8(unit_id).map_err(|_| Failure::InvalidUtf8)?;
+    let input = std::str::from_utf8(input).map_err(|_| Failure::InvalidUtf8)?;
+    let parser = ProseParser::new();
+    let annotator = ContextualOpenClassAnnotator::default();
+    let tree = parser.parse(input);
+    let spans = annotator.annotate_syntactic_roles(input, &tree);
+
+    let mut json = String::from("[");
+    for (idx, span) in spans.iter().enumerate() {
+        if idx > 0 {
+            json.push(',');
+        }
+        let roles: Vec<String> = span
+            .roles
+            .iter()
+            .map(|role| format!("\"{}\"", role.as_str()))
+            .collect();
+        json.push_str(&format!(
+            "{{\"byteRange\":{{\"startUtf8\":{},\"endUtf8\":{}}},\"roles\":[{}]}}",
+            span.span.start,
+            span.span.end,
+            roles.join(",")
+        ));
+    }
+    json.push(']');
+    Ok(json)
 }
 
 #[allow(unsafe_code)]
@@ -171,6 +206,27 @@ mod exports {
         0
     }
 
+    /// Compute span-level syntactic roles for the input buffer and write JSON to output.
+    #[no_mangle]
+    pub extern "C" fn colorful_syntactic_roles(unit_len: u32) -> u32 {
+        let result = INPUT.with(|input| {
+            let input = input.borrow();
+            let split = (unit_len as usize).min(input.len());
+            let (unit_id, document) = input.split_at(split);
+            super::syntactic_roles_output(unit_id, document)
+        });
+        match result {
+            Ok(json) => {
+                set_output(json.into_bytes());
+                0
+            }
+            Err(failure) => {
+                set_output(failure.message().into_bytes());
+                failure.status()
+            }
+        }
+    }
+
     /// Address of the output buffer written by the last call.
     #[no_mangle]
     pub extern "C" fn colorful_output_ptr() -> *const u8 {
@@ -253,5 +309,18 @@ mod tests {
         assert_eq!(exports::host_read(), version_output().as_bytes());
         exports::colorful_release();
         assert_eq!(exports::colorful_output_len(), 0);
+    }
+
+    #[test]
+    fn syntactic_roles_output_distinguishes_quoted_mention_from_utterance() {
+        let json = syntactic_roles_output(
+            b"stdin",
+            "“Signalled” is orange. “Run!” shouted the guard.".as_bytes(),
+        )
+        .expect("syntactic roles");
+        assert_eq!(
+            json,
+            "[{\"byteRange\":{\"startUtf8\":0,\"endUtf8\":15},\"roles\":[\"SUBJECT\",\"MENTION\"]},{\"byteRange\":{\"startUtf8\":27,\"endUtf8\":37},\"roles\":[\"UTTERANCE\"]}]"
+        );
     }
 }

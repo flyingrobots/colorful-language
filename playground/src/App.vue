@@ -73,6 +73,7 @@ const cargoCmd = 'cargo install colorful-cli colorful-lsp';
 const analysisState = ref<AnalysisState>({
   status: 'loading',
   analysis: null,
+  syntacticSpans: [],
   analyzedText: null,
   canonicalJson: null,
   error: null,
@@ -142,7 +143,11 @@ watch(prose, (nextText) => {
 
 const projectedTokens = computed<ProjectedToken[]>(() => {
   if (!analysisState.value.analysis || analysisState.value.analyzedText === null) return [];
-  return projectTokens(analysisState.value.analyzedText, analysisState.value.analysis);
+  return projectTokens(
+    analysisState.value.analyzedText,
+    analysisState.value.analysis,
+    analysisState.value.syntacticSpans,
+  );
 });
 
 const segments = computed(() => {
@@ -657,6 +662,10 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                         <div class="col-span-2">
                           <dt class="text-[10px] uppercase tracking-wider text-white/75">Role</dt>
                           <dd class="mt-0.5 font-mono text-white">{{ seg.token.detailLabel }}</dd>
+                        </div>
+                        <div v-if="seg.token.syntacticRoles.length > 0" class="col-span-2">
+                          <dt class="text-[10px] uppercase tracking-wider text-white/75">Syntactic Span</dt>
+                          <dd class="mt-0.5 font-mono text-white">{{ seg.token.syntacticRoles.join(' · ') }}</dd>
                         </div>
                         <div>
                           <dt class="text-[10px] uppercase tracking-wider text-white/75">Kind</dt>

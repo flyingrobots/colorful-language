@@ -84,11 +84,7 @@ function wrap(instance) {
     return view('output', ptr, len).slice();
   }
 
-  /**
-   * The exact stdout bytes of `colorful ir` (canonical JSON + "\n") for
-   * `document` (a string, or UTF-8 bytes) analyzed as `unitId`.
-   */
-  function irBytes(document, unitId = STDIN_UNIT_ID) {
+  function callWithInput(exportName, document, unitId = STDIN_UNIT_ID) {
     if (typeof unitId !== 'string') {
       throw new ColorfulWasmError('E_ARGUMENT', `unitId must be a string, not ${describe(unitId)}`);
     }
@@ -101,7 +97,7 @@ function wrap(instance) {
     const input = view('input', enter('colorful_input', total), total);
     input.set(unit, 0);
     input.set(doc, unit.length);
-    const status = enter('colorful_ir', unit.length) >>> 0;
+    const status = enter(exportName, unit.length) >>> 0;
     const bytes = output();
     if (status !== 0) {
       throw new ColorfulWasmError(STATUS[status] || `E_STATUS_${status}`, decoder.decode(bytes));
@@ -109,11 +105,30 @@ function wrap(instance) {
     return bytes;
   }
 
+  /**
+   * The exact stdout bytes of `colorful ir` (canonical JSON + "\n") for
+   * `document` (a string, or UTF-8 bytes) analyzed as `unitId`.
+   */
+  function irBytes(document, unitId = STDIN_UNIT_ID) {
+    return callWithInput('colorful_ir', document, unitId);
+  }
+
+  /**
+   * Span-level syntactic roles JSON array for `document`, or `[]` if unsupported.
+   */
+  function syntacticRoles(document, unitId = STDIN_UNIT_ID) {
+    if (typeof x.colorful_syntactic_roles !== 'function') {
+      return [];
+    }
+    return JSON.parse(decoder.decode(callWithInput('colorful_syntactic_roles', document, unitId)));
+  }
+
   return {
     abi,
     irBytes,
     /** `colorful ir` stdout as a string. */
     ir: (document, unitId = STDIN_UNIT_ID) => decoder.decode(irBytes(document, unitId)),
+    syntacticRoles,
     /** `colorful --version` stdout, e.g. "colorful 0.4.0\n". */
     version: () => (enter('colorful_version'), decoder.decode(output())),
     /** Free the module's input and output buffers (memory pages stay reserved). */

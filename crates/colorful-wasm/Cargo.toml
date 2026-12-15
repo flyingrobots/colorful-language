@@ -15,6 +15,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+colorful-core = { workspace = true }
 colorful-ir = { workspace = true }
 colorful-lexicon = { workspace = true }
 colorful-parse = { workspace = true }
