@@ -117,7 +117,9 @@ Requirements:
   on the inner word plus distinct span-level syntactic roles (`Subject`/`Mention`
   vs. utterance). *Evidence type:* fixture
   [`crates/colorful-lexicon/fixtures/quoted-mention-vs-utterance.txt`](../../../crates/colorful-lexicon/fixtures/quoted-mention-vs-utterance.txt)
-  and future syntactic-annotator unit tests. *Status:* planned.
+  and future syntactic-annotator unit tests. *Tracking:*
+  [#474](https://github.com/flyingrobots/colorful-language/issues/474).
+  *Status:* planned.
 
 ## Known gaps
 
