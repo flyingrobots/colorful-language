@@ -5,57 +5,65 @@ export const CATEGORY_LEGEND = [
     key: 'noun',
     label: 'Noun',
     description: 'Open-class nouns and named entities.',
-    swatchClass: 'bg-chart-1/20 text-foreground border-chart-1',
-    underlineClass: 'decoration-chart-1',
+    swatchClass: 'text-chart-1',
+    underlineClass: '',
+    dotClass: 'bg-chart-1',
   },
   {
     key: 'verb',
     label: 'Verb',
     description: 'Open-class actions, states, and predicates.',
-    swatchClass: 'bg-chart-2/20 text-foreground border-chart-2',
-    underlineClass: 'decoration-chart-2',
+    swatchClass: 'text-chart-2',
+    underlineClass: '',
+    dotClass: 'bg-chart-2',
   },
   {
     key: 'adjective',
     label: 'Adjective',
     description: 'Open-class modifiers of nouns.',
-    swatchClass: 'bg-chart-3/20 text-foreground border-chart-3',
-    underlineClass: 'decoration-chart-3',
+    swatchClass: 'text-chart-3',
+    underlineClass: '',
+    dotClass: 'bg-chart-3',
   },
   {
     key: 'adverb',
     label: 'Adverb',
     description: 'Open-class modifiers of verbs, clauses, or adjectives.',
-    swatchClass: 'bg-chart-4/20 text-foreground border-chart-4',
-    underlineClass: 'decoration-chart-4',
+    swatchClass: 'text-chart-4',
+    underlineClass: '',
+    dotClass: 'bg-chart-4',
   },
   {
     key: 'function',
     label: 'Function',
     description: 'Closed-class words: articles, prepositions, pronouns, conjunctions.',
-    swatchClass: 'bg-chart-5/20 text-foreground border-chart-5',
-    underlineClass: 'decoration-chart-5',
+    swatchClass: 'text-chart-5',
+    underlineClass: '',
+    dotClass: 'bg-chart-5',
   },
   {
     key: 'content',
-    label: 'Content (Unclassified)',
+    label: 'Content',
     description: 'Open-class content words without a narrower open-class tag.',
-    swatchClass: 'bg-secondary text-secondary-foreground border-border',
-    underlineClass: 'decoration-primary',
+    swatchClass: 'text-foreground',
+    underlineClass: '',
+    dotClass: 'bg-foreground/60',
   },
   {
     key: 'number',
     label: 'Number',
     description: 'Numeric literals and quantities.',
-    swatchClass: 'bg-accent text-accent-foreground border-border',
-    underlineClass: 'decoration-muted-foreground',
+    swatchClass: 'text-destructive',
+    underlineClass: '',
+    dotClass: 'bg-destructive',
   },
   {
     key: 'punctuation',
-    label: 'Punctuation / Symbol',
+    label: 'Punct',
     description: 'Sentence delimiters, quotes, and symbols.',
-    swatchClass: 'bg-muted text-muted-foreground border-border',
-    underlineClass: 'decoration-muted-foreground/60',
+    swatchClass: 'text-muted-foreground',
+    underlineClass: '',
+    dotClass: 'bg-muted-foreground/50',
   },
 ];
 
@@ -178,6 +186,87 @@ export function classifyToken(token) {
     swatchClass: known.swatchClass,
     underlineClass: known.underlineClass,
   };
+}
+
+export function grammarGuide(token) {
+  switch (token.category) {
+    case 'verb':
+      return [
+        {
+          heading: 'Action & State',
+          text: 'Action (run, think), Stative (know, believe), or Linking (be, seem, feel).',
+        },
+        {
+          heading: 'Object & Form',
+          text: 'Transitive (takes an object) vs. Intransitive (sleep, arrive); Regular (-ed) vs. Irregular (go → went); Phrasal (give up, break down).',
+        },
+        {
+          heading: 'Helping & Modals',
+          text: 'Pairs with auxiliaries (be, do, have) and modals (can, must, should, will) for tense, voice, or mood.',
+        },
+      ];
+    case 'noun':
+      return [
+        {
+          heading: 'Entities & Concepts',
+          text: 'Names people, places, things, ideas, or proper nouns.',
+        },
+        {
+          heading: 'Roles in Clause',
+          text: 'Serves as subject, direct/indirect object, or object of a preposition.',
+        },
+      ];
+    case 'adjective':
+      return [
+        {
+          heading: 'Modification',
+          text: 'Describes or narrows a noun (quick, bright, vertical); appears attributively or after a linking verb.',
+        },
+      ];
+    case 'adverb':
+      return [
+        {
+          heading: 'Modification',
+          text: 'Modifies a verb, adjective, clause, or another adverb (quietly, independently, fast).',
+        },
+      ];
+    case 'function':
+      if (token.functionKind === 'AUXILIARY') {
+        return [
+          {
+            heading: 'Helping & Modals',
+            text: 'Auxiliary (be, do, have) or Modal (can, could, may, might, must, should, will, would) — teams up with a main verb for tense, voice, or mood.',
+          },
+        ];
+      }
+      return [
+        {
+          heading: 'Sentence Skeleton',
+          text: 'Closed-class structure word (article, preposition, pronoun, conjunction, or auxiliary) that binds content words together.',
+        },
+      ];
+    case 'number':
+      return [
+        {
+          heading: 'Numeric Literal',
+          text: 'Cardinal, decimal, or Unicode numeral representing a quantity or identifier.',
+        },
+      ];
+    case 'punctuation':
+      return [
+        {
+          heading: 'Delimiter & Cadence',
+          text: 'Marks sentence boundaries, clauses, quotes, or symbols.',
+        },
+      ];
+    default:
+      return [
+        {
+          heading: 'Open-Class Content',
+          text: 'Content word not yet narrowed to a specific noun, verb, adjective, or adverb entry.',
+        },
+      ];
+  }
 }
 
 export function projectTokens(text, ir) {

@@ -80,13 +80,49 @@ detect_target() {
 
 binary_matches_version() {
   local bin="$1"
-  command -v "$bin" >/dev/null 2>&1 || return 1
-  [[ "$("$bin" --version 2>/dev/null || true)" == *"${VER}"* ]]
+  local candidate=""
+  if [[ -x "${BIN_DIR}/${bin}" ]]; then
+    candidate="${BIN_DIR}/${bin}"
+  elif command -v "$bin" >/dev/null 2>&1; then
+    candidate="$(command -v "$bin")"
+  else
+    return 1
+  fi
+  [[ "$("$candidate" --version 2>/dev/null || true)" == *"${VER}"* ]]
+}
+
+verify_sha256() {
+  local file="$1"
+  local sha_url="${2}.sha256"
+  local expected actual
+  local sha_file="${file}.sha256"
+  if ! curl -fsSL --connect-timeout 15 --max-time 60 "$sha_url" -o "$sha_file" 2>/dev/null; then
+    return 0
+  fi
+  expected="$(awk '{print $1}' "$sha_file")"
+  if [[ -z "$expected" ]]; then
+    return 0
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "$file" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    actual="$(shasum -a 256 "$file" | awk '{print $1}')"
+  else
+    return 0
+  fi
+  if [[ "$actual" != "$expected" ]]; then
+    printf 'SHA-256 mismatch for %s:\n  expected: %s\n  actual:   %s\n' "$file" "$expected" "$actual" >&2
+    return 1
+  fi
+  printf 'Verified SHA-256 (%s)\n' "${actual:0:12}..."
 }
 
 install_binaries() {
-  if binary_matches_version colorful && binary_matches_version colorful-lsp; then
-    printf 'colorful and colorful-lsp %s are already on PATH (%s).\n' "$VER" "$(command -v colorful-lsp)"
+  if binary_matches_version colorful \
+    && [[ -x "${BIN_DIR}/colorful-lsp" ]] \
+    && [[ -f "${BIN_DIR}/.colorful-version" ]] \
+    && [[ "$(cat "${BIN_DIR}/.colorful-version" 2>/dev/null || true)" == "$VER" ]]; then
+    printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "${BIN_DIR}/colorful"
     return 0
   fi
 
@@ -99,7 +135,8 @@ install_binaries() {
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' RETURN
     printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
-    curl -fsSL "${BASE_URL}/${archive}" -o "${tmp}/${archive}"
+    curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" -o "${tmp}/${archive}"
+    verify_sha256 "${tmp}/${archive}" "${BASE_URL}/${archive}"
     tar -xzf "${tmp}/${archive}" -C "$tmp"
     while IFS= read -r -d '' bin_path; do
       install -m 0755 "$bin_path" "$BIN_DIR/"
@@ -109,6 +146,7 @@ install_binaries() {
       printf 'Expected both colorful and colorful-lsp in %s (found %d)\n' "$archive" "$installed_count" >&2
       return 1
     fi
+    printf '%s\n' "$VER" > "${BIN_DIR}/.colorful-version"
     printf 'Installed colorful and colorful-lsp to %s\n' "$BIN_DIR"
   elif command -v cargo >/dev/null 2>&1; then
     local cargo_root
@@ -147,12 +185,19 @@ install_vsix() {
   local tmp
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
-  curl -fsSL "${BASE_URL}/${vsix}" -o "${tmp}/${vsix}"
+  printf 'Downloading %s...\n' "${BASE_URL}/${vsix}"
+  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${vsix}" -o "${tmp}/${vsix}"
+  verify_sha256 "${tmp}/${vsix}" "${BASE_URL}/${vsix}"
   if command -v "$cli_cmd" >/dev/null 2>&1; then
-    "$cli_cmd" --install-extension "${tmp}/${vsix}"
+    printf 'Installing %s via %s...\n' "$vsix" "$cli_cmd"
+    "$cli_cmd" --install-extension "${tmp}/${vsix}" </dev/null
   else
-    printf '%s CLI not found on PATH. Downloaded VSIX to %s/%s — install manually via Extensions -> Install from VSIX...\n' "$cli_cmd" "$PWD" "$vsix"
-    cp "${tmp}/${vsix}" "./${vsix}"
+    local dest_dir="$HOME"
+    if [[ -d "$HOME/Downloads" ]]; then
+      dest_dir="$HOME/Downloads"
+    fi
+    cp "${tmp}/${vsix}" "${dest_dir}/${vsix}"
+    printf '%s CLI not found on PATH. Downloaded VSIX to %s/%s — install manually via Extensions -> Install from VSIX...\n' "$cli_cmd" "$dest_dir" "$vsix"
   fi
 }
 
@@ -160,7 +205,13 @@ install_zed() {
   local archive="colorful-language-${TAG}-zed-source.tar.gz"
   local dest="${XDG_DATA_HOME:-"$HOME/.local/share"}/colorful-language/zed-${TAG}"
   mkdir -p "$dest"
-  curl -fsSL "${BASE_URL}/${archive}" | tar -xz -C "$dest" --strip-components=1
+  printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
+  local tmp_zed
+  tmp_zed="$(mktemp -d)"
+  trap 'rm -rf "$tmp_zed"' RETURN
+  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" -o "${tmp_zed}/${archive}"
+  verify_sha256 "${tmp_zed}/${archive}" "${BASE_URL}/${archive}"
+  tar -xzf "${tmp_zed}/${archive}" -C "$dest" --strip-components=1
   cat <<EOF
 
 Extracted Zed extension source to:
@@ -257,7 +308,59 @@ Add to Kate -> Settings -> LSP Client -> User Server Settings:
 EOF
 }
 
+run_bijou_wizard() {
+  local cache_dir wizard_script self_script
+  cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
+  mkdir -p "$cache_dir"
+
+  if [[ ! -d "$cache_dir/node_modules/@flyingrobots/bijou-node" ]]; then
+    printf 'Preparing interactive installer...\n' >&2
+    if [[ ! -f "$cache_dir/package.json" ]]; then
+      printf '{"name":"colorful-installer","private":true,"type":"module"}\n' >"$cache_dir/package.json"
+    fi
+    npm --prefix "$cache_dir" install --no-save --silent --no-audit --no-fund \
+      "@flyingrobots/bijou@7.2.0" "@flyingrobots/bijou-node@7.2.0" >/dev/null 2>&1 || return 1
+  fi
+
+  local script_dir=""
+  if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  fi
+
+  if [[ -n "$script_dir" && -f "$script_dir/install-wizard.mjs" ]]; then
+    cp "$script_dir/install-wizard.mjs" "$cache_dir/install-wizard.mjs"
+    wizard_script="$cache_dir/install-wizard.mjs"
+    self_script="$script_dir/$(basename "${BASH_SOURCE[0]}")"
+  else
+    local ref="$TAG"
+    if ! curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
+      -o "$cache_dir/install-wizard.mjs" 2>/dev/null; then
+      ref="main"
+      curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
+        -o "$cache_dir/install-wizard.mjs" 2>/dev/null || return 1
+    fi
+    curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install.sh" \
+      -o "$cache_dir/install.sh" 2>/dev/null || return 1
+    chmod +x "$cache_dir/install.sh"
+    wizard_script="$cache_dir/install-wizard.mjs"
+    self_script="$cache_dir/install.sh"
+  fi
+
+  exec node "$wizard_script" \
+    --version "$VER" \
+    --bin-dir "$BIN_DIR" \
+    --repo "$REPO" \
+    --install-sh "$self_script" </dev/tty
+}
+
 if [[ -z "$EDITOR_CHOICE" ]]; then
+  if [[ -z "${COLORFUL_NO_BIJOU:-}" ]] \
+    && command -v node >/dev/null 2>&1 \
+    && command -v npm >/dev/null 2>&1 \
+    && (: < /dev/tty) 2>/dev/null; then
+    run_bijou_wizard || printf 'Interactive wizard unavailable; falling back to numbered menu.\n' >&2
+  fi
+
   cat <<'EOF'
 Where do you want to install this thing?
   1) CLI + LSP only (colorful & colorful-lsp)
@@ -271,7 +374,10 @@ Where do you want to install this thing?
   9) Kate
 EOF
   printf 'Choose [1-9]: '
-  read -r reply
+  reply=""
+  if ! read -r reply && [[ -r /dev/tty ]]; then
+    read -r reply </dev/tty || true
+  fi
   case "$reply" in
     1) EDITOR_CHOICE="cli" ;;
     2) EDITOR_CHOICE="vscode" ;;

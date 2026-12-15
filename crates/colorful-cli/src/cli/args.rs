@@ -90,7 +90,7 @@ impl Command {
 #[derive(Debug)]
 pub(super) enum ParseOutcome {
     /// `-h`/`--help` was seen; the caller should print its own usage and stop.
-    Help,
+    Help { no_color: bool },
     /// Parsing completed; every subcommand runs the same way from here.
     Run(InputArgs),
 }
@@ -160,6 +160,7 @@ where
     let mut path: Option<String> = None;
     let mut has_path = false;
     let mut end_of_options = false;
+    let mut help_requested = false;
 
     for arg in args {
         if end_of_options {
@@ -168,7 +169,7 @@ where
         }
         match arg.as_str() {
             "--" => end_of_options = true,
-            "-h" | "--help" => return Ok(ParseOutcome::Help),
+            "-h" | "--help" => help_requested = true,
             other if recognized_flags.contains(&other) => {
                 flags.insert(other.to_string());
             }
@@ -180,6 +181,12 @@ where
             }
             _ => take_path(arg, &mut path, &mut has_path)?,
         }
+    }
+
+    if help_requested {
+        return Ok(ParseOutcome::Help {
+            no_color: flags.contains("--no-color"),
+        });
     }
 
     Ok(ParseOutcome::Run(InputArgs { path, flags }))

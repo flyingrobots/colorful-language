@@ -46,3 +46,39 @@
     @apply bg-background text-foreground font-sans;
   }
 }
+
+@keyframes rainbow-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.rainbow-card-bg {
+  background: linear-gradient(
+    125deg,
+    #d9264e,
+    #e06d1a,
+    #1f9d55,
+    #0b8ea8,
+    #2b5ce6,
+    #8b30e0,
+    #d9264e
+  );
+  background-size: 300% 300%;
+  animation: rainbow-shift 12s ease infinite;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

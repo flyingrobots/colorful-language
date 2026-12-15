@@ -337,7 +337,7 @@ fn double_dash_then_bare_dash_still_means_stdin() {
     // stdin, it does not try to open a file literally named "-".
     match parse_input_args(Command::Lint, ["--".to_string(), "-".to_string()]).unwrap() {
         ParseOutcome::Run(parsed) => assert_eq!(parsed.path, None),
-        ParseOutcome::Help => panic!("expected Run, got Help"),
+        ParseOutcome::Help { .. } => panic!("expected Run, got Help"),
     }
 }
 
@@ -353,7 +353,7 @@ fn repeating_a_recognized_flag_is_idempotent() {
             assert!(parsed.has_flag("--json"));
             assert_eq!(parsed.flags.len(), 1);
         }
-        ParseOutcome::Help => panic!("expected Run, got Help"),
+        ParseOutcome::Help { .. } => panic!("expected Run, got Help"),
     }
 }
 
@@ -396,7 +396,7 @@ fn input_args_matrix_has_identical_operand_semantics_across_commands() {
             ParseOutcome::Run(parsed) => {
                 assert_eq!(parsed.path.as_deref(), want, "{ctx}");
             }
-            ParseOutcome::Help => panic!("{ctx}: unexpected help"),
+            ParseOutcome::Help { .. } => panic!("{ctx}: unexpected help"),
         }
     }
 

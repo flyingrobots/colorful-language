@@ -29,10 +29,7 @@ where
     I: IntoIterator<Item = String>,
 {
     let parsed = match parse_input_args(Command::Ir, args)? {
-        ParseOutcome::Help => {
-            print!("{}", Command::Ir.help_text());
-            return Ok(());
-        }
+        ParseOutcome::Help { no_color } => return super::color::print_help(Command::Ir, no_color),
         ParseOutcome::Run(parsed) => parsed,
     };
 
@@ -69,9 +66,8 @@ where
     I: IntoIterator<Item = String>,
 {
     let parsed = match parse_input_args(Command::Diagnose, args)? {
-        ParseOutcome::Help => {
-            print!("{}", Command::Diagnose.help_text());
-            return Ok(());
+        ParseOutcome::Help { no_color } => {
+            return super::color::print_help(Command::Diagnose, no_color)
         }
         ParseOutcome::Run(parsed) => parsed,
     };

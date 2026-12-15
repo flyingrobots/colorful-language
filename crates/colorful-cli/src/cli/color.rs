@@ -3,7 +3,7 @@ use super::format::analysis_source_for;
 use colorful_core::{ClassificationError, PosClass, ValidatedClassification};
 use colorful_lexicon::{ContextualOpenClassAnnotator, SeedOpenClassLexicon};
 use colorful_parse::ProseParser;
-use std::io::{self, Read, Write};
+use std::io::{self, IsTerminal, Read, Write};
 
 /// The manifest projection for an optional role, or `None` if the role is
 /// absent (an uncovered token-axis combination) or itself has no manifest
@@ -108,16 +108,83 @@ pub fn decide_color(no_color_flag: bool, no_color_env: bool) -> bool {
     !no_color_flag && !no_color_env
 }
 
+fn rainbow_colorful_mentions(input: &str) -> String {
+    const SGR: [&str; 8] = ["31", "33", "32", "36", "34", "35", "91", "95"];
+    const NEEDLE: &[u8] = b"colorful";
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len() + 64);
+    let mut i = 0;
+    let mut last_plain_byte: Option<u8> = None;
+
+    while i < bytes.len() {
+        // Preserve ANSI CSI sequences verbatim without treating 'm' as a word char.
+        if bytes[i] == 0x1b && i + 1 < bytes.len() && bytes[i + 1] == b'[' {
+            let start = i;
+            i += 2;
+            while i < bytes.len() && !(0x40..=0x7e).contains(&bytes[i]) {
+                i += 1;
+            }
+            if i < bytes.len() {
+                i += 1;
+            }
+            out.push_str(&input[start..i]);
+            continue;
+        }
+
+        let prev_is_alnum = last_plain_byte.is_some_and(|b| b.is_ascii_alphanumeric());
+        let after = i + NEEDLE.len();
+        let next_is_alnum = after < bytes.len() && bytes[after].is_ascii_alphanumeric();
+
+        if !prev_is_alnum
+            && !next_is_alnum
+            && after <= bytes.len()
+            && bytes[i..after].eq_ignore_ascii_case(NEEDLE)
+        {
+            for (idx, ch) in input[i..after].chars().enumerate() {
+                out.push_str("\x1b[");
+                out.push_str(SGR[idx]);
+                out.push('m');
+                out.push(ch);
+            }
+            out.push_str("\x1b[0m");
+            last_plain_byte = Some(bytes[after - 1]);
+            i = after;
+            continue;
+        }
+
+        let ch = input[i..].chars().next().expect("valid utf-8 boundary");
+        out.push(ch);
+        last_plain_byte = Some(bytes[i]);
+        i += ch.len_utf8();
+    }
+
+    out
+}
+
+/// Print a command's `--help` text, syntax-colored by `colorful` itself when
+/// stdout is an interactive terminal (or `CLICOLOR_FORCE` is active) and
+/// `NO_COLOR` is unset.
+pub(super) fn print_help(command: Command, no_color_flag: bool) -> io::Result<()> {
+    let text = command.help_text();
+    let force = std::env::var("CLICOLOR_FORCE").is_ok_and(|v| !v.is_empty() && v != "0");
+    let use_color = (std::io::stdout().is_terminal() || force)
+        && decide_color(no_color_flag, std::env::var_os("NO_COLOR").is_some());
+    if use_color {
+        let colored = try_colorize(&text, true).map_err(io::Error::other)?;
+        print!("{}", rainbow_colorful_mentions(&colored));
+    } else {
+        print!("{text}");
+    }
+    Ok(())
+}
+
 /// Colorize prose to ANSI in the terminal (the default subcommand).
 pub(super) fn run_color<I>(args: I) -> io::Result<()>
 where
     I: IntoIterator<Item = String>,
 {
     let parsed = match parse_input_args(Command::Color, args)? {
-        ParseOutcome::Help => {
-            print!("{}", Command::Color.help_text());
-            return Ok(());
-        }
+        ParseOutcome::Help { no_color } => return print_help(Command::Color, no_color),
         ParseOutcome::Run(parsed) => parsed,
     };
 

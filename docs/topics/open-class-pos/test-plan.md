@@ -110,6 +110,16 @@ Requirements:
   *Evidence type:* blinded research packet and study report. *Tracking:*
   [#158](https://github.com/flyingrobots/colorful-language/issues/158).
   *Status:* planned.
+- **POS-11a** — *Requirement:* future syntactic-role layer. *Behavior:* preserve
+  lexical `Verb` on quoted words while distinguishing a metalinguistic quoted
+  `Subject`/`Mention` (`“Signalled” is orange.`) from a quoted utterance with
+  an external subject (`“Run!” shouted the guard.`). *Oracle:* lexical `Verb`
+  on the inner word plus distinct span-level syntactic roles (`Subject`/`Mention`
+  vs. utterance). *Evidence type:* fixture
+  [`crates/colorful-lexicon/fixtures/quoted-mention-vs-utterance.txt`](../../../crates/colorful-lexicon/fixtures/quoted-mention-vs-utterance.txt)
+  and future syntactic-annotator unit tests. *Tracking:*
+  [#474](https://github.com/flyingrobots/colorful-language/issues/474).
+  *Status:* planned.
 
 ## Known gaps
 

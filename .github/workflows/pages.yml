@@ -1,0 +1,126 @@
+name: Deploy Playground to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read # Repository checkout and WASM/playground build.
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build playground & WASM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # master
+        with:
+          toolchain: "1.97.1"
+          targets: wasm32-unknown-unknown
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+          cache: npm
+          cache-dependency-path: playground/package-lock.json
+
+      - name: Build colorful-wasm
+        run: cargo build --locked --release -p colorful-wasm --target wasm32-unknown-unknown
+
+      - name: Install playground dependencies and build
+        run: |
+          npm --prefix playground ci
+          npm --prefix playground run build
+          npm --prefix playground test
+
+      - name: Write build.json deployment identity
+        env:
+          BUILD_SHA: ${{ github.sha }}
+          BUILD_REF: ${{ github.ref_name }}
+          BUILD_RUN_ID: ${{ github.run_id }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const payload = {
+              commit: process.env.BUILD_SHA,
+              ref: process.env.BUILD_REF,
+              runId: process.env.BUILD_RUN_ID,
+              builtAt: new Date().toISOString(),
+            };
+            fs.writeFileSync("playground/dist/build.json", JSON.stringify(payload, null, 2) + "\n");
+          '
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: playground/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # Deploy static site artifact to GitHub Pages.
+      id-token: write # OIDC token for GitHub Pages deployment.
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  verify:
+    name: Post-deploy smoke test
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+
+      - name: Verify live build.json and WASM analysis
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url || 'https://flyingrobots.github.io/colorful-language/' }}
+        run: |
+          node --input-type=module <<'EOF'
+          import assert from "node:assert/strict";
+          import { instantiate } from "./crates/colorful-wasm/js/colorful-wasm.mjs";
+
+          const base = process.env.PAGE_URL.replace(/\/?$/, "/");
+          const buildRes = await fetch(`${base}build.json`);
+          assert.equal(buildRes.status, 200, `build.json HTTP ${buildRes.status}`);
+          const build = await buildRes.json();
+          assert.equal(build.commit, process.env.EXPECTED_SHA, `expected ${process.env.EXPECTED_SHA}, got ${build.commit}`);
+
+          const htmlRes = await fetch(base);
+          assert.equal(htmlRes.status, 200, `index.html HTTP ${htmlRes.status}`);
+
+          const wasmRes = await fetch(`${base}colorful_wasm.wasm`);
+          assert.equal(wasmRes.status, 200, `colorful_wasm.wasm HTTP ${wasmRes.status}`);
+          const wasmBytes = new Uint8Array(await wasmRes.arrayBuffer());
+          const engine = await instantiate(wasmBytes);
+          const ir = JSON.parse(engine.ir("The pilot signalled the ship."));
+          const sentences = Array.isArray(ir.structure)
+            ? ir.structure.filter((n) => n.kind === "SENTENCE")
+            : [];
+          assert.equal(sentences.length, 1, `expected 1 sentence, got ${sentences.length}`);
+          assert.ok(Array.isArray(ir.tokens) && ir.tokens.length > 0, "expected non-empty tokens");
+          console.log("Verified live Pages deployment:", build.commit, "sentences:", sentences.length);
+          EOF
