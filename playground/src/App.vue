@@ -560,7 +560,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                   <span v-if="seg.kind === 'gap'">{{ seg.text }}</span>
                   <HoverCard
                     v-else-if="seg.token"
-                    :open="selectedToken?.occurrenceId === seg.token.occurrenceId ? true : undefined"
+                    :open="selectedToken ? selectedToken.occurrenceId === seg.token.occurrenceId : undefined"
                     :open-delay="180"
                     :close-delay="100"
                   >
