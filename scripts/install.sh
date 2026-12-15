@@ -118,7 +118,10 @@ verify_sha256() {
 }
 
 install_binaries() {
-  if binary_matches_version colorful && { [[ -x "${BIN_DIR}/colorful-lsp" ]] || command -v colorful-lsp >/dev/null 2>&1; }; then
+  if binary_matches_version colorful \
+    && [[ -x "${BIN_DIR}/colorful-lsp" ]] \
+    && [[ -f "${BIN_DIR}/.colorful-version" ]] \
+    && [[ "$(cat "${BIN_DIR}/.colorful-version" 2>/dev/null || true)" == "$VER" ]]; then
     printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "${BIN_DIR}/colorful"
     return 0
   fi
@@ -143,6 +146,7 @@ install_binaries() {
       printf 'Expected both colorful and colorful-lsp in %s (found %d)\n' "$archive" "$installed_count" >&2
       return 1
     fi
+    printf '%s\n' "$VER" > "${BIN_DIR}/.colorful-version"
     printf 'Installed colorful and colorful-lsp to %s\n' "$BIN_DIR"
   elif command -v cargo >/dev/null 2>&1; then
     local cargo_root
@@ -353,7 +357,7 @@ if [[ -z "$EDITOR_CHOICE" ]]; then
   if [[ -z "${COLORFUL_NO_BIJOU:-}" ]] \
     && command -v node >/dev/null 2>&1 \
     && command -v npm >/dev/null 2>&1 \
-    && [[ -r /dev/tty ]]; then
+    && (: < /dev/tty) 2>/dev/null; then
     run_bijou_wizard
   fi
 

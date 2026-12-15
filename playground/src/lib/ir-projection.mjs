@@ -37,9 +37,9 @@ export const CATEGORY_LEGEND = [
     key: 'function',
     label: 'Function',
     description: 'Closed-class words: articles, prepositions, pronouns, conjunctions.',
-    swatchClass: 'text-chart-5/65 dark:text-chart-5/55',
+    swatchClass: 'text-chart-5',
     underlineClass: '',
-    dotClass: 'bg-chart-5/65 dark:bg-chart-5/55',
+    dotClass: 'bg-chart-5',
   },
   {
     key: 'content',

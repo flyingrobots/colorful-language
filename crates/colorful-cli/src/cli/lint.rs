@@ -17,8 +17,8 @@ where
     I: IntoIterator<Item = String>,
 {
     let parsed = match parse_input_args(Command::Lint, args)? {
-        ParseOutcome::Help => {
-            super::color::print_help(Command::Lint)?;
+        ParseOutcome::Help { no_color } => {
+            super::color::print_help(Command::Lint, no_color)?;
             return Ok(ExitCode::SUCCESS);
         }
         ParseOutcome::Run(parsed) => parsed,

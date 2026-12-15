@@ -164,11 +164,11 @@ fn rainbow_colorful_mentions(input: &str) -> String {
 /// Print a command's `--help` text, syntax-colored by `colorful` itself when
 /// stdout is an interactive terminal (or `CLICOLOR_FORCE` is active) and
 /// `NO_COLOR` is unset.
-pub(super) fn print_help(command: Command) -> io::Result<()> {
+pub(super) fn print_help(command: Command, no_color_flag: bool) -> io::Result<()> {
     let text = command.help_text();
     let force = std::env::var("CLICOLOR_FORCE").is_ok_and(|v| !v.is_empty() && v != "0");
     let use_color = (std::io::stdout().is_terminal() || force)
-        && decide_color(false, std::env::var_os("NO_COLOR").is_some());
+        && decide_color(no_color_flag, std::env::var_os("NO_COLOR").is_some());
     if use_color {
         let colored = try_colorize(&text, true).map_err(io::Error::other)?;
         print!("{}", rainbow_colorful_mentions(&colored));
@@ -184,7 +184,7 @@ where
     I: IntoIterator<Item = String>,
 {
     let parsed = match parse_input_args(Command::Color, args)? {
-        ParseOutcome::Help => return print_help(Command::Color),
+        ParseOutcome::Help { no_color } => return print_help(Command::Color, no_color),
         ParseOutcome::Run(parsed) => parsed,
     };
 

@@ -6,6 +6,7 @@ on:
       - main
   workflow_dispatch:
 
+# Permissions: workflow-level read-only; deploy job requests pages/id-token write.
 permissions:
   contents: read
 
@@ -68,6 +69,7 @@ jobs:
     name: Deploy to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
+    # Permissions: GitHub Pages deployment requires pages: write and OIDC id-token: write.
     permissions:
       pages: write
       id-token: write
