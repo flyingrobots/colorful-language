@@ -110,8 +110,10 @@ impl Parser for ProseParser {
                     // Adjacent trailing closer: keep it in the current sentence.
                     if is_double_closer {
                         absorbed_double_quote = true;
+                        saw_low_double_quote = false;
                     } else if is_single_closer {
                         absorbed_single_quote = true;
+                        saw_low_single_quote = false;
                     }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
@@ -125,8 +127,6 @@ impl Parser for ProseParser {
                 pending_flush = false;
                 absorbed_double_quote = false;
                 absorbed_single_quote = false;
-                saw_low_double_quote = false;
-                saw_low_single_quote = false;
             }
 
             if token_text == "\u{201E}" {
@@ -323,7 +323,7 @@ mod tests {
                 ]
             )]
         );
-        // German-style low-opening / left-closing quotes: „Hi.“
+        // German-style low-opening / left-closing quotes: „Hi.“ and „One. Two.“
         assert_eq!(
             parse("\u{201E}Hi.\u{201C}"),
             vec![sentence(
@@ -331,6 +331,13 @@ mod tests {
                 9,
                 vec![punct(0, 3), word(3, 5), punct(5, 6), punct(6, 9)]
             )]
+        );
+        assert_eq!(
+            parse("\u{201E}One. Two.\u{201C}"),
+            vec![
+                sentence(0, 7, vec![punct(0, 3), word(3, 6), punct(6, 7)]),
+                sentence(8, 15, vec![word(8, 11), punct(11, 12), punct(12, 15)]),
+            ]
         );
     }
 
