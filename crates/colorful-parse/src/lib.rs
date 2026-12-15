@@ -86,6 +86,7 @@ impl Parser for ProseParser {
         let mut absorbed_single_quote = false;
         let mut saw_low_double_quote = false;
         let mut saw_low_single_quote = false;
+        let mut saw_inward_guillemet = false;
 
         let mut lexer = Tok::lexer(text);
         while let Some(result) = lexer.next() {
@@ -100,7 +101,10 @@ impl Parser for ProseParser {
                 || (token_text == "\u{201C}" && saw_low_double_quote && !absorbed_double_quote);
             let is_single_closer = (token_text == "'" && !absorbed_single_quote)
                 || (token_text == "\u{2018}" && saw_low_single_quote && !absorbed_single_quote);
-            let is_closing_quote = matches!(token_text, "\u{201D}" | "\u{2019}" | "\u{00BB}")
+            let is_inward_guillemet_closer = token_text == "\u{00AB}" && saw_inward_guillemet;
+            let is_closing_quote = matches!(token_text, "\u{201D}" | "\u{2019}")
+                || (token_text == "\u{00BB}" && !saw_inward_guillemet)
+                || is_inward_guillemet_closer
                 || is_double_closer
                 || is_single_closer;
             let is_closer = is_closing_quote || matches!(token_text, ")" | "]" | "}");
@@ -114,6 +118,8 @@ impl Parser for ProseParser {
                     } else if is_single_closer {
                         absorbed_single_quote = true;
                         saw_low_single_quote = false;
+                    } else if is_inward_guillemet_closer {
+                        saw_inward_guillemet = false;
                     }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
@@ -133,6 +139,8 @@ impl Parser for ProseParser {
                 saw_low_double_quote = true;
             } else if token_text == "\u{201A}" {
                 saw_low_single_quote = true;
+            } else if token_text == "\u{00BB}" {
+                saw_inward_guillemet = true;
             }
 
             if parts.is_empty() {
@@ -338,6 +346,15 @@ mod tests {
                 sentence(0, 7, vec![punct(0, 3), word(3, 6), punct(6, 7)]),
                 sentence(8, 15, vec![word(8, 11), punct(11, 12), punct(12, 15)]),
             ]
+        );
+        // Inward-pointing guillemets: »Hi.«
+        assert_eq!(
+            parse("\u{00BB}Hi.\u{00AB}"),
+            vec![sentence(
+                0,
+                7,
+                vec![punct(0, 2), word(2, 4), punct(4, 5), punct(5, 7)]
+            )]
         );
     }
 
