@@ -375,8 +375,10 @@ Where do you want to install this thing?
 EOF
   printf 'Choose [1-9]: '
   reply=""
-  if ! read -r reply && [[ -r /dev/tty ]]; then
+  if [[ -z "${BASH_SOURCE[0]:-}" ]] && (: < /dev/tty) 2>/dev/null; then
     read -r reply </dev/tty || true
+  else
+    read -r reply || true
   fi
   case "$reply" in
     1) EDITOR_CHOICE="cli" ;;

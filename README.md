@@ -48,7 +48,7 @@ ownership and forward-compatibility policy.
 
 ## Try it now (30 seconds)
 
-**[Try it now, in your browser!](https://flyingrobots.github.io/colorful-language/)** — runs locally via WebAssembly with zero network calls.
+**[Try it now, in your browser!](https://flyingrobots.github.io/colorful-language/)** — analysis runs locally via WebAssembly after the page loads.
 
 ```bash
 # Install the CLI
