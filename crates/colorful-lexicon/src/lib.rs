@@ -2601,4 +2601,129 @@ mod tests {
         assert_eq!(seed_classify("earnings"), PosClass::Content);
         assert_eq!(seed_classify("belongings"), PosClass::Content);
     }
+
+    #[test]
+    fn quoted_mention_vs_utterance_preserves_verb_and_distinguishes_syntactic_roles() {
+        use colorful_core::{Span, SyntacticRole, SyntacticSpan};
+
+        let fixture = include_str!("../fixtures/quoted-mention-vs-utterance.txt");
+        let mut lines = fixture.lines();
+        let mention_line = lines.next().expect("mention line");
+        let utterance_line = lines.next().expect("utterance line");
+
+        // Line 1: “Signalled” is orange.
+        let signalled_start = mention_line.find("Signalled").expect("Signalled");
+        let signalled_end = signalled_start + "Signalled".len();
+        let mention_quote_end = mention_line.find('”').expect("closing quote") + '”'.len_utf8();
+        let mention_tree = Tree::document(vec![Node::Sentence {
+            span: Span::new(0, mention_line.len()),
+            parts: vec![
+                Node::Punct {
+                    span: Span::new(0, '“'.len_utf8()),
+                },
+                Node::Word {
+                    span: Span::new(signalled_start, signalled_end),
+                },
+                Node::Punct {
+                    span: Span::new(signalled_end, mention_quote_end),
+                },
+                Node::Word {
+                    span: Span::new(mention_quote_end + 1, mention_quote_end + 3),
+                },
+                Node::Word {
+                    span: Span::new(mention_quote_end + 4, mention_line.len() - 1),
+                },
+                Node::Punct {
+                    span: Span::new(mention_line.len() - 1, mention_line.len()),
+                },
+            ],
+        }]);
+
+        let annotator = ContextualOpenClassAnnotator::default();
+        let mention_tokens = annotator.annotate(mention_line, &mention_tree);
+        let signalled_token = mention_tokens
+            .iter()
+            .find(|tok| tok.span == Span::new(signalled_start, signalled_end))
+            .expect("Signalled token");
+        assert_eq!(
+            signalled_token.class,
+            PosClass::Open(OpenClassKind::Verb),
+            "inner quoted word must retain lexical Verb"
+        );
+        let mention_roles = annotator.annotate_syntactic_roles(mention_line, &mention_tree);
+        assert_eq!(
+            mention_roles,
+            vec![SyntacticSpan {
+                span: Span::new(0, mention_quote_end),
+                roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+            }]
+        );
+
+        // Line 2: “Run!” shouted the guard.
+        let run_start = utterance_line.find("Run").expect("Run");
+        let run_end = run_start + "Run".len();
+        let bang_end = run_end + 1;
+        let utt_quote_end = bang_end + '”'.len_utf8();
+        let shouted_start = utterance_line.find("shouted").expect("shouted");
+        let shouted_end = shouted_start + "shouted".len();
+        let the_start = utterance_line.find("the").expect("the");
+        let the_end = the_start + "the".len();
+        let guard_start = utterance_line.find("guard").expect("guard");
+        let guard_end = guard_start + "guard".len();
+        let utterance_tree = Tree::document(vec![
+            Node::Sentence {
+                span: Span::new(0, utt_quote_end),
+                parts: vec![
+                    Node::Punct {
+                        span: Span::new(0, '“'.len_utf8()),
+                    },
+                    Node::Word {
+                        span: Span::new(run_start, run_end),
+                    },
+                    Node::Punct {
+                        span: Span::new(run_end, bang_end),
+                    },
+                    Node::Punct {
+                        span: Span::new(bang_end, utt_quote_end),
+                    },
+                ],
+            },
+            Node::Sentence {
+                span: Span::new(shouted_start, utterance_line.len()),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(shouted_start, shouted_end),
+                    },
+                    Node::Word {
+                        span: Span::new(the_start, the_end),
+                    },
+                    Node::Word {
+                        span: Span::new(guard_start, guard_end),
+                    },
+                    Node::Punct {
+                        span: Span::new(guard_end, utterance_line.len()),
+                    },
+                ],
+            },
+        ]);
+
+        let utterance_tokens = annotator.annotate(utterance_line, &utterance_tree);
+        let run_token = utterance_tokens
+            .iter()
+            .find(|tok| tok.span == Span::new(run_start, run_end))
+            .expect("Run token");
+        assert_eq!(
+            run_token.class,
+            PosClass::Open(OpenClassKind::Verb),
+            "inner quoted utterance verb must retain lexical Verb"
+        );
+        let utterance_roles = annotator.annotate_syntactic_roles(utterance_line, &utterance_tree);
+        assert_eq!(
+            utterance_roles,
+            vec![SyntacticSpan {
+                span: Span::new(0, utt_quote_end),
+                roles: vec![SyntacticRole::Utterance],
+            }]
+        );
+    }
 }
