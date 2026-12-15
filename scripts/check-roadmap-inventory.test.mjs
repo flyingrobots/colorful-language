@@ -344,6 +344,10 @@ test("does not let an indented comment opener hide a later table", () => {
 });
 
 test("rejects a second architecture-accountability section", () => {
+  const canonicalHeadingLine =
+    roadmap
+      .split("\n")
+      .findIndex((line) => line === "## Architecture accountability") + 1;
   expectCategory(
     "E_ROADMAP_DUPLICATE_ACCOUNTABILITY_SECTION",
     (source) => `${source}
@@ -359,8 +363,10 @@ This section separates the duplicate from the canonical authority.
 | Parser ports | Duplicated section. |
 `,
     {
-      messagePattern:
-        /^E_ROADMAP_DUPLICATE_ACCOUNTABILITY_SECTION: fixture\/roadmap\.md:\d+: canonical heading already appears at fixture\/roadmap\.md:21$/u,
+      messagePattern: new RegExp(
+        `^E_ROADMAP_DUPLICATE_ACCOUNTABILITY_SECTION: fixture/roadmap\\.md:\\d+: canonical heading already appears at fixture/roadmap\\.md:${canonicalHeadingLine}$`,
+        "u",
+      ),
     },
   );
 });

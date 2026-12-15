@@ -1004,8 +1004,7 @@ A space before the next opener prevents absorption.
 
 ### line-crlf
 
-> They record.
-> The record.
+> They record. The record.
 
 Exact JSON input is `"They record.\r\nThe record."`.
 

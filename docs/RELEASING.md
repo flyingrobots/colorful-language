@@ -1,41 +1,25 @@
 # Releasing
 
-This repository follows the Continuum release lifecycle adapted for
-`colorful-language`. The shared doctrine is: plan deliberately, publish
-immutably, verify publicly, and learn immediately.
+This repository follows the Continuum release lifecycle adapted for `colorful-language`. The shared doctrine is: plan deliberately, publish immutably, verify publicly, and learn immediately.
 
-A release is not a version bump. A release is a visible promise: source,
-metadata, docs, package artifacts, GitHub Release, registry state, verification,
-and retrospective evidence must agree.
+A release is not a version bump. A release is a visible promise: source, metadata, docs, package artifacts, GitHub Release, registry state, verification, and retrospective evidence must agree.
 
 ## Repo profile
 
-Repo-local release mechanics are declared in
-[`../.continuum/release.yml`](../.continuum/release.yml). The profile carries the
-boring facts automation can check:
+Repo-local release mechanics are declared in [`../.continuum/release.yml`](../.continuum/release.yml). The profile carries the boring facts automation can check:
 
 - fixed SemVer versioning from `Cargo.toml`'s `workspace.package.version`;
-- synchronized VS Code and Zed adapter versions with stable
-  same-pre-1.0-minor `colorful-lsp` compatibility;
+- synchronized VS Code and Zed adapter versions with stable same-pre-1.0-minor `colorful-lsp` compatibility;
 - tag format `v{version}`;
 - release branch format `release/v{version}`;
 - release-tracking issue format `[release] v{version}`;
 - the eight crates published to crates.io;
-- native Linux x86-64, Apple Silicon, and Windows x86-64 server/CLI
-  distribution targets;
+- native Linux x86-64, Apple Silicon, and Windows x86-64 server/CLI distribution targets;
 - the one-smoke-tested-VSIX policy for the GitHub Release asset;
-- GitHub/Sigstore provenance, Zed registry-source packaging, and the named
-  publication/rollback owner;
-- release signposts such as `CHANGELOG.md`, `README.md`, `ROADMAP.md`,
-  `docs/topics/`, `docs/workflows/`, and maintainer docs;
-- validation entrypoints in `scripts/release-profile-check.sh`,
-  `scripts/check-release-packet.mjs`,
-  `scripts/check-editor-version-policy.mjs`,
-  `scripts/release-prep.sh`, and `scripts/release-preflight.sh`;
-- current publication by pushing a `v*` tag, which triggers
-  [`.github/workflows/release.yml`](../.github/workflows/release.yml); a
-  manual run of the same workflow on `main` is a dry run that publishes
-  nothing.
+- GitHub/Sigstore provenance, Zed registry-source packaging, and the named publication/rollback owner;
+- release signposts such as `CHANGELOG.md`, `README.md`, `ROADMAP.md`, `docs/topics/`, `docs/workflows/`, and maintainer docs;
+- validation entrypoints in `scripts/release-profile-check.sh`, `scripts/check-release-packet.mjs`, `scripts/check-editor-version-policy.mjs`, `scripts/release-prep.sh`, and `scripts/release-preflight.sh`;
+- current publication by pushing a `v*` tag, which triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml); a manual run of the same workflow on `main` is a dry run that publishes nothing.
 
 The profile is enforced by CI and by the release workflow through:
 
@@ -43,25 +27,14 @@ The profile is enforced by CI and by the release workflow through:
 bash scripts/release-profile-check.sh
 ```
 
-Each planned release packet is admitted before release work can become a
-versioned tracking issue. The policy derives the target from the workspace
-version and the previous public release from fetched repository tags reachable
-from the current history with corresponding goalpost packets, then checks
-packet identity, required sections, scope buckets, bounded goalposts, slice
-inventory, staged evidence, and release-gate wiring. The version decision begins
-with the exact target and previous-tag tokens. Goalpost labels are unique and
-each has a same-label acceptance item carrying an inline command or non-issue
-URL; inline and reference-style slice links share one exhaustive inventory.
-The parser reads GFM tables structurally:
+Each planned release packet is admitted before release work can become a versioned tracking issue. The policy derives the target from the workspace version and the previous public release from fetched repository tags reachable from the current history with corresponding goalpost packets, then checks packet identity, required sections, scope buckets, bounded goalposts, slice inventory, staged evidence, and release-gate wiring. The version decision begins with the exact target and previous-tag tokens. Goalpost labels are unique and each has a same-label acceptance item carrying an inline command or non-issue URL; inline and reference-style slice links share one exhaustive inventory. The parser reads GFM tables structurally:
 
 ```bash
 node --test scripts/check-release-packet.test.mjs
 node scripts/check-release-packet.mjs
 ```
 
-The self-test must run first. Missing required files and invalid packet
-invariants fail with stable `E_RELEASE_PACKET_*` categories; unexpected
-programmer errors remain visible.
+The self-test must run first. Missing required files and invalid packet invariants fail with stable `E_RELEASE_PACKET_*` categories; unexpected programmer errors remain visible.
 
 ## Current release shape
 
@@ -74,17 +47,13 @@ release branch -> PR -> merge to main -> final preflight -> release dry run
 -> GitHub Release -> Zed registry PR -> public verification -> retrospective
 ```
 
-There is no autotag workflow yet. Manual tagging is the normal path for now, but
-it must not bypass failed gates. The tag must point at the reviewed `main` commit
-that passed release prep.
+There is no autotag workflow yet. Manual tagging is the normal path for now, but it must not bypass failed gates. The tag must point at the reviewed `main` commit that passed release prep.
 
 ## Non-negotiables
 
 - No planned release without a release thesis.
-- No version targeting by moving slices between goalpost milestones; use the
-  versioned release-tracking issue and packet.
-- No release-prep PR without scope reconciliation against the previous public
-  tag.
+- No version targeting by moving slices between goalpost milestones; use the versioned release-tracking issue and packet.
+- No release-prep PR without scope reconciliation against the previous public tag.
 - No tag that does not point at the reviewed `main` commit.
 - No moving public tags. Patch forward.
 - No publishing from untagged or moving source.
@@ -105,8 +74,7 @@ that passed release prep.
 | GitHub attestations | Sigstore-backed provenance for every native archive, the Homebrew formula, the VSIX, and the Zed source archive. |
 | Retrospective | Plan-versus-actual record, fallout issues, next recommendation. |
 
-`README.md` may link to durable release surfaces, but it must not become a
-per-version release log.
+`README.md` may link to durable release surfaces, but it must not become a per-version release log.
 
 ## Lifecycle
 
@@ -119,107 +87,63 @@ planned -> active -> release-prep -> merged -> tagged -> published
 
 ### planned
 
-A planned release exists when its versioned tracking issue and packet exist,
-the release thesis exists, must-ship / may-slip / not-included scope is
-recorded, two to five goalposts are defined, and acceptance evidence is clear.
+A planned release exists when its versioned tracking issue and packet exist, the release thesis exists, must-ship / may-slip / not-included scope is recorded, two to five goalposts are defined, and acceptance evidence is clear.
 
 ### active
 
-A release is active when its versioned tracking issue is the current train, at
-least one scoped issue is in progress, and exactly one slice, tracking issue,
-or workstream is marked active unless the maintainer explicitly allows parallel
-release lanes.
+A release is active when its versioned tracking issue is the current train, at least one scoped issue is in progress, and exactly one slice, tracking issue, or workstream is marked active unless the maintainer explicitly allows parallel release lanes.
 
 ### release-prep
 
-Release prep begins after implementation scope is reconciled. The release branch
-format is:
+Release prep begins after implementation scope is reconciled. The release branch format is:
 
 ```text
 release/vX.Y.Z
 ```
 
-The branch should contain only release-prep work unless the release owner
-explicitly approves a narrow late fix.
+The branch should contain only release-prep work unless the release owner explicitly approves a narrow late fix.
 
 ### merged
 
-The release-prep PR is merged only after review, green CI, and local or CI
-release-prep validation. The merge commit becomes the candidate release commit.
+The release-prep PR is merged only after review, green CI, and local or CI release-prep validation. The merge commit becomes the candidate release commit.
 
 ### tagged
 
-The release is tagged when final preflight passes from aligned `main`, a
-[release workflow dry run](#release-workflow-dry-run) on that commit is green,
-and an annotated tag is created at the candidate commit:
+The release is tagged when final preflight passes from aligned `main`, a [release workflow dry run](#release-workflow-dry-run) on that commit is green, and an annotated tag is created at the candidate commit:
 
 ```bash
 git tag -a vX.Y.Z -m "release: vX.Y.Z"
 ```
 
-Public tags are immutable. If a pushed tag is wrong, do not move it; patch
-forward.
+Public tags are immutable. If a pushed tag is wrong, do not move it; patch forward.
 
 ### published
 
-Publication happens from the tag. In this repo, pushing `vX.Y.Z` triggers
-`.github/workflows/release.yml`, which checks out the tag, verifies it is on
-`main`, and completes the release-profile, editor-compatibility, Rust, build,
-and package-witness admission gates before any provenance-producing native job
-starts. It then builds and attests the native matrix, clean-installs one VSIX,
-copies those exact VSIX bytes into the attested release assets, publishes
-crates, creates the GitHub Release, and verifies the public VSIX digest. The
-workflow also packages and attests the exact Zed source tree; submission to
-`zed-industries/extensions` remains a maintainer pull request because that
-registry owns optional discovery-channel publication. The workflow derives and
-attests `colorful.rb` from the verified native archives; public tap publication
-remains a separate maintainer-owned channel.
+Publication happens from the tag. In this repo, pushing `vX.Y.Z` triggers `.github/workflows/release.yml`, which checks out the tag, verifies it is on `main`, and completes the release-profile, editor-compatibility, Rust, build, and package-witness admission gates before any provenance-producing native job starts. It then builds and attests the native matrix, clean-installs one VSIX, copies those exact VSIX bytes into the attested release assets, publishes crates, creates the GitHub Release, and verifies the public VSIX digest. The workflow also packages and attests the exact Zed source tree; submission to `zed-industries/extensions` remains a maintainer pull request because that registry owns optional discovery-channel publication. The workflow derives and attests `colorful.rb` from the verified native archives; public tap publication remains a separate maintainer-owned channel.
 
 ### verified
 
-A release is verified only after public availability is confirmed: crates.io
-versions are available through the registry index, the GitHub Release exists,
-release assets are attached, and install / CLI / import or equivalent smoke
-checks pass.
+A release is verified only after public availability is confirmed: crates.io versions are available through the registry index, the GitHub Release exists, release assets are attached, and install / CLI / import or equivalent smoke checks pass.
 
 ### retrospectived
 
-A planned release is retrospectived when released work, unreleased work,
-plan-versus-actual scope, repeatable wins, improvement mitigations, fallout
-issues, and the next release recommendation are recorded.
+A planned release is retrospectived when released work, unreleased work, plan-versus-actual scope, repeatable wins, improvement mitigations, fallout issues, and the next release recommendation are recorded.
 
 ### closed
 
-A release is closed when its versioned tracking issue is closed, all scoped
-work is closed, moved, or explicitly cut, fallout issues are triaged, and the
-next release thesis or patch posture is clear.
+A release is closed when its versioned tracking issue is closed, all scoped work is closed, moved, or explicitly cut, fallout issues are triaged, and the next release thesis or patch posture is clear.
 
 ## Witness phase transitions
 
-The active `docs/goalposts/vX.Y.Z/verification.md` witness declares exactly one
-phase under `## Status`:
+The active `docs/goalposts/vX.Y.Z/verification.md` witness declares exactly one phase under `## Status`:
 
 ```text
 Release phase: pre-publication | tagged | published | verified | retrospected | abandoned
 ```
 
-The phases run in order: `pre-publication`, `tagged`, then either
-`published`, `verified`, and `retrospected`, or the terminal `abandoned`.
-`abandoned` is for a public tag whose publication was abandoned: only a
-`tagged` witness may move to it, and an `abandoned` witness may not move to
-any other phase.
+The phases run in order: `pre-publication`, `tagged`, then either `published`, `verified`, and `retrospected`, or the terminal `abandoned`. `abandoned` is for a public tag whose publication was abandoned: only a `tagged` witness may move to it, and an `abandoned` witness may not move to any other phase.
 
-The annotated target tag is unavailable or pending only during
-`pre-publication`; every later phase requires it to be available.
-`pre-publication` is admitted while the target tag does not resolve, and on the
-exact commit the annotated target tag resolves to, which is the commit the tag
-workflow validates. On any later commit, a resolving target tag rejects
-`pre-publication`, so the witness must declare `tagged`. `tagged` means the
-annotated tag exists and publication has not completed: the check admits it
-only while the annotated target tag resolves from the checked history, and
-rejects it when that tag is absent, lightweight, or not reachable from `HEAD`.
-`abandoned` carries the same tag requirement.
-The three staged evidence sections each declare exactly one structured state:
+The annotated target tag is unavailable or pending only during `pre-publication`; every later phase requires it to be available. `pre-publication` is admitted while the target tag does not resolve, and on the exact commit the annotated target tag resolves to, which is the commit the tag workflow validates. On any later commit, a resolving target tag rejects `pre-publication`, so the witness must declare `tagged`. `tagged` means the annotated tag exists and publication has not completed: the check admits it only while the annotated target tag resolves from the checked history, and rejects it when that tag is absent, lightweight, or not reachable from `HEAD`. `abandoned` carries the same tag requirement. The three staged evidence sections each declare exactly one structured state:
 
 | Phase | `Publication evidence` | `Public verification` | `Retrospective` |
 | --- | --- | --- | --- |
@@ -230,15 +154,9 @@ The three staged evidence sections each declare exactly one structured state:
 | `retrospected` | completed | completed | completed |
 | `abandoned` | not applicable | not applicable | completed |
 
-Write unavailable gates as `Evidence state: unavailable.` or, before
-publication, the equivalent `pending` or `not available` state. Do not add
-completed claims, commit identifiers, or public links to an unavailable
-section. Write a not-applicable gate as `Evidence state: not applicable.`;
-only `abandoned` admits that state, and the same rule applies: no completed
-claims, commit identifiers, or public links.
+Write unavailable gates as `Evidence state: unavailable.` or, before publication, the equivalent `pending` or `not available` state. Do not add completed claims, commit identifiers, or public links to an unavailable section. Write a not-applicable gate as `Evidence state: not applicable.`; only `abandoned` admits that state, and the same rule applies: no completed claims, commit identifiers, or public links.
 
-When publication completes, change its state to `Evidence state: completed.`
-and record the commit resolved from the annotated target tag:
+When publication completes, change its state to `Evidence state: completed.` and record the commit resolved from the annotated target tag:
 
 ```text
 Tag target commit: <full 40-character commit SHA>.
@@ -246,91 +164,45 @@ Publish workflow: https://github.com/flyingrobots/colorful-language/actions/runs
 GitHub Release: https://github.com/flyingrobots/colorful-language/releases/tag/vX.Y.Z.
 ```
 
-When public verification completes, retain the publication evidence, change
-the public-verification state to completed, and record exactly one dated passed
-verification result plus exactly one dated passed rollback or patch-forward
-result:
+When public verification completes, retain the publication evidence, change the public-verification state to completed, and record exactly one dated passed verification result plus exactly one dated passed rollback or patch-forward result:
 
 ```text
 Verification result: passed on YYYY-MM-DD.
 Rollback result: passed on YYYY-MM-DD.
 ```
 
-When the retrospective completes, retain both earlier gates, change the
-retrospective state to completed, declare `Retrospective status: completed.`,
-and add non-empty list entries labeled `Planned versus actual`, `Fallout`,
-`Repeatable wins`, and `Next recommendation`.
+When the retrospective completes, retain both earlier gates, change the retrospective state to completed, declare `Retrospective status: completed.`, and add non-empty list entries labeled `Planned versus actual`, `Fallout`, `Repeatable wins`, and `Next recommendation`.
 
-When publication of a tag is abandoned, move the `tagged` witness to
-`abandoned`: change both publication and public-verification states to
-`Evidence state: not applicable.`, complete the retrospective as above, and
-add exactly one line to the Retrospective section naming the version that
-carries the work forward, which must be newer than the witness's own:
+When publication of a tag is abandoned, move the `tagged` witness to `abandoned`: change both publication and public-verification states to `Evidence state: not applicable.`, complete the retrospective as above, and add exactly one line to the Retrospective section naming the version that carries the work forward, which must be newer than the witness's own:
 
 ```text
 Forward version: vX.Y.Z.
 ```
 
-That line is the only `Forward version:` line the witness may carry, in any
-section. No other phase accepts a `Forward version:` line anywhere in the
-witness.
+That line is the only `Forward version:` line the witness may carry, in any section. No other phase accepts a `Forward version:` line anywhere in the witness.
 
-Run the packet self-test and live check after every transition. Invalid
-ordering, skipped evidence, later-phase claims, stale unavailable placeholders,
-incomplete identities, a phase below the available `origin/main` merge-base
-witness, `abandoned` after any merge-base phase other than `tagged`, or any
-other phase after a merge-base `abandoned` witness fail with
-`E_RELEASE_PACKET_EVIDENCE`. This active state machine does
-not rewrite historical packets: v0.1.0 through v0.3.0 remain readable in their
-original shapes, and when one of them is the immediate predecessor only its
-completed retrospective is required when admitting a new train. A later
-immediate predecessor's witness must pass this state machine for its own
-version, previous public tag, and annotated tag commit, and must be at
-`retrospected` or `abandoned`; a predecessor witness at any other phase, or one whose
-evidence contradicts its phase, fails with `E_RELEASE_PACKET_EVIDENCE`. A clone without an `origin/main`
-remote-tracking ref, or a new packet absent from that ref, has no comparison
-baseline. If the ref and packet exist, failure to resolve their merge base or
-read the witness is `E_RELEASE_PACKET_IO`; regression protection never silently
-turns off.
+Run the packet self-test and live check after every transition. Invalid ordering, skipped evidence, later-phase claims, stale unavailable placeholders, incomplete identities, a phase below the available `origin/main` merge-base witness, `abandoned` after any merge-base phase other than `tagged`, or any other phase after a merge-base `abandoned` witness fail with `E_RELEASE_PACKET_EVIDENCE`. This active state machine does not rewrite historical packets: v0.1.0 through v0.3.0 remain readable in their original shapes, and when one of them is the immediate predecessor only its completed retrospective is required when admitting a new train. A later immediate predecessor's witness must pass this state machine for its own version, previous public tag, and annotated tag commit, and must be at `retrospected` or `abandoned`; a predecessor witness at any other phase, or one whose evidence contradicts its phase, fails with `E_RELEASE_PACKET_EVIDENCE`. A clone without an `origin/main` remote-tracking ref, or a new packet absent from that ref, has no comparison baseline. If the ref and packet exist, failure to resolve their merge base or read the witness is `E_RELEASE_PACKET_IO`; regression protection never silently turns off.
 
 ## Version selection
 
-Colorful uses SemVer. Because the project is still pre-1.0, breaking public API
-changes bump the minor version.
+Colorful uses SemVer. Because the project is still pre-1.0, breaking public API changes bump the minor version.
 
-- Use PATCH for compatible bug fixes, packaging fixes, dependency updates
-  without public behavior change, docs corrections, and narrow operator workflow
-  fixes.
-- Use MINOR for new compatible capabilities, additive APIs, new public commands,
-  new supported workflows, new configuration with safe defaults, or pre-1.0
-  breaking public API changes.
-- Use MAJOR only once the project reaches a stable 1.x line and makes a breaking
-  change across that line.
-- Use prerelease versions only when maintainers intentionally want artifacts
-  without stable guarantees. Prerelease artifacts must not be treated as the
-  stable release.
+- Use PATCH for compatible bug fixes, packaging fixes, dependency updates without public behavior change, docs corrections, and narrow operator workflow fixes.
+- Use MINOR for new compatible capabilities, additive APIs, new public commands, new supported workflows, new configuration with safe defaults, or pre-1.0 breaking public API changes.
+- Use MAJOR only once the project reaches a stable 1.x line and makes a breaking change across that line.
+- Use prerelease versions only when maintainers intentionally want artifacts without stable guarantees. Prerelease artifacts must not be treated as the stable release.
 
 ## Editor adapter versioning
 
-The Cargo workspace, VS Code extension manifest and lockfile, Zed extension
-manifest, standalone Zed crate and lockfile, and the workspace crate entries in
-`fuzz/Cargo.lock` share the release version. A release-preparation version
-update changes them as one reviewed set; the drift check names `fuzz/Cargo.lock`,
-the crate, and both versions when one is stale. Dependabot cannot resync
-`fuzz/Cargo.lock` (`.github/dependabot.yml` limits `/fuzz` to `libfuzzer-sys`),
-so regenerate it by hand during the version bump.
+The Cargo workspace, VS Code extension manifest and lockfile, Zed extension manifest, standalone Zed crate and lockfile, and the workspace crate entries in `fuzz/Cargo.lock` share the release version. A release-preparation version update changes them as one reviewed set; the drift check names `fuzz/Cargo.lock`, the crate, and both versions when one is stale. Dependabot cannot resync `fuzz/Cargo.lock` (`.github/dependabot.yml` limits `/fuzz` to `libfuzzer-sys`), so regenerate it by hand during the version bump.
 
-For an adapter version `0.Y.Z`, compatible `colorful-lsp` versions are stable
-releases in:
+For an adapter version `0.Y.Z`, compatible `colorful-lsp` versions are stable releases in:
 
 ```text
 >=0.Y.0 <0.(Y+1).0
 ```
 
-This admits server patch releases from the same minor line. A server minor bump
-is potentially breaking under the pre-1.0 policy and requires a synchronized
-adapter release. Prerelease adapters and servers are unsupported; adding them
-requires a deliberate profile, channel, ordering, and rollback policy change.
+This admits server patch releases from the same minor line. A server minor bump is potentially breaking under the pre-1.0 policy and requires a synchronized adapter release. Prerelease adapters and servers are unsupported; adding them requires a deliberate profile, channel, ordering, and rollback policy change.
 
 The release profile lists every synchronized source. Check them with:
 
@@ -339,25 +211,13 @@ npm ci
 node scripts/check-editor-version-policy.mjs
 ```
 
-The checker also requires its command in pull-request CI, release preparation,
-and tag publication, with root dependencies installed first. It parses the
-profile through the repository-pinned YAML implementation, so semantically
-equivalent mapping indentation and field order do not change the result. Do not
-align version numbers by hand without changing the workspace release version
-through the release process.
+The checker also requires its command in pull-request CI, release preparation, and tag publication, with root dependencies installed first. It parses the profile through the repository-pinned YAML implementation, so semantically equivalent mapping indentation and field order do not change the result. Do not align version numbers by hand without changing the workspace release version through the release process.
 
 ## Goalposts, release tracking, and labels
 
-GitHub milestones are goalposts. Release trains use one versioned tracking
-issue; slice issues keep their goalpost milestone. The release issue title
-follows `[release] vX.Y.Z`, links the packet and scoped slices, and carries one
-roadmap disposition. Do not create version milestones or version labels.
+GitHub milestones are goalposts. Release trains use one versioned tracking issue; slice issues keep their goalpost milestone. The release issue title follows `[release] vX.Y.Z`, links the packet and scoped slices, and carries one roadmap disposition. Do not create version milestones or version labels.
 
-For v0.4.0, create the tracking issue on the cross-cutting Product Maturity
-goalpost after its packet exists. Before running the command, complete and
-review the packet's release thesis, all three scope buckets, goalposts,
-acceptance evidence, and scoped-slice links. The issue begins as an exact
-snapshot of that reviewed packet:
+For v0.4.0, create the tracking issue on the cross-cutting Product Maturity goalpost after its packet exists. Before running the command, complete and review the packet's release thesis, all three scope buckets, goalposts, acceptance evidence, and scoped-slice links. The issue begins as an exact snapshot of that reviewed packet:
 
 ```bash
 gh issue create \
@@ -370,19 +230,11 @@ gh issue create \
   --body-file docs/goalposts/v0.4.0/release.md
 ```
 
-The cross-cutting release tracker uses the existing `area:core` label because
-the release process is repository-wide coordination rather than a second
-product area. The maintenance gate requires exactly the three labels shown
-above; a missing, duplicate, or substituted label makes the worked command
-invalid.
+The cross-cutting release tracker uses the existing `area:core` label because the release process is repository-wide coordination rather than a second product area. The maintenance gate requires exactly the three labels shown above; a missing, duplicate, or substituted label makes the worked command invalid.
 
-Then add the issue to `ROADMAP.md` with one active primary marker. Individual
-v0.4.0 slices stay on their existing goalpost milestones and are linked from
-the packet and tracking issue instead of being moved. If scope changes after
-creation, update both the issue and packet before release preparation.
+Then add the issue to `ROADMAP.md` with one active primary marker. Individual v0.4.0 slices stay on their existing goalpost milestones and are linked from the packet and tracking issue instead of being moved. If scope changes after creation, update both the issue and packet before release preparation.
 
-After the tracking issue and packet are reviewed, prepare v0.4.0 from aligned
-`main`:
+After the tracking issue and packet are reviewed, prepare v0.4.0 from aligned `main`:
 
 ```bash
 git switch main
@@ -391,25 +243,20 @@ git switch -c release/v0.4.0
 bash scripts/release-prep.sh
 ```
 
-Labels are query axes. Live issue axes should include exactly one label from
-each required family when that family exists in the repo:
+Labels are query axes. Live issue axes should include exactly one label from each required family when that family exists in the repo:
 
 - `type:*`
 - `priority:*`
 - `status:*`
 - `area:*`
 
-At present only the `area:*` family exists, so the release tracker carries
-exactly one `area:*` label. If the live taxonomy changes, update the command,
-policy evidence, and tracker together before creating the issue.
+At present only the `area:*` family exists, so the release tracker carries exactly one `area:*` label. If the live taxonomy changes, update the command, policy evidence, and tracker together before creating the issue.
 
-A release should not tag while unrelated open `priority:asap` issues exist
-unless the release owner records why they do not block the release.
+A release should not tag while unrelated open `priority:asap` issues exist unless the release owner records why they do not block the release.
 
 ## Release thesis and scope
 
-Every planned release needs a short thesis in its versioned tracking issue and
-packet before release preparation starts.
+Every planned release needs a short thesis in its versioned tracking issue and packet before release preparation starts.
 
 ```markdown
 ## Release thesis
@@ -425,17 +272,11 @@ Record three scope buckets:
 - **May-slip**: valuable work that may move without invalidating the thesis.
 - **Explicitly not included**: plausible assumptions the release does not claim.
 
-Each planned release should have two to five goalposts. Each goalpost must have
-observable acceptance evidence: command output, test result, workflow run,
-screenshot, registry lookup, release URL, smoke test, closed issue, or merged PR.
-In the packet, give every goalpost a unique leading bold label and repeat that
-label on its acceptance-evidence item. Include an inline command or a non-issue
-URL so the policy can distinguish an observable oracle from unsupported prose.
+Each planned release should have two to five goalposts. Each goalpost must have observable acceptance evidence: command output, test result, workflow run, screenshot, registry lookup, release URL, smoke test, closed issue, or merged PR. In the packet, give every goalpost a unique leading bold label and repeat that label on its acceptance-evidence item. Include an inline command or a non-issue URL so the policy can distinguish an observable oracle from unsupported prose.
 
 ## Scope reconciliation
 
-Before opening a release-prep branch, fetch tags and inspect the diff from the
-previous public release:
+Before opening a release-prep branch, fetch tags and inspect the diff from the previous public release:
 
 ```bash
 git fetch origin --tags
@@ -468,16 +309,13 @@ The profile lists this repo's release signposts. In practice, audit at least:
 - `ROADMAP.md`
 - `docs/topics/`
 - `docs/workflows/`
-- `docs/design/` and `docs/topics/ir/architecture.md` when architecture truth
-  changes
+- `docs/design/` and `docs/topics/ir/architecture.md` when architecture truth changes
 - `CONTRIBUTING.md`
 - `AGENTS.md`
 - `docs/DOCUMENTATION_STANDARDS.md`
 - crate READMEs and editor READMEs, when their surface changes
 
-Update current references only for behavior that exists on `main`. Planned
-release work belongs in test plans, issues, roadmap entries, release packets, or
-design notes until it lands.
+Update current references only for behavior that exists on `main`. Planned release work belongs in test plans, issues, roadmap entries, release packets, or design notes until it lands.
 
 ## Release-prep branch
 
@@ -503,8 +341,7 @@ Risky late feature work goes through normal implementation flow.
 
 ## Release-prep validation
 
-Run the full local release-prep gate before opening or merging the release-prep
-PR:
+Run the full local release-prep gate before opening or merging the release-prep PR:
 
 ```bash
 bash scripts/release-prep.sh
@@ -517,8 +354,7 @@ That script runs:
 - synchronized editor/server compatibility and gate wiring;
 - signed native/editor distribution policy and mutation self-tests;
 - Homebrew formula generation, archive-integrity, and release-order self-tests;
-- policy enforcement that the tag workflow performs formula-syntax evidence
-  with Ruby 3.4.10 through the full-SHA-pinned `ruby/setup-ruby` action;
+- policy enforcement that the tag workflow performs formula-syntax evidence with Ruby 3.4.10 through the full-SHA-pinned `ruby/setup-ruby` action;
 - Rust format, clippy, and tests;
 - package witness;
 - release build;
@@ -532,22 +368,9 @@ That script runs:
 - pinned, offline workflow-security analysis with `zizmor`;
 - whitespace / conflict marker check.
 
-Packet admission derives the previous release from reachable public tags and
-rejects a workspace target older than any such tag. Its pre-publication witness
-must name the exact target, predecessor, and unavailable target tag; public
-evidence stays explicitly unavailable or pending and cannot be hidden in a
-Markdown link destination, fenced code, or raw HTML. The policy counts its
-self-test and live check only when they are ordered, unconditional, fail-closed
-workflow steps or reachable top-level release-prep commands. After publication,
-the same admission policy requires the ordered completed evidence described in
-[Witness phase transitions](#witness-phase-transitions).
+Packet admission derives the previous release from reachable public tags and rejects a workspace target older than any such tag. Its pre-publication witness must name the exact target, predecessor, and unavailable target tag; public evidence stays explicitly unavailable or pending and cannot be hidden in a Markdown link destination, fenced code, or raw HTML. The policy counts its self-test and live check only when they are ordered, unconditional, fail-closed workflow steps or reachable top-level release-prep commands. After publication, the same admission policy requires the ordered completed evidence described in [Witness phase transitions](#witness-phase-transitions).
 
-The tag-triggered `Release` workflow repeats the release profile check, verifies
-release metadata matches the tag, verifies the tag is on `main`, and reruns the
-editor-compatibility, Rust, build, and package final guards in the read-only
-`validate-release` job. Native build, attestation, and artifact upload depend on
-that admission job. The workflow does not repeat every PR-only integration
-witness; those must already be green on the merged release-prep PR.
+The tag-triggered `Release` workflow repeats the release profile check, verifies release metadata matches the tag, verifies the tag is on `main`, and reruns the editor-compatibility, Rust, build, and package final guards in the read-only `validate-release` job. Native build, attestation, and artifact upload depend on that admission job. The workflow does not repeat every PR-only integration witness; those must already be green on the merged release-prep PR.
 
 ## Release-prep PR
 
@@ -616,8 +439,7 @@ Optional follow-up:
 
 ## Final preflight and tag
 
-After the release-prep PR is merged, use the final preflight from clean, fetched,
-aligned `main`:
+After the release-prep PR is merged, use the final preflight from clean, fetched, aligned `main`:
 
 ```bash
 git switch main
@@ -625,11 +447,7 @@ git pull --ff-only
 bash scripts/release-preflight.sh vX.Y.Z
 ```
 
-If preflight passes, run the [release workflow dry run](#release-workflow-dry-run)
-on `main` at that same commit and wait for it to finish green. Do not tag
-until it does. If the dry run fails, fix the defect on a branch, merge it, and
-start again from final preflight; the tag must point at the commit whose
-preflight and dry run both passed.
+If preflight passes, run the [release workflow dry run](#release-workflow-dry-run) on `main` at that same commit and wait for it to finish green. Do not tag until it does. If the dry run fails, fix the defect on a branch, merge it, and start again from final preflight; the tag must point at the commit whose preflight and dry run both passed.
 
 When both have passed, create and push the annotated tag:
 
@@ -638,30 +456,15 @@ git tag -a vX.Y.Z -m "release: vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
-The pushed tag triggers publication. The tag must point at the exact `main`
-commit that passed preflight.
+The pushed tag triggers publication. The tag must point at the exact `main` commit that passed preflight.
 
-The tag workflow checks out that commit, whose witness still declares
-`Release phase: pre-publication`, and runs the packet check with the tag
-present. The check admits `pre-publication` there because the annotated tag
-resolves to exactly the commit being checked. Every later commit on `main`
-must carry a witness in the `tagged` phase or beyond: change the phase to
-`tagged` and the status line to `Annotated vX.Y.Z tag: available.`, and keep
-the three staged evidence sections unavailable until publication completes.
-See [Witness phase transitions](#witness-phase-transitions).
+The tag workflow checks out that commit, whose witness still declares `Release phase: pre-publication`, and runs the packet check with the tag present. The check admits `pre-publication` there because the annotated tag resolves to exactly the commit being checked. Every later commit on `main` must carry a witness in the `tagged` phase or beyond: change the phase to `tagged` and the status line to `Annotated vX.Y.Z tag: available.`, and keep the three staged evidence sections unavailable until publication completes. See [Witness phase transitions](#witness-phase-transitions).
 
 ## Release workflow dry run
 
-A tag run uses the workflow and scripts from the tagged commit, and a public
-tag cannot be moved, so a defect found only by a tag run costs a version
-number. The dry run exercises the same workflow on `main` without publishing.
-Run it after final preflight passes and before every release tag, and after
-any change to `.github/workflows/release.yml` or the scripts it runs.
+A tag run uses the workflow and scripts from the tagged commit, and a public tag cannot be moved, so a defect found only by a tag run costs a version number. The dry run exercises the same workflow on `main` without publishing. Run it after final preflight passes and before every release tag, and after any change to `.github/workflows/release.yml` or the scripts it runs.
 
-A dry run is a manual (`workflow_dispatch`) run of
-`.github/workflows/release.yml`. The mode is selected by the event, not by an
-input: the workflow has no dispatch inputs, and a pushed tag always runs the
-full release. Start it on `main` and watch it:
+A dry run is a manual (`workflow_dispatch`) run of `.github/workflows/release.yml`. The mode is selected by the event, not by an input: the workflow has no dispatch inputs, and a pushed tag always runs the full release. Start it on `main` and watch it:
 
 ```bash
 gh workflow run release.yml --repo flyingrobots/colorful-language --ref main
@@ -670,54 +473,29 @@ gh run list --repo flyingrobots/colorful-language --workflow release.yml \
 gh run watch RUN_ID --repo flyingrobots/colorful-language --exit-status
 ```
 
-Replace `RUN_ID` with the run ID that `gh run list` prints, and check that the
-run's commit is the commit that passed final preflight. Admission refuses a
-dry run started on any ref other than `main`, and refuses a dispatched commit
-that is not on `origin/main`.
+Replace `RUN_ID` with the run ID that `gh run list` prints, and check that the run's commit is the commit that passed final preflight. Admission refuses a dry run started on any ref other than `main`, and refuses a dispatched commit that is not on `origin/main`.
 
 A dry run runs:
 
-- admission validation: release metadata, the commit's ancestry on
-  `origin/main`, the release profile, the release packet, editor version
-  compatibility, the distribution policy, formatting, lints, tests, the release
-  build, and the package witness;
-- the three native builds, their archives and checksums, and their upload as
-  artifacts of the run itself;
-- SBOM generation, Homebrew formula generation and its Ruby syntax check, and
-  the packaged VS Code smoke and Zed source archive.
+- admission validation: release metadata, the commit's ancestry on `origin/main`, the release profile, the release packet, editor version compatibility, the distribution policy, formatting, lints, tests, the release build, and the package witness;
+- the three native builds, their archives and checksums, and their upload as artifacts of the run itself;
+- SBOM generation, Homebrew formula generation and its Ruby syntax check, and the packaged VS Code smoke and Zed source archive.
 
-A dry run has no tag, so admission derives the release tag as `v` plus the
-`Cargo.toml` workspace version, and every artifact it builds is named from
-that tag. A tag run takes the release tag from the pushed tag and still
-requires the workspace version, changelog section, and release packet to
-match it.
+A dry run has no tag, so admission derives the release tag as `v` plus the `Cargo.toml` workspace version, and every artifact it builds is named from that tag. A tag run takes the release tag from the pushed tag and still requires the workspace version, changelog section, and release packet to match it.
 
-A dry run skips every step guarded by `github.event_name == 'push'`, so it does
-not cover:
+A dry run skips every step guarded by `github.event_name == 'push'`, so it does not cover:
 
-- native and editor attestation: GitHub/Sigstore attestations are public,
-  permanent records, so a dry run never writes one, and the Sigstore signing
-  identity is not exercised;
-- crates.io publication, the `CARGO_REGISTRY_TOKEN` secret, and the
-  registry-index polling;
+- native and editor attestation: GitHub/Sigstore attestations are public, permanent records, so a dry run never writes one, and the Sigstore signing identity is not exercised;
+- crates.io publication, the `CARGO_REGISTRY_TOKEN` secret, and the registry-index polling;
 - GitHub Release creation and the upload of the release assets;
-- the download of the public VSIX and its byte comparison with the smoke
-  witness;
-- tag-specific admission: reading the version from the pushed tag name, and
-  resolving that tag to its commit;
-- the release packet check in the state a tag run sees it, with the annotated
-  target tag resolving to the commit being checked;
+- the download of the public VSIX and its byte comparison with the smoke witness;
+- tag-specific admission: reading the version from the pushed tag name, and resolving that tag to its commit;
+- the release packet check in the state a tag run sees it, with the annotated target tag resolving to the commit being checked;
 - the tag run's own checkout of the tag ref and its concurrency group.
 
-No repository secret reaches a step a dry run can run, and no dry-run step is
-passed the job token explicitly. The distribution policy enforces both in
-every expression form, including bracket access and the whole `secrets` or
-`github` context, and in the workflow-level and job-level `env` and
-`defaults` that every step inherits.
+No repository secret reaches a step a dry run can run, and no dry-run step is passed the job token explicitly. The distribution policy enforces both in every expression form, including bracket access and the whole `secrets` or `github` context, and in the workflow-level and job-level `env` and `defaults` that every step inherits.
 
-The job token still reaches three actions a dry run runs, through inputs
-whose default is `github.token`. Read from each action's `action.yml` at the
-pinned commit:
+The job token still reaches three actions a dry run runs, through inputs whose default is `github.token`. Read from each action's `action.yml` at the pinned commit:
 
 | Action a dry run reaches | Default job-token use |
 | --- | --- |
@@ -729,22 +507,13 @@ pinned commit:
 | `actions/upload-artifact` | No token input. |
 | `actions/download-artifact` | `github-token` has no default and is needed only for another repository or run; this workflow does not set it. |
 
-Neither artifact action takes the job token by default. The policy rejects any
-token, SSH-key, or password input set explicitly on a dry-run step.
+Neither artifact action takes the job token by default. The policy rejects any token, SSH-key, or password input set explicitly on a dry-run step.
 
-GitHub Actions cannot vary a job's permissions by event, so a dry run's
-native and release jobs still hold their reviewed `contents`, `id-token`, and
-`attestations` write grants, as the permissions comments in the workflow
-say. The steps that need those grants are tag-only, but every step in those
-jobs runs with the grant in place: the job token the three actions above
-receive carries it, and with `id-token: write` any step in the job can
-request a GitHub OIDC token. The policy cannot narrow that inside one job.
+GitHub Actions cannot vary a job's permissions by event, so a dry run's native and release jobs still hold their reviewed `contents`, `id-token`, and `attestations` write grants, as the permissions comments in the workflow say. The steps that need those grants are tag-only, but every step in those jobs runs with the grant in place: the job token the three actions above receive carries it, and with `id-token: write` any step in the job can request a GitHub OIDC token. The policy cannot narrow that inside one job.
 
 ## Publication
 
-Publishing must happen from the tag. The release workflow must not publish from
-moving `main`, move a tag, skip failed gates, silently change package channels,
-or rebuild a different artifact for an already-published version.
+Publishing must happen from the tag. The release workflow must not publish from moving `main`, move a tag, skip failed gates, silently change package channels, or rebuild a different artifact for an already-published version.
 
 The current workflow publishes these crates in dependency order:
 
@@ -757,23 +526,14 @@ The current workflow publishes these crates in dependency order:
 7. `colorful-lsp`
 8. `colorful-cli`
 
-Cargo requires every versioned dependency, including a dev-dependency, to
-resolve from the registry at publication time. Two test-evidence edges
-therefore constrain the order:
+Cargo requires every versioned dependency, including a dev-dependency, to resolve from the registry at publication time. Two test-evidence edges therefore constrain the order:
 
-- `colorful-lexicon` publishes before `colorful-parse`, whose numeric parity
-  integration test carries a versioned lexicon dev-dependency.
-- `colorful-lsp` publishes before `colorful-cli`, whose lint parity integration
-  test carries a versioned LSP dev-dependency.
+- `colorful-lexicon` publishes before `colorful-parse`, whose numeric parity integration test carries a versioned lexicon dev-dependency.
+- `colorful-lsp` publishes before `colorful-cli`, whose lint parity integration test carries a versioned LSP dev-dependency.
 
-Neither dependency is reversed, so these edges introduce no cycle. PR CI and
-release preparation run `scripts/check-release-publish-order.mjs`, which
-derives every internal normal, build, and dev edge from `cargo metadata`,
-requires the release profile and tag workflow to declare the same order, and
-rejects missing, duplicate, non-publishable, or misordered packages.
+Neither dependency is reversed, so these edges introduce no cycle. PR CI and release preparation run `scripts/check-release-publish-order.mjs`, which derives every internal normal, build, and dev edge from `cargo metadata`, requires the release profile and tag workflow to declare the same order, and rejects missing, duplicate, non-publishable, or misordered packages.
 
-Three native jobs build `colorful` and `colorful-lsp` on the reviewed host and
-target pairs:
+Three native jobs build `colorful` and `colorful-lsp` on the reviewed host and target pairs:
 
 | Hosted runner | Rust target | Release use |
 | --- | --- | --- |
@@ -781,42 +541,19 @@ target pairs:
 | `macos-15` | `aarch64-apple-darwin` | Apple Silicon |
 | `windows-2025` | `x86_64-pc-windows-msvc` | Windows x86-64 |
 
-Each job packages both binaries with `README.md`, `LICENSE`, `NOTICE`, and
-`CHANGELOG.md`, writes a SHA-256 sidecar, and publishes GitHub/Sigstore
-provenance for the archive. The release job downloads those exact archives
-instead of rebuilding them for the GitHub Release.
+Each job packages both binaries with `README.md`, `LICENSE`, `NOTICE`, and `CHANGELOG.md`, writes a SHA-256 sidecar, and publishes GitHub/Sigstore provenance for the archive. The release job downloads those exact archives instead of rebuilding them for the GitHub Release.
 
-After download, the release job runs
-`scripts/generate-homebrew-formula.mjs` against the Linux x86-64 and Apple
-Silicon archives. The generator requires canonical archive and sidecar names,
-streams both archives to verify their SHA-256 values, emits deterministic
-`colorful.rb` bytes, and checks syntax with workflow-pinned Ruby 3.4.10. The
-formula installs `colorful` and `colorful-lsp` together, tests
-`colorful --version`, and checks that the server is executable without
-inventing a `colorful-lsp --version` interface. The workflow attests the
-formula and attaches it to the GitHub Release.
+After download, the release job runs `scripts/generate-homebrew-formula.mjs` against the Linux x86-64 and Apple Silicon archives. The generator requires canonical archive and sidecar names, streams both archives to verify their SHA-256 values, emits deterministic `colorful.rb` bytes, and checks syntax with workflow-pinned Ruby 3.4.10. The formula installs `colorful` and `colorful-lsp` together, tests `colorful --version`, and checks that the server is executable without inventing a `colorful-lsp --version` interface. The workflow attests the formula and attaches it to the GitHub Release.
 
-The generated formula is not a public tap. `.continuum/release.yml` records the
-current authority as a GitHub Release asset and leaves the tap unset. Issue #37
-owns any future tap, clean-machine `brew install`, upgrade, and rollback proof;
-do not add a Homebrew install claim until that public evidence exists.
+The generated formula is not a public tap. `.continuum/release.yml` records the current authority as a GitHub Release asset and leaves the tap unset. Issue #37 owns any future tap, clean-machine `brew install`, upgrade, and rollback proof; do not add a Homebrew install claim until that public evidence exists.
 
-The release job runs the packaged editor smoke once. That smoke builds,
-clean-installs, and exercises one exact VSIX, then stages and compiles the Zed
-source. The workflow attaches the smoke witness's exact VSIX and the Zed source
-archive plus checksums to the GitHub Release, publishes provenance for both,
-and downloads the public VSIX to prove byte equality. It does not require a
-marketplace account or build a second editor artifact.
+The release job runs the packaged editor smoke once. That smoke builds, clean-installs, and exercises one exact VSIX, then stages and compiles the Zed source. The workflow attaches the smoke witness's exact VSIX and the Zed source archive plus checksums to the GitHub Release, publishes provenance for both, and downloads the public VSIX to prove byte equality. It does not require a marketplace account or build a second editor artifact.
 
-The crates.io publish step is rerun-safe for already-published crate versions:
-it checks the crates.io registry index before each crate and continues when that
-exact version is already available. It must not move tags or publish from a
-different commit.
+The crates.io publish step is rerun-safe for already-published crate versions: it checks the crates.io registry index before each crate and continues when that exact version is already available. It must not move tags or publish from a different commit.
 
 ## crates.io prerequisites
 
-The eight crates publish under flat crates.io names. crates.io has no scoped
-package names; organization identity comes from ownership and repository links.
+The eight crates publish under flat crates.io names. crates.io has no scoped package names; organization identity comes from ownership and repository links.
 
 One-time prerequisites:
 
@@ -829,33 +566,17 @@ Validate local publishability before tagging:
 cargo publish --dry-run -p colorful-core --locked
 ```
 
-Dependent crates can only dry-run once their dependencies are already available
-on crates.io. The real release workflow handles ordered publication. crates.io
-versions are immutable; a bad published version is fixed by patching forward.
+Dependent crates can only dry-run once their dependencies are already available on crates.io. The real release workflow handles ordered publication. crates.io versions are immutable; a bad published version is fixed by patching forward.
 
 ## Editor publication prerequisites
 
 Publication and rollback owner: `@flyingrobots`.
 
-The required VS Code channel is the versioned `.vsix` attached to the GitHub
-Release. The package smoke clean-installs that exact file before the workflow
-copies it into `dist/`, writes its SHA-256 sidecar, and attests the release
-asset. After creating the release, the workflow downloads the public asset and
-requires its digest to equal the smoke witness.
+The required VS Code channel is the versioned `.vsix` attached to the GitHub Release. The package smoke clean-installs that exact file before the workflow copies it into `dist/`, writes its SHA-256 sidecar, and attests the release asset. After creating the release, the workflow downloads the public asset and requires its digest to equal the smoke witness.
 
-No `VSCE_PAT`, `OVSX_PAT`, Microsoft publisher identity, or Open VSX namespace
-is a release prerequisite. VS Code Marketplace and Open VSX may be added later
-as separately reviewed discovery channels, but their accounts, credentials,
-availability, and package URLs must not gate this release path. The pinned
-`@vscode/vsce` dependency remains a package builder only.
+No `VSCE_PAT`, `OVSX_PAT`, Microsoft publisher identity, or Open VSX namespace is a release prerequisite. VS Code Marketplace and Open VSX may be added later as separately reviewed discovery channels, but their accounts, credentials, availability, and package URLs must not gate this release path. The pinned `@vscode/vsce` dependency remains a package builder only.
 
-The required Zed artifact is
-`colorful-language-vX.Y.Z-zed-source.tar.gz` on the GitHub Release. An optional
-registry listing remains owner-submitted: a pull request to
-`zed-industries/extensions` adds this repository as a submodule and selects
-`path = "editors/zed"`. The selected directory carries its own byte-identical
-`LICENSE`, manifest, lockfile, source, and README. External registry acceptance
-does not block the tagged release.
+The required Zed artifact is `colorful-language-vX.Y.Z-zed-source.tar.gz` on the GitHub Release. An optional registry listing remains owner-submitted: a pull request to `zed-industries/extensions` adds this repository as a submodule and selects `path = "editors/zed"`. The selected directory carries its own byte-identical `LICENSE`, manifest, lockfile, source, and README. External registry acceptance does not block the tagged release.
 
 ## Post-publication verification
 
@@ -883,10 +604,7 @@ node scripts/verify-editor-publication.mjs \
   --version X.Y.Z
 ```
 
-Record, in the release witness, both SBOM filenames, the JSON validation result
-for each, and the attestation verification result for each. Running the commands
-is not the evidence; the recorded outcome is. An SBOM that was generated and
-attested but never recorded leaves the witness incomplete under DIST-9a.
+Record, in the release witness, both SBOM filenames, the JSON validation result for each, and the attestation verification result for each. Running the commands is not the evidence; the recorded outcome is. An SBOM that was generated and attested but never recorded leaves the witness incomplete under DIST-9a.
 
 ```bash
 cargo info colorful-core@X.Y.Z
@@ -900,28 +618,9 @@ code --uninstall-extension flyingrobots.colorful-language
 tar -tzf colorful-language-vX.Y.Z-zed-source.tar.gz
 ```
 
-Download every release archive and its sidecar, recompute SHA-256, and run
-`colorful --version` on the matching clean Linux, macOS, or Windows host.
-Verify the LSP version through `initialize` response `serverInfo.version`; the
-server does not expose a CLI version flag. Syntax-check and attest
-`colorful.rb`, but do not record a Homebrew install result until a public
-channel exists. Download the release VSIX, verify its attestation, install it
-into an isolated VS Code profile, and rerun the packaged Plain Text, Markdown,
-diagnostics, semantic-token, incremental-edit, shutdown, and missing-server
-oracles. Record manual removal and, when a previous compatible VSIX exists,
-reinstallation of that previous release asset. Verify the Zed source archive's
-inventory and isolated Wasm build from the release bytes; a clean Zed profile
-and external registry URL are optional follow-up evidence only after that
-listing resolves.
+Download every release archive and its sidecar, recompute SHA-256, and run `colorful --version` on the matching clean Linux, macOS, or Windows host. Verify the LSP version through `initialize` response `serverInfo.version`; the server does not expose a CLI version flag. Syntax-check and attest `colorful.rb`, but do not record a Homebrew install result until a public channel exists. Download the release VSIX, verify its attestation, install it into an isolated VS Code profile, and rerun the packaged Plain Text, Markdown, diagnostics, semantic-token, incremental-edit, shutdown, and missing-server oracles. Record manual removal and, when a previous compatible VSIX exists, reinstallation of that previous release asset. Verify the Zed source archive's inventory and isolated Wasm build from the release bytes; a clean Zed profile and external registry URL are optional follow-up evidence only after that listing resolves.
 
-The packaged editor witness records an
-`installation-to-first-highlight` measurement from immediately before isolated
-VSIX installation through the first Plain Text diagnostic and semantic-token
-response. It records OS, architecture, CPU, logical CPU count, memory, Node,
-Rust, VS Code, extension, and server versions. This field is observational:
-network, host load, and editor startup make it unsuitable as a deterministic
-gate. A release witness records the measured value and environment, but the
-value is not a correctness threshold.
+The packaged editor witness records an `installation-to-first-highlight` measurement from immediately before isolated VSIX installation through the first Plain Text diagnostic and semantic-token response. It records OS, architecture, CPU, logical CPU count, memory, Node, Rust, VS Code, extension, and server versions. This field is observational: network, host load, and editor startup make it unsuitable as a deterministic gate. A release witness records the measured value and environment, but the value is not a correctness threshold.
 
 For docs-only changes, verify the deployed or published documentation surface.
 
@@ -945,91 +644,37 @@ Record evidence in `docs/goalposts/vX.Y.Z/verification.md`:
 
 ## Failure handling
 
-- **Tag exists, no GitHub Release published:** Do not move the tag. Fix the
-  workflow and rerun publication for the same tag. Until publication
-  completes, the witness on `main` stays in the `tagged` phase with its
-  publication evidence unavailable; the packet check rejects
-  `pre-publication` on any commit after the tagged one. This applies only
-  when the defect is outside the tagged tree; if the tagged tree itself cannot
-  pass admission, follow the next entry instead.
-- **Tag exists, and its own tree cannot pass admission:** a tag run checks out
-  the tagged commit and runs the workflow and scripts from that commit
-  (`.github/workflows/release.yml`), so a fix on `main` is never seen by a
-  rerun of the same tag. Recognise the case when the failure is in the
-  `Validate release admission` job and the same check fails when you run it
-  from a clone checked out at the tag (for example
-  `node scripts/check-release-packet.mjs` and
-  `node --test scripts/check-release-packet.test.mjs`), while the same check
-  passes on `main`. `v0.4.0` is this case: its packet self-test and packet
-  check reject the tagged tree. In this case:
+- **Tag exists, no GitHub Release published:** Do not move the tag. Fix the workflow and rerun publication for the same tag. Until publication completes, the witness on `main` stays in the `tagged` phase with its publication evidence unavailable; the packet check rejects `pre-publication` on any commit after the tagged one. This applies only when the defect is outside the tagged tree; if the tagged tree itself cannot pass admission, follow the next entry instead.
+- **Tag exists, and its own tree cannot pass admission:** a tag run checks out the tagged commit and runs the workflow and scripts from that commit (`.github/workflows/release.yml`), so a fix on `main` is never seen by a rerun of the same tag. Recognise the case when the failure is in the `Validate release admission` job and the same check fails when you run it from a clone checked out at the tag (for example `node scripts/check-release-packet.mjs` and `node --test scripts/check-release-packet.test.mjs`), while the same check passes on `main`. `v0.4.0` is this case: its packet self-test and packet check reject the tagged tree. In this case:
   - Do not rerun the tag workflow; the rerun cannot pass.
   - Do not move, delete, or recreate the tag, and publish nothing from it.
-  - Patch forward: fix the defect on `main`, and release under a new version
-    through the normal flow. The abandoned tag stays the baseline for scope
-    reconciliation, because its tree holds the reviewed scope; the last
-    published version stays the baseline for user-facing notes and the
-    changelog preface, because users never received the abandoned version.
-  - Move the witness for the abandoned tag from `tagged` to the terminal
-    `abandoned` phase on `main`, as
-    [Witness phase transitions](#witness-phase-transitions) describes: record
-    publication and public verification as not applicable, complete the
-    retrospective, and name the forward version. `v0.4.0` is at `abandoned`
-    today, with `v0.4.1` as its forward version
-    ([#387](https://github.com/flyingrobots/colorful-language/issues/387)).
-- **Some crates published, another failed:** Do not move the tag. Fix the
-  failing path and rerun. Already-published crates should be verified, not
-  republished with different contents.
-- **Editor release verification failed:** Do not move the tag, rebuild the
-  VSIX, or replace the public asset with different bytes. If the GitHub Release
-  VSIX differs from the smoke-tested digest, mark the release affected and cut
-  a patch release plus incident documentation. If the bytes match, record the
-  verification and continue the clean-install and removal witness.
-- **Zed submission failed review:** keep the GitHub Release records intact,
-  correct the source extension on `main`, and patch forward.
-  Do not retarget the external submodule to unreviewed or moving source.
-- **GitHub Release failed:** Do not move the tag. Rerun release creation or fix
-  the workflow for the same tag.
-- **Homebrew formula generation failed:** Do not publish an unverified formula
-  or regenerate it from different bytes. Repair the generator or native
-  artifact set on `main` and patch forward; no tap currently needs rollback.
-- **Published artifact is bad:** Do not move the tag. Cut a patch release from
-  `main`; yank only when safe and appropriate.
-- **Wrong commit tagged locally:** if the tag has not left the machine, fix it
-  locally.
-- **Wrong commit pushed:** treat it as public and patch forward unless
-  maintainers can prove nobody could observe it.
-- **Credentials or provenance failed:** stop publication, fix identity or
-  permissions, and rerun from the same tag.
-- **Security issue discovered:** stop normal flow and switch to security release
-  handling.
+  - Patch forward: fix the defect on `main`, and release under a new version through the normal flow. The abandoned tag stays the baseline for scope reconciliation, because its tree holds the reviewed scope; the last published version stays the baseline for user-facing notes and the changelog preface, because users never received the abandoned version.
+  - Move the witness for the abandoned tag from `tagged` to the terminal `abandoned` phase on `main`, as [Witness phase transitions](#witness-phase-transitions) describes: record publication and public verification as not applicable, complete the retrospective, and name the forward version. `v0.4.0` is at `abandoned` today, with `v0.4.1` as its forward version ([#387](https://github.com/flyingrobots/colorful-language/issues/387)).
+- **Some crates published, another failed:** Do not move the tag. Fix the failing path and rerun. Already-published crates should be verified, not republished with different contents.
+- **Editor release verification failed:** Do not move the tag, rebuild the VSIX, or replace the public asset with different bytes. If the GitHub Release VSIX differs from the smoke-tested digest, mark the release affected and cut a patch release plus incident documentation. If the bytes match, record the verification and continue the clean-install and removal witness.
+- **Zed submission failed review:** keep the GitHub Release records intact, correct the source extension on `main`, and patch forward. Do not retarget the external submodule to unreviewed or moving source.
+- **GitHub Release failed:** Do not move the tag. Rerun release creation or fix the workflow for the same tag.
+- **Homebrew formula generation failed:** Do not publish an unverified formula or regenerate it from different bytes. Repair the generator or native artifact set on `main` and patch forward; no tap currently needs rollback.
+- **Published artifact is bad:** Do not move the tag. Cut a patch release from `main`; yank only when safe and appropriate.
+- **Wrong commit tagged locally:** if the tag has not left the machine, fix it locally.
+- **Wrong commit pushed:** treat it as public and patch forward unless maintainers can prove nobody could observe it.
+- **Credentials or provenance failed:** stop publication, fix identity or permissions, and rerun from the same tag.
+- **Security issue discovered:** stop normal flow and switch to security release handling.
 
-Rollback means reinstalling the previous compatible, publicly verified server
-archive and editor package while a patch-forward release is prepared. Record
-the previous tag, archive and VSIX digests, registry versions, clean-profile
-activation result, and restored first-highlight behavior. Do not move the tag,
-replace registry bytes, overwrite an attestation, or point users at an
-unreleased branch.
+Rollback means reinstalling the previous compatible, publicly verified server archive and editor package while a patch-forward release is prepared. Record the previous tag, archive and VSIX digests, registry versions, clean-profile activation result, and restored first-highlight behavior. Do not move the tag, replace registry bytes, overwrite an attestation, or point users at an unreleased branch.
 
 ## Release types
 
-- **Planned release:** versioned tracking issue, thesis, scoped issues, goalposts, full
-  release-prep PR, full validation, publication evidence, retrospective.
-- **Patch release:** short thesis, changelog entry, version metadata, validation,
-  publication evidence, lightweight retrospective or release tracking update.
-- **Emergency release:** abbreviated planning is allowed, but immutable tag,
-  proportional validation, verification, retrospective, and fallout issues still
-  apply.
-- **Security release:** restricted tracking when needed, clear patched versions,
-  verification evidence, and post-disclosure docs where appropriate.
-- **Prerelease:** alpha, beta, or rc artifacts. They must not be treated as the
-  stable release.
-- **Docs-only release:** only when docs are part of the public artifact. It still
-  needs validation and deployed/public docs verification.
+- **Planned release:** versioned tracking issue, thesis, scoped issues, goalposts, full release-prep PR, full validation, publication evidence, retrospective.
+- **Patch release:** short thesis, changelog entry, version metadata, validation, publication evidence, lightweight retrospective or release tracking update.
+- **Emergency release:** abbreviated planning is allowed, but immutable tag, proportional validation, verification, retrospective, and fallout issues still apply.
+- **Security release:** restricted tracking when needed, clear patched versions, verification evidence, and post-disclosure docs where appropriate.
+- **Prerelease:** alpha, beta, or rc artifacts. They must not be treated as the stable release.
+- **Docs-only release:** only when docs are part of the public artifact. It still needs validation and deployed/public docs verification.
 
 ## Retrospective
 
-Run the retrospective immediately after tag, publication, and verification are
-complete. Do not start the next planned release train until this exists.
+Run the retrospective immediately after tag, publication, and verification are complete. Do not start the next planned release train until this exists.
 
 Template:
 
@@ -1097,18 +742,14 @@ Suggested thesis:
 Suggested first active slice:
 ```
 
-Every fallout issue should explain why it matters, cite the evidence, name the
-target milestone when known, define done, and carry the repo's live issue axes.
+Every fallout issue should explain why it matters, cite the evidence, name the target milestone when known, define done, and carry the repo's live issue axes.
 
 ## Adoption gaps
 
-The Continuum target shape includes an autotag workflow and richer issue /
-goalpost gates. This repository does not have those yet. Until they land:
+The Continuum target shape includes an autotag workflow and richer issue / goalpost gates. This repository does not have those yet. Until they land:
 
 - manual annotated tags remain the release trigger;
 - `scripts/release-preflight.sh` is the final manual guard;
-- release owners must verify the release-tracking issue, goalpost, and slice
-  hygiene manually;
-- release asset reruns remain conservative; if a GitHub Release exists but is
-  missing assets, inspect the release before uploading replacements;
+- release owners must verify the release-tracking issue, goalpost, and slice hygiene manually;
+- release asset reruns remain conservative; if a GitHub Release exists but is missing assets, inspect the release before uploading replacements;
 - retrospectives and fallout issues are maintainer responsibilities.

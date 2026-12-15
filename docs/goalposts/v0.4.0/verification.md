@@ -1,45 +1,16 @@
 # colorful-language v0.4.0 — Verification Witness
 
-This witness is append-only release evidence. A step is marked complete only
-after its command or public oracle has been observed.
+This witness is append-only release evidence. A step is marked complete only after its command or public oracle has been observed.
 
 ## Status
 
 - Target version: `0.4.0`
 - Previous public tag: `v0.3.0`
-- Release phase: abandoned. Publication of `v0.4.0` was abandoned: the tag
-  is kept, neither moved nor rerun, as the runbook's failure-handling entry
-  for a tag whose own tree cannot pass admission requires
-  ([#384](https://github.com/flyingrobots/colorful-language/issues/384)), and
-  the same work is to be released as `v0.4.1`, as the owner's decisions on
-  [#380](https://github.com/flyingrobots/colorful-language/issues/380) and
-  [#382](https://github.com/flyingrobots/colorful-language/issues/382) record
-  ([#388](https://github.com/flyingrobots/colorful-language/issues/388)
-  prepares it). The terminal phase was decided on
-  [#379](https://github.com/flyingrobots/colorful-language/issues/379) and
-  named and applied under
-  [#387](https://github.com/flyingrobots/colorful-language/issues/387).
-- Packet-planning issue:
-  [#280](https://github.com/flyingrobots/colorful-language/issues/280)
-- Release tracker:
-  [#283](https://github.com/flyingrobots/colorful-language/issues/283) (open).
-  Publication authority
-  [#154](https://github.com/flyingrobots/colorful-language/issues/154) is
-  closed; the Homebrew follow-up
-  [#37](https://github.com/flyingrobots/colorful-language/issues/37) is open.
-- Annotated `v0.4.0` tag: available. Tag object
-  `ed2fd33febf5486ac0f5e0e100e328560b6c2f34` resolves to commit
-  `bc17f09d6dec7a5fd7418a26c8f5d7066795583f`. It was pushed on 2026-11-24
-  (Pacific time) on the owner's authorization
-  ([#345](https://github.com/flyingrobots/colorful-language/issues/345)).
-- Tag workflow: publish workflow run
-  [45537925550](https://github.com/flyingrobots/colorful-language/actions/runs/45537925550)
-  failed in the `Validate release admission` job at the step
-  `Self-test release packet policy`, because the packet check then rejected a
-  pre-publication witness on the tagged commit
-  ([#370](https://github.com/flyingrobots/colorful-language/issues/370)). The
-  native-binary and build-and-publish jobs were skipped. No crate, archive,
-  VSIX, or GitHub Release was published for `v0.4.0`.
+- Release phase: abandoned. Publication of `v0.4.0` was abandoned: the tag is kept, neither moved nor rerun, as the runbook's failure-handling entry for a tag whose own tree cannot pass admission requires ([#384](https://github.com/flyingrobots/colorful-language/issues/384)), and the same work is to be released as `v0.4.1`, as the owner's decisions on [#380](https://github.com/flyingrobots/colorful-language/issues/380) and [#382](https://github.com/flyingrobots/colorful-language/issues/382) record ([#388](https://github.com/flyingrobots/colorful-language/issues/388) prepares it). The terminal phase was decided on [#379](https://github.com/flyingrobots/colorful-language/issues/379) and named and applied under [#387](https://github.com/flyingrobots/colorful-language/issues/387).
+- Packet-planning issue: [#280](https://github.com/flyingrobots/colorful-language/issues/280)
+- Release tracker: [#283](https://github.com/flyingrobots/colorful-language/issues/283) (open). Publication authority [#154](https://github.com/flyingrobots/colorful-language/issues/154) is closed; the Homebrew follow-up [#37](https://github.com/flyingrobots/colorful-language/issues/37) is open.
+- Annotated `v0.4.0` tag: available. Tag object `ed2fd33febf5486ac0f5e0e100e328560b6c2f34` resolves to commit `bc17f09d6dec7a5fd7418a26c8f5d7066795583f`. It was pushed on 2026-11-24 (Pacific time) on the owner's authorization ([#345](https://github.com/flyingrobots/colorful-language/issues/345)).
+- Tag workflow: publish workflow run [45537925550](https://github.com/flyingrobots/colorful-language/actions/runs/45537925550) failed in the `Validate release admission` job at the step `Self-test release packet policy`, because the packet check then rejected a pre-publication witness on the tagged commit ([#370](https://github.com/flyingrobots/colorful-language/issues/370)). The native-binary and build-and-publish jobs were skipped. No crate, archive, VSIX, or GitHub Release was published for `v0.4.0`.
 
 ## Pre-publication evidence
 
@@ -61,10 +32,7 @@ after its command or public oracle has been observed.
 
 Evidence state: not applicable.
 
-Publication of `v0.4.0` was abandoned, so no publication evidence will be
-recorded here. The Status section records the failed tag workflow run, and the
-Retrospective section records what happened. Evidence for each surface below
-belongs to the `v0.4.1` witness instead.
+Publication of `v0.4.0` was abandoned, so no publication evidence will be recorded here. The Status section records the failed tag workflow run, and the Retrospective section records what happened. Evidence for each surface below belongs to the `v0.4.1` witness instead.
 
 | Surface | Result for `v0.4.0` |
 | --- | --- |
@@ -80,9 +48,7 @@ belongs to the `v0.4.1` witness instead.
 
 Evidence state: not applicable.
 
-Nothing from `v0.4.0` reached a public channel, so there is nothing to verify
-publicly. Clean installation, checksum and provenance checks, and the rollback
-or patch-forward rehearsal belong to the `v0.4.1` witness.
+Nothing from `v0.4.0` reached a public channel, so there is nothing to verify publicly. Clean installation, checksum and provenance checks, and the rollback or patch-forward rehearsal belong to the `v0.4.1` witness.
 
 ## Retrospective
 
@@ -90,55 +56,11 @@ Evidence state: completed.
 
 Retrospective status: completed.
 
-Recorded on 2026-11-25 for
-[#387](https://github.com/flyingrobots/colorful-language/issues/387), after
-the publication was abandoned.
+Recorded on 2026-11-25 for [#387](https://github.com/flyingrobots/colorful-language/issues/387), after the publication was abandoned.
 
-- Planned versus actual: the plan was to publish the reviewed v0.4.0 scope
-  from the annotated tag through the tag workflow: eight crates, three native
-  archives, the VSIX, the Zed source archive, the Homebrew formula asset, two
-  SBOMs, and a GitHub Release. The tag was pushed on 2026-11-24 (Pacific time)
-  at `bc17f09d6dec7a5fd7418a26c8f5d7066795583f`. Its publish workflow run
-  [45537925550](https://github.com/flyingrobots/colorful-language/actions/runs/45537925550)
-  failed in the `Validate release admission` job at the step
-  `Self-test release packet policy`, and the native-binary and
-  build-and-publish jobs were skipped. Nothing was published: on 2026-11-25
-  the newest GitHub Release is `v0.3.0`, no GitHub Release exists for
-  `v0.4.0`, seven of the eight crates are at 0.3.0 on crates.io with no 0.4.0
-  version, and `colorful-projection` has no crates.io release. None of the
-  must-ship, may-slip, or excluded scope reached users.
-- Fallout: the cause was in the tagged tree. Its packet check rejected a
-  `pre-publication` witness once the target tag resolved, including on the
-  tagged commit itself, so no release could pass its own admission; the rule
-  had never run in a tag workflow
-  ([#370](https://github.com/flyingrobots/colorful-language/issues/370)).
-  Because a tag run uses the workflow and scripts of the tagged commit, a
-  rerun of the same tag cannot pass, and the tag is kept rather than moved.
-  The same rule also failed the required documentation check on `main` until
-  #370 was fixed. Users saw no change: 0.3.0 stays the installable release.
-- Repeatable wins: admission failed closed before any build, attestation, or
-  publication step, so no partial release reached a registry or the GitHub
-  Release page. Final preflight had passed at the tagged commit, and the
-  [skipped-publication map](../../workflows/release-process/skipped-v0.4.0-publication-map.md)
-  reproduced the failure in a clone checked out at the tag (experiment E11).
-- Process changes: the `tagged` witness phase
-  ([#370](https://github.com/flyingrobots/colorful-language/issues/370));
-  a release workflow dry-run mode
-  ([#374](https://github.com/flyingrobots/colorful-language/issues/374)), with
-  a green dry run on `main` recorded on #374
-  ([run 45762319581](https://github.com/flyingrobots/colorful-language/actions/runs/45762319581),
-  at `e974103727ac3e98ce44e6a1036eba4553f117a8`); the runbook entry for a tag
-  whose own tree cannot pass admission
-  ([#384](https://github.com/flyingrobots/colorful-language/issues/384)); the
-  predecessor rule judged by the phase rules
-  ([#383](https://github.com/flyingrobots/colorful-language/issues/383));
-  `fuzz/Cargo.lock` listed as a release version source
-  ([#385](https://github.com/flyingrobots/colorful-language/issues/385)); and
-  this terminal `abandoned` phase
-  ([#387](https://github.com/flyingrobots/colorful-language/issues/387)).
-- Next recommendation: release the same work as `v0.4.1` through
-  [#388](https://github.com/flyingrobots/colorful-language/issues/388), with
-  `v0.4.0` as the scope baseline and `v0.3.0` as the baseline for user-facing
-  notes ([#380](https://github.com/flyingrobots/colorful-language/issues/380)),
-  and a second green dry run on the prepared v0.4.1 tree before its tag.
+- Planned versus actual: the plan was to publish the reviewed v0.4.0 scope from the annotated tag through the tag workflow: eight crates, three native archives, the VSIX, the Zed source archive, the Homebrew formula asset, two SBOMs, and a GitHub Release. The tag was pushed on 2026-11-24 (Pacific time) at `bc17f09d6dec7a5fd7418a26c8f5d7066795583f`. Its publish workflow run [45537925550](https://github.com/flyingrobots/colorful-language/actions/runs/45537925550) failed in the `Validate release admission` job at the step `Self-test release packet policy`, and the native-binary and build-and-publish jobs were skipped. Nothing was published: on 2026-11-25 the newest GitHub Release is `v0.3.0`, no GitHub Release exists for `v0.4.0`, seven of the eight crates are at 0.3.0 on crates.io with no 0.4.0 version, and `colorful-projection` has no crates.io release. None of the must-ship, may-slip, or excluded scope reached users.
+- Fallout: the cause was in the tagged tree. Its packet check rejected a `pre-publication` witness once the target tag resolved, including on the tagged commit itself, so no release could pass its own admission; the rule had never run in a tag workflow ([#370](https://github.com/flyingrobots/colorful-language/issues/370)). Because a tag run uses the workflow and scripts of the tagged commit, a rerun of the same tag cannot pass, and the tag is kept rather than moved. The same rule also failed the required documentation check on `main` until #370 was fixed. Users saw no change: 0.3.0 stays the installable release.
+- Repeatable wins: admission failed closed before any build, attestation, or publication step, so no partial release reached a registry or the GitHub Release page. Final preflight had passed at the tagged commit, and the [skipped-publication map](../../workflows/release-process/skipped-v0.4.0-publication-map.md) reproduced the failure in a clone checked out at the tag (experiment E11).
+- Process changes: the `tagged` witness phase ([#370](https://github.com/flyingrobots/colorful-language/issues/370)); a release workflow dry-run mode ([#374](https://github.com/flyingrobots/colorful-language/issues/374)), with a green dry run on `main` recorded on #374 ([run 45762319581](https://github.com/flyingrobots/colorful-language/actions/runs/45762319581), at `e974103727ac3e98ce44e6a1036eba4553f117a8`); the runbook entry for a tag whose own tree cannot pass admission ([#384](https://github.com/flyingrobots/colorful-language/issues/384)); the predecessor rule judged by the phase rules ([#383](https://github.com/flyingrobots/colorful-language/issues/383)); `fuzz/Cargo.lock` listed as a release version source ([#385](https://github.com/flyingrobots/colorful-language/issues/385)); and this terminal `abandoned` phase ([#387](https://github.com/flyingrobots/colorful-language/issues/387)).
+- Next recommendation: release the same work as `v0.4.1` through [#388](https://github.com/flyingrobots/colorful-language/issues/388), with `v0.4.0` as the scope baseline and `v0.3.0` as the baseline for user-facing notes ([#380](https://github.com/flyingrobots/colorful-language/issues/380)), and a second green dry run on the prepared v0.4.1 tree before its tag.
 - Forward version: v0.4.1.

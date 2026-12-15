@@ -1,15 +1,13 @@
 # colorful-language v0.3.0 — Verification Witness
 
-Record of the release execution. Never claim success for a step not directly
-run and observed.
+Record of the release execution. Never claim success for a step not directly run and observed.
 
 ## Discovery
 
 - Target version: `0.3.0`
 - Branch (prep): `release/v0.3.0`
 - Merge target: `origin/main` at `fb818a5`
-- Sync state after `git fetch origin main --tags`: ahead 4, behind 0 against
-  `origin/main`
+- Sync state after `git fetch origin main --tags`: ahead 4, behind 0 against `origin/main`
 - Workspace version (`Cargo.toml`): `0.3.0`
 - Latest existing `v*` tag before prep: `v0.2.1`
 - Previous completed release: `v0.2.1`
@@ -30,9 +28,7 @@ Run on the prep branch before opening the release PR. Record exit status.
 | Workflows | `actionlint .github/workflows/*.yml` | ✅ pass |
 | Whitespace | `git diff --check "$(git hash-object -t tree /dev/null)" HEAD` | ✅ pass |
 
-After adopting the repo-local Continuum release profile, the unified release-prep
-script was run on `docs/adapt-release-lifecycle` before opening the follow-up PR
-that carries the profile and guard changes:
+After adopting the repo-local Continuum release profile, the unified release-prep script was run on `docs/adapt-release-lifecycle` before opening the follow-up PR that carries the profile and guard changes:
 
 | Step | Command | Result |
 | --- | --- | --- |
@@ -41,8 +37,7 @@ that carries the profile and guard changes:
 
 ## Supplemental witnesses
 
-These commands mirror CI surfaces that are not repeated by the tag-triggered
-release workflow.
+These commands mirror CI surfaces that are not repeated by the tag-triggered release workflow.
 
 | Surface | Command | Result |
 | --- | --- | --- |
@@ -54,8 +49,7 @@ release workflow.
 | VS Code source extension | `npm ci && npm run compile` in `editors/vscode` | ✅ pass. |
 | Zed source extension | `cargo build --manifest-path editors/zed/Cargo.toml --target wasm32-wasip1 --locked` | ✅ pass. |
 
-PR CI also records hosted evidence for these non-tag surfaces through the
-`IR cross-language round-trip witness` and `Editor integrations (compile)` jobs.
+PR CI also records hosted evidence for these non-tag surfaces through the `IR cross-language round-trip witness` and `Editor integrations (compile)` jobs.
 
 ## crates.io dry-run
 
@@ -99,23 +93,14 @@ Run after PR #55 merged and before the public tag was pushed.
 
 ## Non-blocking notes
 
-- Release binaries are `x86_64-unknown-linux-gnu` only; macOS/Windows/aarch64
-  artifacts are a future cross-build addition.
+- Release binaries are `x86_64-unknown-linux-gnu` only; macOS/Windows/aarch64 artifacts are a future cross-build addition.
 - Homebrew packaging is tracked separately.
 
 ## Retrospective
 
-Retrospective status: completed on 2026-07-29 from the release evidence above.
-This dated addition closes the historical release-train record without changing
-the immutable v0.3.0 tag or published bytes.
+Retrospective status: completed on 2026-07-29 from the release evidence above. This dated addition closes the historical release-train record without changing the immutable v0.3.0 tag or published bytes.
 
-- **Planned versus actual:** the open-class noun, verb, adjective, and adverb
-  roles, diagnostic JSON, seven crates, and source editor integrations shipped;
-  packaged marketplace distribution remained outside the release.
-- **Publication outcome:** the tag workflow, crates.io packages, Linux archive,
-  GitHub Release, and recorded CLI/LSP installation oracles passed.
-- **Fallout:** the witness recorded a Linux-only binary matrix and deferred
-  Homebrew packaging; no broader platform or editor-marketplace claim was made.
-- **Next recommendation:** harden public contract boundaries, extend the native
-  and editor distribution matrix, and require reproducible evidence before
-  deeper language expansion.
+- **Planned versus actual:** the open-class noun, verb, adjective, and adverb roles, diagnostic JSON, seven crates, and source editor integrations shipped; packaged marketplace distribution remained outside the release.
+- **Publication outcome:** the tag workflow, crates.io packages, Linux archive, GitHub Release, and recorded CLI/LSP installation oracles passed.
+- **Fallout:** the witness recorded a Linux-only binary matrix and deferred Homebrew packaging; no broader platform or editor-marketplace claim was made.
+- **Next recommendation:** harden public contract boundaries, extend the native and editor distribution matrix, and require reproducible evidence before deeper language expansion.

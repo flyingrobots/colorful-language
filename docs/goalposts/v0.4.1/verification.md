@@ -1,45 +1,19 @@
 # colorful-language v0.4.1 — Verification Witness
 
-This witness is append-only release evidence. A step is marked complete only
-after its command or public oracle has been observed.
+This witness is append-only release evidence. A step is marked complete only after its command or public oracle has been observed.
 
 ## Status
 
 - Target version: `0.4.1`
 - Previous public tag: `v0.4.0`
-- Previous tag status: `v0.4.0` was tagged and never published, and
-  the last published release is `v0.3.0`. The annotated `v0.4.0` tag points at
-  `bc17f09d6dec7a5fd7418a26c8f5d7066795583f`; its publish workflow failed at
-  admission validation, and its witness is at the terminal `abandoned` phase
-  with `v0.4.1` named as the version that carries its work forward
-  ([v0.4.0 witness](../v0.4.0/verification.md)). Scope is reconciled against
-  `v0.4.0`; the user-facing notes and the changelog preface describe the
-  upgrade from `v0.3.0`, as the owner decided on
-  [#380](https://github.com/flyingrobots/colorful-language/issues/380).
-- Release phase: abandoned. Publication of `v0.4.1` was abandoned: the tag
-  is kept, neither moved nor rerun, because its publish workflow run
-  [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064)
-  failed in `Build and publish release` during `cargo publish -p colorful-core
-  --locked` when `crates/colorful-core/sbom.json` was left uncommitted in the
-  working directory, and the fix
-  ([PR #448](https://github.com/flyingrobots/colorful-language/pull/448)) landed
-  on `main` after `v0.4.1`. `v0.4.2` carries this work forward.
-- Release-preparation issue:
-  [#388](https://github.com/flyingrobots/colorful-language/issues/388)
-- Release tracker: `[release] v0.4.1` does not exist yet. It is created from
-  the reviewed packet after merge, and the `v0.4.0` tracker
-  [#283](https://github.com/flyingrobots/colorful-language/issues/283) is then
-  closed as superseded, as the owner decided on
-  [#381](https://github.com/flyingrobots/colorful-language/issues/381).
-- Annotated `v0.4.1` tag: available. Tag object
-  `7de36ea46386fb8b04ae670d12ac7789afb78c1a` resolves to commit
-  `3cd27722cf63e2abc8843f977124859ac682f59a`.
-- Tag workflow: publish workflow run
-  [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064)
-  failed in the `Build and publish release` job during `cargo publish -p
-  colorful-core --locked` because `crates/colorful-core/sbom.json` was left
-  uncommitted in the working directory. No crate, archive, VSIX, or GitHub
-  Release was published for `v0.4.1`.
+- Previous tag status: `v0.4.0` was tagged and never published, and the last published release is `v0.3.0`. The annotated `v0.4.0` tag points at `bc17f09d6dec7a5fd7418a26c8f5d7066795583f`; its publish workflow failed at admission validation, and its witness is at the terminal `abandoned` phase with `v0.4.1` named as the version that carries its work forward ([v0.4.0 witness](../v0.4.0/verification.md)). Scope is reconciled against `v0.4.0`; the user-facing notes and the changelog preface describe the upgrade from `v0.3.0`, as the owner decided on [#380](https://github.com/flyingrobots/colorful-language/issues/380).
+- Release phase: abandoned. Publication of `v0.4.1` was abandoned: the tag is kept, neither moved nor rerun, because its publish workflow run [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064) failed in `Build and publish release` during `cargo publish -p colorful-core
+  --locked` when `crates/colorful-core/sbom.json` was left uncommitted in the working directory, and the fix ([PR #448](https://github.com/flyingrobots/colorful-language/pull/448)) landed on `main` after `v0.4.1`. `v0.4.2` carries this work forward.
+- Release-preparation issue: [#388](https://github.com/flyingrobots/colorful-language/issues/388)
+- Release tracker: `[release] v0.4.1` does not exist yet. It is created from the reviewed packet after merge, and the `v0.4.0` tracker [#283](https://github.com/flyingrobots/colorful-language/issues/283) is then closed as superseded, as the owner decided on [#381](https://github.com/flyingrobots/colorful-language/issues/381).
+- Annotated `v0.4.1` tag: available. Tag object `7de36ea46386fb8b04ae670d12ac7789afb78c1a` resolves to commit `3cd27722cf63e2abc8843f977124859ac682f59a`.
+- Tag workflow: publish workflow run [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064) failed in the `Build and publish release` job during `cargo publish -p
+  colorful-core --locked` because `crates/colorful-core/sbom.json` was left uncommitted in the working directory. No crate, archive, VSIX, or GitHub Release was published for `v0.4.1`.
 
 ## Pre-publication evidence
 
@@ -60,10 +34,7 @@ after its command or public oracle has been observed.
 
 Evidence state: not applicable.
 
-Publication of `v0.4.1` was abandoned, so no publication evidence will be
-recorded here. The Status section records the failed tag workflow run, and the
-Retrospective section records what happened. Evidence for each surface below
-belongs to the `v0.4.2` witness instead.
+Publication of `v0.4.1` was abandoned, so no publication evidence will be recorded here. The Status section records the failed tag workflow run, and the Retrospective section records what happened. Evidence for each surface below belongs to the `v0.4.2` witness instead.
 
 | Surface | Result for `v0.4.1` |
 | --- | --- |
@@ -79,9 +50,7 @@ belongs to the `v0.4.2` witness instead.
 
 Evidence state: not applicable.
 
-Nothing from `v0.4.1` reached a public channel, so there is nothing to verify
-publicly. Clean installation, checksum and provenance checks, and the
-patch-forward rehearsal belong to the `v0.4.2` witness.
+Nothing from `v0.4.1` reached a public channel, so there is nothing to verify publicly. Clean installation, checksum and provenance checks, and the patch-forward rehearsal belong to the `v0.4.2` witness.
 
 ## Retrospective
 
@@ -89,23 +58,11 @@ Evidence state: completed.
 
 Retrospective status: completed.
 
-Recorded on 2026-12-13 for
-[#453](https://github.com/flyingrobots/colorful-language/issues/453), after
-the publication was abandoned.
+Recorded on 2026-12-13 for [#453](https://github.com/flyingrobots/colorful-language/issues/453), after the publication was abandoned.
 
-- Planned versus actual: the plan was to publish the reconciled v0.4.1 scope
-  from the annotated tag `v0.4.1` (`3cd27722cf63e2abc8843f977124859ac682f59a`).
-  Its publish workflow run
-  [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064)
-  failed in `Build and publish release` during `cargo publish -p colorful-core
-  --locked` because `Generate SBOM` ran `cargo cyclonedx --all` and left
-  `crates/*/sbom.json` untracked in the working directory. Nothing was
-  published: `v0.3.0` remains the latest published release.
-- Fallout: `v0.4.1` could not be rerun from its immutable tag. After `v0.4.1`,
-  `PR #445` advanced this witness to `tagged` and bumped `serde_json` to
-  `1.0.157` across the Cargo lockfiles, and `PR #448` cleaned up
-  `crates/*/sbom.json` before `cargo publish` in `.github/workflows/release.yml`.
-- Repeatable wins: `cargo publish --locked` failed closed on the dirty tree
-  before any crate or GitHub Release was published.
+- Planned versus actual: the plan was to publish the reconciled v0.4.1 scope from the annotated tag `v0.4.1` (`3cd27722cf63e2abc8843f977124859ac682f59a`). Its publish workflow run [45793654064](https://github.com/flyingrobots/colorful-language/actions/runs/45793654064) failed in `Build and publish release` during `cargo publish -p colorful-core
+  --locked` because `Generate SBOM` ran `cargo cyclonedx --all` and left `crates/*/sbom.json` untracked in the working directory. Nothing was published: `v0.3.0` remains the latest published release.
+- Fallout: `v0.4.1` could not be rerun from its immutable tag. After `v0.4.1`, `PR #445` advanced this witness to `tagged` and bumped `serde_json` to `1.0.157` across the Cargo lockfiles, and `PR #448` cleaned up `crates/*/sbom.json` before `cargo publish` in `.github/workflows/release.yml`.
+- Repeatable wins: `cargo publish --locked` failed closed on the dirty tree before any crate or GitHub Release was published.
 - Next recommendation: prepare and publish `v0.4.2` from current `main`.
 - Forward version: v0.4.2.

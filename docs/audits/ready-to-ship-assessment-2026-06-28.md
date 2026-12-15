@@ -1,17 +1,8 @@
 # Ready-to-Ship Assessment (Exhaustive Mode) — `colorful-language`
 
-> **Historical snapshot.** This audit is a point-in-time record of the codebase
-> as of 2026-06-28. Its headline finding and single release blocker — the
-> `panic!` in `visual_role_for` (`crates/colorful-ir/src/vocabulary.rs`) — was
-> fixed shortly after this audit was written: the function now returns
-> `Option<VisualRole>` instead of panicking, and `colorful-cli`/`colorful-lsp`
-> propagate `None` to "no styling." Read the analysis below as the reasoning
-> that led to that fix, not as a description of the current codebase.
+> **Historical snapshot.** This audit is a point-in-time record of the codebase as of 2026-06-28. Its headline finding and single release blocker — the `panic!` in `visual_role_for` (`crates/colorful-ir/src/vocabulary.rs`) — was fixed shortly after this audit was written: the function now returns `Option<VisualRole>` instead of panicking, and `colorful-cli`/`colorful-lsp` propagate `None` to "no styling." Read the analysis below as the reasoning that led to that fix, not as a description of the current codebase.
 
-**Date:** 2026-06-28
-**Role:** Senior Principal Software Auditor (long-term maintenance risk + deployment feasibility)
-**Scope:** Full Rust workspace at `flyingrobots/colorful-language`, `v0.3.0`. 7 crates, ~5.9k LOC, 125 tests, strict CI.
-**Headline:** This codebase is **already shipped and is production-grade.** There are no data-loss or memory-safety ship-stoppers. The single defensible release blocker is a runtime `panic!` on the live token-projection path that can crash the CLI and the long-running LSP on unusual input.
+**Date:** 2026-06-28 **Role:** Senior Principal Software Auditor (long-term maintenance risk + deployment feasibility) **Scope:** Full Rust workspace at `flyingrobots/colorful-language`, `v0.3.0`. 7 crates, ~5.9k LOC, 125 tests, strict CI. **Headline:** This codebase is **already shipped and is production-grade.** There are no data-loss or memory-safety ship-stoppers. The single defensible release blocker is a runtime `panic!` on the live token-projection path that can crash the CLI and the long-running LSP on unusual input.
 
 ---
 

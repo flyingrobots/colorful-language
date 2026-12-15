@@ -1,7 +1,6 @@
 # colorful-language v0.2.1 — Verification Witness
 
-Record of the release execution. Never claim success for a step not directly
-run and observed.
+Record of the release execution. Never claim success for a step not directly run and observed.
 
 ## Discovery
 
@@ -30,8 +29,7 @@ Run on the prep branch before opening the release PR. Record exit status.
 
 ## Supplemental witnesses
 
-These commands mirror CI surfaces that are not repeated by the tag-triggered
-release workflow.
+These commands mirror CI surfaces that are not repeated by the tag-triggered release workflow.
 
 | Surface | Command | Result |
 | --- | --- | --- |
@@ -46,11 +44,7 @@ release workflow.
 | --- | --- | --- |
 | `colorful-core` | `cargo publish --dry-run -p colorful-core --locked` | ✅ pass; packaged 5 files and verified `colorful-core v0.2.1`. |
 
-Dependent crate dry-runs cannot complete before `colorful-core v0.2.1` exists on
-crates.io. The package witness verifies every crate from extracted package
-tarballs before the release PR merges and before the tag workflow publishes. It
-also verifies that the package-local `colorful-ir` contract inputs match the root
-contract sources byte-for-byte.
+Dependent crate dry-runs cannot complete before `colorful-core v0.2.1` exists on crates.io. The package witness verifies every crate from extracted package tarballs before the release PR merges and before the tag workflow publishes. It also verifies that the package-local `colorful-ir` contract inputs match the root contract sources byte-for-byte.
 
 ## Tag and publish
 
@@ -79,5 +73,4 @@ Observed after PR #33 merged and tag `v0.2.1` was pushed.
 
 ## Non-blocking notes
 
-- Release binaries are `x86_64-unknown-linux-gnu` only; macOS/Windows/aarch64
-  artifacts are a future cross-build addition.
+- Release binaries are `x86_64-unknown-linux-gnu` only; macOS/Windows/aarch64 artifacts are a future cross-build addition.

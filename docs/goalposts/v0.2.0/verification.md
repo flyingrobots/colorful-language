@@ -1,7 +1,6 @@
 # colorful-language v0.2.0 — Verification Witness
 
-Record of the release execution. Never claim success for a step not directly
-run and observed.
+Record of the release execution. Never claim success for a step not directly run and observed.
 
 ## Discovery
 
@@ -28,8 +27,7 @@ Run on the prep branch before opening the release PR. Record exit status.
 
 ## Supplemental witnesses
 
-These commands mirror CI surfaces that are not repeated by the tag-triggered
-release workflow.
+These commands mirror CI surfaces that are not repeated by the tag-triggered release workflow.
 
 | Surface | Command | Result |
 | --- | --- | --- |
@@ -46,29 +44,18 @@ release workflow.
 
 ## Tag and publish
 
-Failed on 2026-06-24. The tag workflow verified the tag was on `main`, passed the
-Rust final guard, and then stopped during `Publish to crates.io` while verifying
-the `colorful-ir` package tarball.
+Failed on 2026-06-24. The tag workflow verified the tag was on `main`, passed the Rust final guard, and then stopped during `Publish to crates.io` while verifying the `colorful-ir` package tarball.
 
 - Release commit SHA: `088b7b7281d5e246ce8b61911ee7792aaa007d2e`
 - Tag `v0.2.0` SHA: `d88381ed063b8b9c01f82209a6a114d79b8188ec`
-- `Release` workflow run:
-  <https://github.com/flyingrobots/colorful-language/actions/runs/28085545997>
-- Failed job:
-  <https://github.com/flyingrobots/colorful-language/actions/runs/28085545997/job/83150525231>
-- Failure: `colorful-ir` used `include_str!` for root-level `contracts/` files
-  that were not present in the crate package tarball.
-- crates.io @ 0.2.0:
-  [colorful-core](https://crates.io/crates/colorful-core),
-  [colorful-lexicon](https://crates.io/crates/colorful-lexicon), and
-  [colorful-parse](https://crates.io/crates/colorful-parse) published before the
-  workflow stopped.
-- Not published at 0.2.0:
-  `colorful-ir`, `colorful-lint`, `colorful-cli`, and `colorful-lsp`.
+- `Release` workflow run: <https://github.com/flyingrobots/colorful-language/actions/runs/28085545997>
+- Failed job: <https://github.com/flyingrobots/colorful-language/actions/runs/28085545997/job/83150525231>
+- Failure: `colorful-ir` used `include_str!` for root-level `contracts/` files that were not present in the crate package tarball.
+- crates.io @ 0.2.0: [colorful-core](https://crates.io/crates/colorful-core), [colorful-lexicon](https://crates.io/crates/colorful-lexicon), and [colorful-parse](https://crates.io/crates/colorful-parse) published before the workflow stopped.
+- Not published at 0.2.0: `colorful-ir`, `colorful-lint`, `colorful-cli`, and `colorful-lsp`.
 - GitHub Release: not created.
 - Recovery: `v0.2.1`.
 
 ## Non-blocking notes
 
-- Release binaries are `x86_64-unknown-linux-gnu` only; macOS/Windows/aarch64
-  artifacts are a future cross-build addition.
+- Release binaries are `x86_64-unknown-linux-gnu` only; macOS/Windows/aarch64 artifacts are a future cross-build addition.
