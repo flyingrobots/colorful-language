@@ -385,16 +385,54 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
           notes="docs/goalposts/${GITHUB_REF_NAME}/release.md"
+          combined="${RUNNER_TEMP}/release-notes.md"
+          cat <<EOF > "$combined"
+          ## Quick Install
+
+          ### Interactive installer (CLI + LSP + editors)
+
+          Installs \`colorful\` + \`colorful-lsp\` and configures your editor (**VS Code**, **Cursor**, **Zed**, **Neovim**, **Helix**, **Emacs**, **Sublime**, or **Kate**):
+
+          \`\`\`bash
+          bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh) --version "${GITHUB_REF_NAME#v}"
+          \`\`\`
+
+          Or specify an editor directly (e.g., \`cli\`, \`vscode\`, \`cursor\`, \`zed\`, \`neovim\`, \`helix\`, \`emacs\`, \`sublime\`, \`kate\`):
+
+          \`\`\`bash
+          curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh | bash -s -- --editor vscode --version "${GITHUB_REF_NAME#v}"
+          \`\`\`
+
+          ### Cargo (crates.io)
+
+          \`\`\`bash
+          cargo install colorful-cli colorful-lsp
+          \`\`\`
+
+          ### Editor packages in this release
+
+          - **VS Code / Cursor:** download \`colorful-language-${version}.vsix\` below and run \`code --install-extension colorful-language-${version}.vsix\` (or \`cursor --install-extension ...\`).
+          - **Zed:** download \`colorful-language-${GITHUB_REF_NAME}-zed-source.tar.gz\`, extract it, and install as a dev extension in Zed (\`zed: install dev extension\`).
+          - **Neovim, Helix, Emacs, Sublime, Kate:** install \`colorful-lsp\` and copy the LSP config from [\`editors/README.md\`](https://github.com/flyingrobots/colorful-language/blob/${GITHUB_REF_NAME}/editors/README.md) (or run \`scripts/install.sh --editor <name>\`).
+
+          ---
+          EOF
           if [ -f "$notes" ]; then
+            {
+              printf '\n<details>\n<summary>Release Packet & Verification Details</summary>\n\n'
+              cat "$notes"
+              printf '\n</details>\n'
+            } >> "$combined"
             gh release create "$GITHUB_REF_NAME" \
               --title "colorful-language ${GITHUB_REF_NAME}" \
-              --notes-file "$notes" \
+              --notes-file "$combined" \
               dist/*
           else
             gh release create "$GITHUB_REF_NAME" \
               --title "colorful-language ${GITHUB_REF_NAME}" \
-              --generate-notes \
+              --notes-file "$combined" \
               dist/*
           fi
 
