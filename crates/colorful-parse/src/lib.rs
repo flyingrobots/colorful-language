@@ -146,8 +146,7 @@ impl Parser for ProseParser {
         // rather than leaking into the next one.
         let mut pending_flush = false;
         let mut quote_counts = [0usize; 8];
-        let mut absorbed_straight_double = false;
-        let mut absorbed_straight_single = false;
+        let mut absorbed_closing_quote = false;
         let mut prev_word_end: Option<usize> = None;
 
         let mut lexer = Tok::lexer(text);
@@ -169,8 +168,9 @@ impl Parser for ProseParser {
             };
             let is_closer = match quote_info {
                 Some((true, _)) => true,
-                Some((false, QuoteStyle::StraightDouble)) => !absorbed_straight_double,
-                Some((false, QuoteStyle::StraightSingle)) => !absorbed_straight_single,
+                Some((false, QuoteStyle::StraightDouble | QuoteStyle::StraightSingle)) => {
+                    !absorbed_closing_quote
+                }
                 Some((false, _)) => false,
                 None => matches!(token_text, ")" | "]" | "}"),
             };
@@ -183,11 +183,7 @@ impl Parser for ProseParser {
                             let idx = style as usize;
                             quote_counts[idx] = quote_counts[idx].saturating_sub(1);
                         }
-                        if style == QuoteStyle::StraightDouble {
-                            absorbed_straight_double = true;
-                        } else if style == QuoteStyle::StraightSingle {
-                            absorbed_straight_single = true;
-                        }
+                        absorbed_closing_quote = true;
                     }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
@@ -200,8 +196,7 @@ impl Parser for ProseParser {
                     parts: std::mem::take(&mut parts),
                 });
                 pending_flush = false;
-                absorbed_straight_double = false;
-                absorbed_straight_single = false;
+                absorbed_closing_quote = false;
             }
 
             if let Some((is_closing, style)) = quote_info {
@@ -502,6 +497,22 @@ mod tests {
                     punct(20, 22),
                 ]
             )]
+        );
+        // Mixed typographic closer followed by straight opener: “One.”"Two."
+        assert_eq!(
+            parse("\u{201C}One.\u{201D}\"Two.\""),
+            vec![
+                sentence(
+                    0,
+                    10,
+                    vec![punct(0, 3), word(3, 6), punct(6, 7), punct(7, 10)]
+                ),
+                sentence(
+                    10,
+                    16,
+                    vec![punct(10, 11), word(11, 14), punct(14, 15), punct(15, 16)]
+                ),
+            ]
         );
     }
 
