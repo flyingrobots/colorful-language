@@ -24,7 +24,9 @@ import DialogContent from '@/components/ui/DialogContent.vue';
 import DialogDescription from '@/components/ui/DialogDescription.vue';
 import DialogTitle from '@/components/ui/DialogTitle.vue';
 import DialogTrigger from '@/components/ui/DialogTrigger.vue';
-import Kbd from '@/components/ui/Kbd.vue';
+import HoverCard from '@/components/ui/HoverCard.vue';
+import HoverCardContent from '@/components/ui/HoverCardContent.vue';
+import HoverCardTrigger from '@/components/ui/HoverCardTrigger.vue';
 import Tabs from '@/components/ui/Tabs.vue';
 import TabsContent from '@/components/ui/TabsContent.vue';
 import TabsList from '@/components/ui/TabsList.vue';
@@ -213,6 +215,10 @@ function stepTokenSelection(delta: number) {
 }
 
 function handleTokenKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    selectedOccurrenceId.value = null;
+    return;
+  }
   if (event.key === 'ArrowRight' || event.key === 'l' || event.key === 'j') {
     event.preventDefault();
     stepTokenSelection(1);
@@ -552,89 +558,79 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
               <template v-else>
                 <template v-for="seg in segments" :key="seg.key">
                   <span v-if="seg.kind === 'gap'">{{ seg.text }}</span>
-                  <button
+                  <HoverCard
                     v-else-if="seg.token"
-                    type="button"
-                    :aria-pressed="selectedToken?.occurrenceId === seg.token.occurrenceId"
-                    :aria-label="`${seg.text}: ${seg.token.detailLabel}`"
-                    :class="[
-                      'inline appearance-none bg-transparent border-0 p-0 m-0 rounded-none font-[inherit] leading-[inherit] tracking-[inherit] cursor-pointer hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:underline focus-visible:underline-offset-4',
-                      seg.token.swatchClass,
-                      activeCategoryFilter && activeCategoryFilter !== seg.token.category
-                        ? 'opacity-25'
-                        : 'opacity-100',
-                      selectedToken?.occurrenceId === seg.token.occurrenceId
-                        ? 'selected-rainbow-border'
-                        : '',
-                    ]"
-                    @click="selectedOccurrenceId = seg.token.occurrenceId"
-                  >{{ seg.text }}</button>
+                    :open="selectedToken?.occurrenceId === seg.token.occurrenceId ? true : undefined"
+                    :open-delay="180"
+                    :close-delay="100"
+                  >
+                    <HoverCardTrigger as-child>
+                      <button
+                        type="button"
+                        :aria-pressed="selectedToken?.occurrenceId === seg.token.occurrenceId"
+                        :aria-label="`${seg.text}: ${seg.token.detailLabel}`"
+                        :class="[
+                          'inline appearance-none bg-transparent border-0 p-0 m-0 rounded-none font-[inherit] leading-[inherit] tracking-[inherit] cursor-pointer hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:underline focus-visible:underline-offset-4',
+                          seg.token.swatchClass,
+                          activeCategoryFilter && activeCategoryFilter !== seg.token.category
+                            ? 'opacity-25'
+                            : 'opacity-100',
+                          selectedToken?.occurrenceId === seg.token.occurrenceId
+                            ? 'selected-rainbow-border'
+                            : '',
+                        ]"
+                        @click="
+                          selectedOccurrenceId =
+                            selectedOccurrenceId === seg.token.occurrenceId
+                              ? null
+                              : seg.token.occurrenceId
+                        "
+                      >{{ seg.text }}</button>
+                    </HoverCardTrigger>
+                    <HoverCardContent class="w-80">
+                      <div class="flex items-baseline justify-between gap-2 border-b border-border pb-2 mb-3">
+                        <div class="flex items-baseline gap-2 min-w-0">
+                          <span class="font-mono text-xs font-semibold text-foreground shrink-0">
+                            Word #{{ seg.token.occurrenceId }}
+                          </span>
+                          <code :class="['font-mono text-sm font-semibold truncate', seg.token.swatchClass]">
+                            {{ seg.token.surface }}
+                          </code>
+                        </div>
+                        <span class="font-mono text-[10px] text-muted-foreground shrink-0">
+                          {{ seg.token.byteRange.startUtf8 }}..{{ seg.token.byteRange.endUtf8 }} B
+                        </span>
+                      </div>
+                      <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                        <div class="col-span-2">
+                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Role</dt>
+                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.detailLabel }}</dd>
+                        </div>
+                        <div>
+                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Kind</dt>
+                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.tokenKind }}</dd>
+                        </div>
+                        <div>
+                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Class</dt>
+                          <dd class="mt-0.5 font-mono text-foreground break-all">{{ seg.token.lexicalClass ?? '—' }}</dd>
+                        </div>
+                        <div>
+                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Open</dt>
+                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.openClassKind ?? '—' }}</dd>
+                        </div>
+                        <div>
+                          <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Func</dt>
+                          <dd class="mt-0.5 font-mono text-foreground">{{ seg.token.functionKind ?? '—' }}</dd>
+                        </div>
+                      </dl>
+                    </HoverCardContent>
+                  </HoverCard>
                 </template>
               </template>
             </div>
 
-            <!-- Monospace Token Readout Strip -->
-            <div
-              v-if="selectedToken"
-              class="shrink-0 border-t border-border bg-muted/20"
-              aria-live="polite"
-            >
-              <div class="border-b border-border px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                  <span class="font-mono text-xs font-semibold text-foreground">
-                    Word #{{ selectedToken.occurrenceId }}
-                  </span>
-                  <code class="font-mono text-xs text-muted-foreground">
-                    {{ selectedToken.surface }}
-                  </code>
-                </div>
-                <div class="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Kbd>←</Kbd>
-                  <Kbd>→</Kbd>
-                  <span class="px-0.5">/</span>
-                  <Kbd>h</Kbd>
-                  <Kbd>l</Kbd>
-                </div>
-              </div>
-
-              <dl class="grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-border">
-                <div class="min-w-0 px-4 py-2.5">
-                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Role</dt>
-                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.detailLabel">
-                    {{ selectedToken.detailLabel }}
-                  </dd>
-                </div>
-                <div class="min-w-0 px-4 py-2.5">
-                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Kind</dt>
-                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.tokenKind">
-                    {{ selectedToken.tokenKind }}
-                  </dd>
-                </div>
-                <div class="min-w-0 px-4 py-2.5">
-                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">UTF-8</dt>
-                  <dd class="mt-0.5 font-mono text-xs tabular-nums truncate">
-                    {{ selectedToken.byteRange.startUtf8 }}..{{ selectedToken.byteRange.endUtf8 }}
-                  </dd>
-                </div>
-                <div class="min-w-0 px-4 py-2.5">
-                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Class</dt>
-                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.lexicalClass ?? '—'">
-                    {{ selectedToken.lexicalClass ?? '—' }}
-                  </dd>
-                </div>
-                <div class="min-w-0 px-4 py-2.5">
-                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Open</dt>
-                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.openClassKind ?? '—'">
-                    {{ selectedToken.openClassKind ?? '—' }}
-                  </dd>
-                </div>
-                <div class="min-w-0 px-4 py-2.5">
-                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Func</dt>
-                  <dd class="mt-0.5 font-mono text-xs truncate" :title="selectedToken.functionKind ?? '—'">
-                    {{ selectedToken.functionKind ?? '—' }}
-                  </dd>
-                </div>
-              </dl>
+            <div v-if="selectedToken" class="sr-only" aria-live="polite">
+              Word #{{ selectedToken.occurrenceId }} {{ selectedToken.surface }} {{ selectedToken.detailLabel }}
             </div>
           </TabsContent>
 
