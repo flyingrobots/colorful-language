@@ -159,9 +159,7 @@ impl Parser for ProseParser {
             let span = Span::new(range.start, range.end);
             let token_text = span.slice(text);
             let is_trailing_apostrophe = token_text == "'" && prev_word_end == Some(span.start);
-            let quote_info = if is_trailing_apostrophe
-                && quote_counts[QuoteStyle::StraightSingle as usize] == 0
-            {
+            let quote_info = if is_trailing_apostrophe {
                 None
             } else {
                 classify_quote(token_text, &quote_counts)
@@ -513,6 +511,27 @@ mod tests {
                     vec![punct(10, 11), word(11, 14), punct(14, 15), punct(15, 16)]
                 ),
             ]
+        );
+        // Possessive apostrophe inside single-quoted prose: 'The dogs' toys are "new."'
+        assert_eq!(
+            parse("'The dogs' toys are \"new.\"'"),
+            vec![sentence(
+                0,
+                27,
+                vec![
+                    punct(0, 1),
+                    word(1, 4),
+                    word(5, 9),
+                    punct(9, 10),
+                    word(11, 15),
+                    word(16, 19),
+                    punct(20, 21),
+                    word(21, 24),
+                    punct(24, 25),
+                    punct(25, 26),
+                    punct(26, 27),
+                ]
+            )]
         );
     }
 
