@@ -89,6 +89,28 @@ function renderBadge(text, variant, ctx) {
   return surfaceToString(badge(text, { variant, ctx }), ctx.style).trimEnd();
 }
 
+function renderKeycapLogo(useColor) {
+  const rows = [
+    { letters: ['c', 'o', 'l', 'o', 'r', 'f', 'u', 'l'], codes: [30, 31, 32, 33, 34, 35, 36, 37] },
+    { letters: ['l', 'a', 'n', 'g', 'u', 'a', 'g', 'e'], codes: [90, 91, 92, 93, 94, 95, 96, 97] },
+  ];
+  const lines = [];
+  for (const row of rows) {
+    let top = '';
+    let mid = '';
+    let bot = '';
+    row.letters.forEach((ch, i) => {
+      const c = useColor ? `\x1b[${row.codes[i]}m` : '';
+      const r = useColor ? '\x1b[0m' : '';
+      top += `${c}┌───┐${r}`;
+      mid += `${c}│ ${ch} │${r}`;
+      bot += `${c}└───┘${r}`;
+    });
+    lines.push(top, mid, bot);
+  }
+  return lines.join('\n');
+}
+
 function statusBox(lines, borderHex, ctx) {
   const useColor = ctx.mode === 'interactive' && !process.env.NO_COLOR;
   const body = lines.map((line) => colorProse(line, useColor)).join('\n');
@@ -307,11 +329,9 @@ async function main() {
   ];
 
   ctx.io.write('\n');
+  ctx.io.write(renderKeycapLogo(useColor) + '\n');
   ctx.io.write(
-    headerBox('Colorful Language', {
-      detail: `v${opts.version} · ${colorProse('Local grammar highlighting for prose and editors', useColor)}`,
-      ctx,
-    }) + '\n',
+    `  v${opts.version} · ${colorProse('Local grammar highlighting for prose and editors', useColor)}\n`,
   );
   ctx.io.write(
     `  ${renderBadge('Rust + LSP', 'info', ctx)}  ${renderBadge(opts.repo, 'muted', ctx)}\n\n`,
