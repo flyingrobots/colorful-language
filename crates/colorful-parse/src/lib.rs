@@ -53,6 +53,73 @@ enum Tok {
     Punct,
 }
 
+/// Quote styles tracked on a small stack so nested, multi-sentence, and
+/// direction-dependent quotations (such as `„…“` and `»…«`) know whether a
+/// trailing quote closes an open quotation or opens the next one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum QuoteStyle {
+    StraightDouble,
+    StraightSingle,
+    TypographicDouble,
+    TypographicSingle,
+    LowDouble,
+    LowSingle,
+    OutwardGuillemet,
+    InwardGuillemet,
+}
+
+fn classify_quote(token_text: &str, stack: &[QuoteStyle]) -> Option<(bool, QuoteStyle)> {
+    match token_text {
+        "\"" => {
+            if stack.last() == Some(&QuoteStyle::StraightDouble) {
+                Some((true, QuoteStyle::StraightDouble))
+            } else {
+                Some((false, QuoteStyle::StraightDouble))
+            }
+        }
+        "'" => {
+            if stack.last() == Some(&QuoteStyle::StraightSingle) {
+                Some((true, QuoteStyle::StraightSingle))
+            } else {
+                Some((false, QuoteStyle::StraightSingle))
+            }
+        }
+        "\u{201D}" => Some((true, QuoteStyle::TypographicDouble)),
+        "\u{2019}" => Some((true, QuoteStyle::TypographicSingle)),
+        "\u{201C}" => {
+            if stack.last() == Some(&QuoteStyle::LowDouble) {
+                Some((true, QuoteStyle::LowDouble))
+            } else {
+                Some((false, QuoteStyle::TypographicDouble))
+            }
+        }
+        "\u{2018}" => {
+            if stack.last() == Some(&QuoteStyle::LowSingle) {
+                Some((true, QuoteStyle::LowSingle))
+            } else {
+                Some((false, QuoteStyle::TypographicSingle))
+            }
+        }
+        "\u{201E}" => Some((false, QuoteStyle::LowDouble)),
+        "\u{201A}" => Some((false, QuoteStyle::LowSingle)),
+        "\u{00BB}" => {
+            if stack.last() == Some(&QuoteStyle::OutwardGuillemet) {
+                Some((true, QuoteStyle::OutwardGuillemet))
+            } else {
+                Some((false, QuoteStyle::InwardGuillemet))
+            }
+        }
+        "\u{00AB}" => {
+            if stack.last() == Some(&QuoteStyle::InwardGuillemet) {
+                Some((true, QuoteStyle::InwardGuillemet))
+            } else {
+                Some((false, QuoteStyle::OutwardGuillemet))
+            }
+        }
+        _ => None,
+    }
+}
+
 /// The structural prose parser.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ProseParser;
@@ -82,11 +149,9 @@ impl Parser for ProseParser {
         // bracket sitting immediately after it is absorbed into the sentence
         // rather than leaking into the next one.
         let mut pending_flush = false;
-        let mut absorbed_double_quote = false;
-        let mut absorbed_single_quote = false;
-        let mut saw_low_double_quote = false;
-        let mut saw_low_single_quote = false;
-        let mut saw_inward_guillemet = false;
+        let mut quote_stack: Vec<QuoteStyle> = Vec::new();
+        let mut absorbed_straight_double = false;
+        let mut absorbed_straight_single = false;
 
         let mut lexer = Tok::lexer(text);
         while let Some(result) = lexer.next() {
@@ -97,29 +162,31 @@ impl Parser for ProseParser {
             let range = lexer.span();
             let span = Span::new(range.start, range.end);
             let token_text = span.slice(text);
-            let is_double_closer = (token_text == "\"" && !absorbed_double_quote)
-                || (token_text == "\u{201C}" && saw_low_double_quote && !absorbed_double_quote);
-            let is_single_closer = (token_text == "'" && !absorbed_single_quote)
-                || (token_text == "\u{2018}" && saw_low_single_quote && !absorbed_single_quote);
-            let is_inward_guillemet_closer = token_text == "\u{00AB}" && saw_inward_guillemet;
-            let is_closing_quote = matches!(token_text, "\u{201D}" | "\u{2019}")
-                || (token_text == "\u{00BB}" && !saw_inward_guillemet)
-                || is_inward_guillemet_closer
-                || is_double_closer
-                || is_single_closer;
-            let is_closer = is_closing_quote || matches!(token_text, ")" | "]" | "}");
+            let quote_info = classify_quote(token_text, &quote_stack);
+            let is_closer = match quote_info {
+                Some((true, _)) => true,
+                Some((false, QuoteStyle::StraightDouble)) => {
+                    quote_stack.is_empty() && !absorbed_straight_double
+                }
+                Some((false, QuoteStyle::StraightSingle)) => {
+                    quote_stack.is_empty() && !absorbed_straight_single
+                }
+                Some((false, _)) => false,
+                None => matches!(token_text, ")" | "]" | "}"),
+            };
 
             if pending_flush {
                 if is_closer && span.start == sent_end {
                     // Adjacent trailing closer: keep it in the current sentence.
-                    if is_double_closer {
-                        absorbed_double_quote = true;
-                        saw_low_double_quote = false;
-                    } else if is_single_closer {
-                        absorbed_single_quote = true;
-                        saw_low_single_quote = false;
-                    } else if is_inward_guillemet_closer {
-                        saw_inward_guillemet = false;
+                    if let Some((is_closing, style)) = quote_info {
+                        if is_closing && quote_stack.last() == Some(&style) {
+                            quote_stack.pop();
+                        }
+                        if style == QuoteStyle::StraightDouble {
+                            absorbed_straight_double = true;
+                        } else if style == QuoteStyle::StraightSingle {
+                            absorbed_straight_single = true;
+                        }
                     }
                     parts.push(Node::Punct { span });
                     sent_end = span.end;
@@ -131,16 +198,18 @@ impl Parser for ProseParser {
                     parts: std::mem::take(&mut parts),
                 });
                 pending_flush = false;
-                absorbed_double_quote = false;
-                absorbed_single_quote = false;
+                absorbed_straight_double = false;
+                absorbed_straight_single = false;
             }
 
-            if token_text == "\u{201E}" {
-                saw_low_double_quote = true;
-            } else if token_text == "\u{201A}" {
-                saw_low_single_quote = true;
-            } else if token_text == "\u{00BB}" {
-                saw_inward_guillemet = true;
+            if let Some((is_closing, style)) = quote_info {
+                if is_closing {
+                    if quote_stack.last() == Some(&style) {
+                        quote_stack.pop();
+                    }
+                } else {
+                    quote_stack.push(style);
+                }
             }
 
             if parts.is_empty() {
@@ -347,13 +416,48 @@ mod tests {
                 sentence(8, 15, vec![word(8, 11), punct(11, 12), punct(12, 15)]),
             ]
         );
-        // Inward-pointing guillemets: »Hi.«
+        // Inward-pointing guillemets: »Hi.« and outward guillemets: «Hi» and «Bye.»
         assert_eq!(
             parse("\u{00BB}Hi.\u{00AB}"),
             vec![sentence(
                 0,
                 7,
                 vec![punct(0, 2), word(2, 4), punct(4, 5), punct(5, 7)]
+            )]
+        );
+        assert_eq!(
+            parse("\u{00AB}Hi\u{00BB} and \u{00AB}Bye.\u{00BB}"),
+            vec![sentence(
+                0,
+                19,
+                vec![
+                    punct(0, 2),
+                    word(2, 4),
+                    punct(4, 6),
+                    word(7, 10),
+                    punct(11, 13),
+                    word(13, 16),
+                    punct(16, 17),
+                    punct(17, 19),
+                ]
+            )]
+        );
+        // Nested straight quote inside German-style outer quote: „He said "Hi."“
+        assert_eq!(
+            parse("\u{201E}He said \"Hi.\"\u{201C}"),
+            vec![sentence(
+                0,
+                19,
+                vec![
+                    punct(0, 3),
+                    word(3, 5),
+                    word(6, 10),
+                    punct(11, 12),
+                    word(12, 14),
+                    punct(14, 15),
+                    punct(15, 16),
+                    punct(16, 19),
+                ]
             )]
         );
     }
