@@ -53,6 +53,8 @@ const { preference, setPreference } = useTheme();
 
 const prose = ref(CURATED_EXAMPLES[0].text);
 const editorRef = ref<HTMLTextAreaElement | null>(null);
+const proseOutRef = ref<HTMLElement | null>(null);
+let syncingScroll: 'editor' | 'prose' | null = null;
 const activeExampleId = ref<string | null>(CURATED_EXAMPLES[0].id);
 const activeTab = ref<'highlighted' | 'accessible' | 'ir'>('highlighted');
 const activeCategoryFilter = ref<string | null>(null);
@@ -60,7 +62,6 @@ const selectedOccurrenceId = ref<number | null>(null);
 const irExpanded = ref(false);
 const copiedIr = ref(false);
 const copiedCommand = ref<'installer' | 'cargo' | null>(null);
-const logoUrl = `${import.meta.env.BASE_URL}colorful-logo.svg`;
 const whiteLogoUrl = `${import.meta.env.BASE_URL}colorful-logo-white.svg`;
 const currentYear = new Date().getFullYear();
 const installerCmd =
@@ -188,6 +189,23 @@ function handleTokenKeydown(event: KeyboardEvent) {
   }
 }
 
+function syncScroll(source: 'editor' | 'prose') {
+  if (syncingScroll && syncingScroll !== source) return;
+  const from = source === 'editor' ? editorRef.value : proseOutRef.value;
+  const to = source === 'editor' ? proseOutRef.value : editorRef.value;
+  if (!from || !to) return;
+
+  const fromMax = from.scrollHeight - from.clientHeight;
+  const toMax = to.scrollHeight - to.clientHeight;
+  if (fromMax <= 0 || toMax <= 0) return;
+
+  syncingScroll = source;
+  to.scrollTop = (from.scrollTop / fromMax) * toMax;
+  requestAnimationFrame(() => {
+    syncingScroll = null;
+  });
+}
+
 async function copyCanonicalIr() {
   const payload =
     analysisState.value.canonicalJson ??
@@ -227,13 +245,13 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
 <template>
   <TooltipProvider :delay-duration="250">
     <div class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-background text-foreground">
-      <!-- Minimal Header -->
-      <header data-gsap="header" class="shrink-0 h-14 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-4">
+      <!-- Animated Rainbow Chrome Header -->
+      <header data-gsap="header" class="shrink-0 h-14 border-b border-white/20 px-4 sm:px-6 flex items-center justify-between gap-4 rainbow-card-bg text-white">
         <div class="flex items-center">
           <img
-            :src="logoUrl"
+            :src="whiteLogoUrl"
             alt="Colorful Language"
-            class="h-9 sm:h-10 w-auto block"
+            class="h-9 sm:h-10 w-auto block drop-shadow-xs"
           />
           <h1 class="sr-only">
             Colorful Language
@@ -244,7 +262,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
         <div class="flex items-center gap-3">
           <Dialog>
             <DialogTrigger as-child>
-              <Button variant="outline" size="sm" class="h-8 gap-1.5 font-mono text-xs">
+              <Button variant="outline" size="sm" class="h-8 gap-1.5 font-mono text-xs bg-black/30 text-white border-white/25 hover:bg-black/50 hover:text-white">
                 <Download class="size-3.5" />
                 <RainbowHoverText text="Install & About" />
               </Button>
@@ -329,7 +347,11 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                 <Button
                   :variant="preference === opt.value ? 'secondary' : 'outline'"
                   size="icon"
-                  class="size-8"
+                  :class="
+                    preference === opt.value
+                      ? 'size-8 border-white/25 bg-white text-black hover:bg-white/90 hover:text-black'
+                      : 'size-8 border-white/25 bg-black/30 text-white hover:bg-black/50 hover:text-white'
+                  "
                   :aria-label="opt.label"
                   :aria-pressed="preference === opt.value"
                   @click="setPreference(opt.value)"
@@ -401,7 +423,8 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
           v-model="prose"
           spellcheck="false"
           placeholder="Write or paste prose…"
-          class="flex-1 w-full min-h-64 lg:min-h-0 p-6 sm:p-8 bg-transparent text-[19px] sm:text-[20px] leading-[1.9] text-foreground caret-foreground placeholder:text-muted-foreground/60 focus:outline-none resize-none overflow-y-auto cursor-text"
+          class="no-scrollbar flex-1 w-full min-h-64 lg:min-h-0 p-6 sm:p-8 bg-transparent text-[19px] sm:text-[20px] leading-[1.9] text-foreground caret-foreground placeholder:text-muted-foreground/60 focus:outline-none resize-none overflow-y-auto cursor-text"
+          @scroll="syncScroll('editor')"
         />
       </section>
 
@@ -481,9 +504,11 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
 
             <!-- Flowing Editorial Prose -->
             <div
-              class="flex-1 min-h-64 lg:min-h-0 p-6 sm:p-8 text-[19px] sm:text-[20px] leading-[1.9] whitespace-pre-wrap break-words overflow-y-auto"
+              ref="proseOutRef"
+              class="no-scrollbar flex-1 min-h-64 lg:min-h-0 p-6 sm:p-8 text-[19px] sm:text-[20px] leading-[1.9] whitespace-pre-wrap break-words overflow-y-auto"
               role="region"
               aria-label="Grammatically highlighted prose"
+              @scroll="syncScroll('prose')"
               @keydown="handleTokenKeydown"
             >
               <template v-if="projectedTokens.length === 0 && prose.length === 0">
@@ -579,7 +604,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
               · {{ structureCounts.sentences }} {{ structureCounts.sentences === 1 ? 'sentence' : 'sentences' }}
               · {{ projectedTokens.length }} {{ projectedTokens.length === 1 ? 'token' : 'tokens' }}
             </div>
-            <div class="flex-1 overflow-auto">
+            <div class="no-scrollbar flex-1 overflow-auto">
               <table class="w-full text-left text-sm">
                 <thead class="border-b border-border bg-muted/30 text-muted-foreground text-[11px] uppercase tracking-wider">
                   <tr>
@@ -628,7 +653,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
             <pre
               v-if="analysisState.analysis"
               :class="[
-                'flex-1 overflow-auto p-6 font-mono text-xs leading-relaxed',
+                'no-scrollbar flex-1 overflow-auto p-6 font-mono text-xs leading-relaxed',
                 irExpanded ? 'max-h-none' : 'max-h-[28rem]',
               ]"
             >{{ formattedIr }}</pre>
@@ -637,8 +662,8 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
       </section>
     </main>
 
-    <!-- Quiet Monospace Footer -->
-    <footer data-gsap="footer" class="shrink-0 border-t border-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+    <!-- Animated Rainbow Chrome Footer -->
+    <footer data-gsap="footer" class="shrink-0 border-t border-white/20 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] rainbow-card-bg text-white/95">
       <span>Local WASM · Zero network · Zero telemetry</span>
       <span>
         Copyright © {{ currentYear }} 🎨
@@ -646,7 +671,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
           href="https://github.com/flyingrobots/colorful-language"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-foreground"
+          class="text-white font-semibold"
         >
           <RainbowHoverText text="FlyingRobots" />
         </a>

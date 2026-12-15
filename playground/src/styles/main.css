@@ -73,3 +73,12 @@
   background-size: 300% 300%;
   animation: rainbow-shift 12s ease infinite;
 }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
