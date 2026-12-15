@@ -645,9 +645,11 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "years" => OpenClassKind::Noun,
 
     // Verbs
+    "admire" => OpenClassKind::Verb,
     "analyze" => OpenClassKind::Verb,
     "analyzed" => OpenClassKind::Verb,
     "analyzes" => OpenClassKind::Verb,
+    "animate" => OpenClassKind::Verb,
     "approached" => OpenClassKind::Verb,
     "approaches" => OpenClassKind::Verb,
     "approaching" => OpenClassKind::Verb,
@@ -676,6 +678,7 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "broken" => OpenClassKind::Verb,
     "brought" => OpenClassKind::Verb,
     "built" => OpenClassKind::Verb,
+    "caress" => OpenClassKind::Verb,
     "carried" => OpenClassKind::Verb,
     "carries" => OpenClassKind::Verb,
     "carry" => OpenClassKind::Verb,
@@ -729,6 +732,7 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "eats" => OpenClassKind::Verb,
     "doubled" => OpenClassKind::Verb,
     "doubling" => OpenClassKind::Verb,
+    "embrace" => OpenClassKind::Verb,
     "expect" => OpenClassKind::Verb,
     "experienced" => OpenClassKind::Verb,
     "experiencing" => OpenClassKind::Verb,
@@ -923,6 +927,7 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "stood" => OpenClassKind::Verb,
     "stopped" => OpenClassKind::Verb,
     "stops" => OpenClassKind::Verb,
+    "submit" => OpenClassKind::Verb,
     "sung" => OpenClassKind::Verb,
     "swam" => OpenClassKind::Verb,
     "swim" => OpenClassKind::Verb,
@@ -957,6 +962,7 @@ static OPEN_CLASS_WORDS: phf::Map<&'static str, OpenClassKind> = phf_map! {
     "try" => OpenClassKind::Verb,
     "turned" => OpenClassKind::Verb,
     "turns" => OpenClassKind::Verb,
+    "twinkle" => OpenClassKind::Verb,
     "understand" => OpenClassKind::Verb,
     "understands" => OpenClassKind::Verb,
     "understood" => OpenClassKind::Verb,
@@ -1362,6 +1368,7 @@ static AMBIGUOUS_WORDS: phf::Map<&'static str, &'static [Sense]> = phf_map! {
     "end" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "face" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "file" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
+    "mark" => VERB_OR_NOUN_BY_PRECEDING_TRIGGER,
     "flies" => &[
         Sense {
             kind: OpenClassKind::Noun,
@@ -1572,6 +1579,12 @@ fn contextual_kind(
         .map(|sense| sense.kind)
 }
 
+/// Non-participial `-ed` adjectives that must not be tagged as verbs by
+/// morphology or conjugation fallback.
+const ED_ADJECTIVE_EXCEPTIONS: &[&str] = &[
+    "aged", "beloved", "blessed", "crooked", "learned", "naked", "rugged", "sacred", "wicked",
+];
+
 /// Deterministic derivational and context-gated inflectional morphology fallback
 /// for unlisted open-class English words.
 fn morphological_kind(word: &str, previous: Option<ContextWord<'_>>) -> Option<OpenClassKind> {
@@ -1580,10 +1593,6 @@ fn morphological_kind(word: &str, previous: Option<ContextWord<'_>>) -> Option<O
     }
     let lower = normalize_ascii(word);
 
-    // Non-participial -ed adjectives that must not be tagged as verbs after an auxiliary.
-    const ED_ADJECTIVE_EXCEPTIONS: &[&str] = &[
-        "aged", "beloved", "blessed", "crooked", "learned", "naked", "rugged", "sacred", "wicked",
-    ];
     if ED_ADJECTIVE_EXCEPTIONS.contains(&lower.as_str()) {
         return Some(OpenClassKind::Adjective);
     }
@@ -1714,14 +1723,135 @@ fn lookup(word: &str) -> Option<FunctionKind> {
     None
 }
 
-/// Look a word up in the open-class seed set, case-insensitively.
+fn is_base_verb_stem(stem: &str, allow_ambiguous: bool) -> bool {
+    let is_entry = OPEN_CLASS_WORDS.get(stem) == Some(&OpenClassKind::Verb)
+        || (allow_ambiguous
+            && AMBIGUOUS_WORDS
+                .get(stem)
+                .is_some_and(|senses| senses.iter().any(|s| s.kind == OpenClassKind::Verb)));
+    if !is_entry {
+        return false;
+    }
+    // Reject already-inflected entries in OPEN_CLASS_WORDS (`earning`, `belonging`,
+    // `walked`) so conjugation cannot stack (`earnings`, `belongings`).
+    if let Some(root) = stem.strip_suffix("ing") {
+        if root.len() >= 2 && stem_with_suffix_candidates(root, true) {
+            return false;
+        }
+    }
+    if let Some(root) = stem.strip_suffix("ed") {
+        if root.len() >= 2 && stem_with_suffix_candidates(root, true) {
+            return false;
+        }
+    }
+    true
+}
+
+fn stem_with_suffix_candidates(stem: &str, allow_ambiguous: bool) -> bool {
+    if is_base_verb_stem(stem, allow_ambiguous) {
+        return true;
+    }
+    // Silent-e restoration (`twinkled` -> `twinkle`, `admiring` -> `admire`).
+    // Skip stems already ending in `e` (`seed` -> `se + e` = `see`) so `-eed`
+    // words never match `-ee` verbs via single-`d` restoration.
+    if !stem.ends_with('e') {
+        let mut with_e = String::with_capacity(stem.len() + 1);
+        with_e.push_str(stem);
+        with_e.push('e');
+        if is_base_verb_stem(&with_e, allow_ambiguous) {
+            return true;
+        }
+    }
+    // Doubled-consonant deduplication (`submitted` -> `submit`, `stopped` -> `stop`, `signalled` -> `signal`).
+    let bytes = stem.as_bytes();
+    if bytes.len() >= 3 && bytes[bytes.len() - 1] == bytes[bytes.len() - 2] {
+        let deduped = &stem[..stem.len() - 1];
+        if is_base_verb_stem(deduped, allow_ambiguous) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Resolve regular English verb conjugations (`-s`, `-es`, `-ies`, `-ed`,
+/// `-d`, `-ied`, `-ing`) from any known verb stem in `OPEN_CLASS_WORDS` (or
+/// `AMBIGUOUS_WORDS` for unambiguous `-ed`/`-ing` forms).
+fn lookup_verb_conjugation(lower: &str) -> Option<OpenClassKind> {
+    if lower.len() < 4 || !lower.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    if let Some(stem) = lower.strip_suffix("ies") {
+        if !stem.is_empty() {
+            let mut with_y = String::with_capacity(stem.len() + 1);
+            with_y.push_str(stem);
+            with_y.push('y');
+            if is_base_verb_stem(&with_y, false) {
+                return Some(OpenClassKind::Verb);
+            }
+        }
+    }
+    if let Some(stem) = lower.strip_suffix("es") {
+        if stem.len() >= 2 && is_base_verb_stem(stem, false) {
+            return Some(OpenClassKind::Verb);
+        }
+    }
+    if let Some(stem) = lower.strip_suffix('s') {
+        if stem.len() >= 2 && is_base_verb_stem(stem, false) {
+            return Some(OpenClassKind::Verb);
+        }
+    }
+    if let Some(stem) = lower.strip_suffix("ied") {
+        if !stem.is_empty() {
+            let mut with_y = String::with_capacity(stem.len() + 1);
+            with_y.push_str(stem);
+            with_y.push('y');
+            if is_base_verb_stem(&with_y, true) {
+                return Some(OpenClassKind::Verb);
+            }
+        }
+    }
+    if let Some(stem) = lower.strip_suffix("ed") {
+        if stem.len() >= 2 && stem_with_suffix_candidates(stem, true) {
+            return Some(OpenClassKind::Verb);
+        }
+    }
+    if let Some(stem) = lower.strip_suffix("ying") {
+        if !stem.is_empty() {
+            let mut with_ie = String::with_capacity(stem.len() + 2);
+            with_ie.push_str(stem);
+            with_ie.push_str("ie");
+            if is_base_verb_stem(&with_ie, true) {
+                return Some(OpenClassKind::Verb);
+            }
+        }
+    }
+    if let Some(stem) = lower.strip_suffix("ing") {
+        if stem.len() >= 2 && stem_with_suffix_candidates(stem, true) {
+            return Some(OpenClassKind::Verb);
+        }
+    }
+    None
+}
+
+/// Look a word up in the open-class seed set, case-insensitively, falling back
+/// to regular verb conjugations of known verb stems.
 fn lookup_open_class(word: &str) -> Option<OpenClassKind> {
     if let Some(kind) = OPEN_CLASS_WORDS.get(word) {
         return Some(*kind);
     }
-    if word.bytes().any(|b| b.is_ascii_uppercase()) {
-        let normalized = word.to_ascii_lowercase();
-        return OPEN_CLASS_WORDS.get(normalized.as_str()).copied();
+    let normalized = if word.bytes().any(|b| b.is_ascii_uppercase()) {
+        Some(word.to_ascii_lowercase())
+    } else {
+        None
+    };
+    let lower = normalized.as_deref().unwrap_or(word);
+    if normalized.is_some() {
+        if let Some(kind) = OPEN_CLASS_WORDS.get(lower) {
+            return Some(*kind);
+        }
+    }
+    if !AMBIGUOUS_WORDS.contains_key(lower) && !ED_ADJECTIVE_EXCEPTIONS.contains(&lower) {
+        return lookup_verb_conjugation(lower);
     }
     None
 }
@@ -2410,5 +2540,65 @@ mod tests {
                 PosClass::Content,
             ]
         );
+    }
+
+    #[test]
+    fn regular_verb_conjugations_resolve_from_known_stems() {
+        for verb in [
+            "twinkle",
+            "twinkles",
+            "twinkled",
+            "twinkling",
+            "animate",
+            "animates",
+            "animated",
+            "animating",
+            "embrace",
+            "embraces",
+            "embraced",
+            "embracing",
+            "caress",
+            "caresses",
+            "caressed",
+            "caressing",
+            "submit",
+            "submits",
+            "submitted",
+            "submitting",
+            "marked",
+            "marking",
+            "admire",
+            "admires",
+            "admired",
+            "admiring",
+            "try",
+            "tries",
+            "tried",
+            "trying",
+            "stopped",
+            "stopping",
+            "walked",
+            "walking",
+        ] {
+            assert_eq!(
+                seed_classify(verb),
+                PosClass::Open(OpenClassKind::Verb),
+                "expected {verb:?} to classify as Verb"
+            );
+        }
+
+        // Ambiguous noun/verb stems stay Content in SeedOpenClassLexicon.
+        assert_eq!(seed_classify("mark"), PosClass::Content);
+        assert_eq!(seed_classify("stop"), PosClass::Content);
+        assert_eq!(seed_classify("walk"), PosClass::Content);
+
+        // Explicit non-verb entries, -ed adjective exceptions, and -eed false
+        // positives (`seed` != `see + d`) must not be classified as verbs.
+        assert_eq!(seed_classify("sacred"), PosClass::Content);
+        assert_eq!(seed_classify("buildings"), PosClass::Content);
+        assert_eq!(seed_classify("seed"), PosClass::Content);
+        assert_eq!(seed_classify("feed"), PosClass::Content);
+        assert_eq!(seed_classify("earnings"), PosClass::Content);
+        assert_eq!(seed_classify("belongings"), PosClass::Content);
     }
 }

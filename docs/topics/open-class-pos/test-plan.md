@@ -120,6 +120,16 @@ Requirements:
   and future syntactic-annotator unit tests. *Tracking:*
   [#474](https://github.com/flyingrobots/colorful-language/issues/474).
   *Status:* planned.
+- **POS-12a** — *Requirement:* regular verb conjugation lookup. *Behavior:*
+  `SeedOpenClassLexicon` resolves regular English verb inflections (`-s`, `-es`,
+  `-ies`, `-ed`, `-d`, `-ied`, doubled-consonant `-ed`/`-ing`, and silent-`e`
+  drop `-ed`/`-ing`) for any base verb in `OPEN_CLASS_WORDS` unless an explicit
+  non-verb entry or `-ed` adjective exception applies. *Oracle:* exact
+  `PosClass::Open(OpenClassKind::Verb)` equality on conjugated forms.
+  *Evidence type:* unit test. *Evidence:*
+  `tests::regular_verb_conjugations_resolve_from_known_stems`. *Tracking:*
+  [#480](https://github.com/flyingrobots/colorful-language/issues/480).
+  *Status:* implemented.
 
 ## Known gaps
 
