@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Coverage floor carried forward from 0.4.0.** The versioned coverage policy in `.github/coverage-policy.json` is unchanged across the release boundary: exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded for 0.4.0, under the same conservative 92% workspace line floor and the same CLI, LSP, and optional Vale process-transport floors. This entry records the baseline in force for work in progress; it is not a new measurement, and the figure moves only when `.github/coverage-policy.json` is updated through review.
+
+## [0.5.0]
+
 ### Added
 
 - In Plain Text and Markdown, hover over a word or number to see its lexical class and any supported quotation roles. `colorful-lsp` reads the same document version used for highlighting and diagnostics. Edits queued after a close and reopen apply to the reopened document ([#492](https://github.com/flyingrobots/colorful-language/issues/492)).
@@ -26,9 +32,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The public playground now deploys after a successful stable release. Its `build.json` records the tag, version and commit. Merging into `main` leaves the site unchanged ([#494](https://github.com/flyingrobots/colorful-language/issues/494)).
+- The workspace, Zed and fuzz lockfiles select `pin-project-lite` 0.2.19 after crates.io withdrew 0.2.17.
 
-- **Coverage floor carried forward from 0.4.0.** The versioned coverage policy in `.github/coverage-policy.json` is unchanged across the release boundary: exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded for 0.4.0, under the same conservative 92% workspace line floor and the same CLI, LSP, and optional Vale process-transport floors. This entry records the baseline in force for work in progress; it is not a new measurement, and the figure moves only when `.github/coverage-policy.json` is updated through review.
+- The public playground now deploys after a successful stable release. Its `build.json` records the tag, version and commit. Merging into `main` leaves the site unchanged ([#494](https://github.com/flyingrobots/colorful-language/issues/494)).
 
 ## [0.4.3] - 2026-12-14
 

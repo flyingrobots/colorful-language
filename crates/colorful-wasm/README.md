@@ -31,7 +31,7 @@ const colorful = await instantiate(await readFile(wasm));
 const text = process.argv[2] ?? 'The cat sat on the mat.';
 const ir = JSON.parse(colorful.ir(text)); // the bytes `colorful ir -` prints
 // colorful.ir(text, 'notes.txt') gives the bytes of `colorful ir notes.txt`;
-// colorful.version() gives "colorful 0.4.0\n".
+process.stdout.write(colorful.version()); // The version of the loaded engine.
 ```
 
 ```bash
