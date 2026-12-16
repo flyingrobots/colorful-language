@@ -50,3 +50,11 @@ Verification for install paths and published artifacts.
 - Publicly verified native matrix and signed editor releases remain unavailable until DIST-7a lands.
 - The WebAssembly parity test (DIST-10g/b), the loader fixture tests (DIST-10d–f) and the browser measurements (DIST-10c) are not wired into CI; they run locally. The loader tests need no build; the others run against release builds.
 - The 2 GiB fixture (DIST-10e) proves the host boundary only. It does not show the production allocator reaching that address.
+
+## Editor installer outcomes
+
+[Issue #493](https://github.com/flyingrobots/colorful-language/issues/493) covers the shell installer and its optional wizard. These cases use local release fixtures and isolated editor commands.
+
+- **DIST-INSTALL-1** — *Requirement:* DIST-7. *Oracle:* only a successful `code` or `cursor` invocation reports an installed extension. An absent command leaves a verified VSIX with a manual step. A failed invocation exits nonzero without reporting success. *Evidence type:* offline process tests with recorded editor arguments. *Status:* planned.
+- **DIST-INSTALL-2** — *Requirement:* DIST-7. *Oracle:* the wizard preserves each result in a mixed selection. It identifies staged Zed source and printed configuration for Neovim, Helix, Emacs, Sublime Text and Kate without claiming editor installation. An unknown outcome cannot count as success. *Evidence type:* offline wizard process tests with scripted selections. *Status:* planned.
+- **DIST-INSTALL-3** — *Requirement:* DIST-3, DIST-7. *Oracle:* missing, malformed or mismatched SHA-256 sidecars and unavailable verifiers stop the affected download before extraction, replacement, staging or editor invocation. The wizard and shell enforce the same checks. *Evidence type:* offline process tests with altered release fixtures and a working binary to preserve. *Status:* planned.
