@@ -53,6 +53,8 @@ Verification for install paths and published artifacts.
 
 ## Editor installer outcomes
 
+- **DIST-INSTALL-4** — *Requirement:* DIST-3, DIST-7. *Oracle:* only reuse the two unchanged executables from the selected installation. A replaced binary requires a verified reinstall. A directory at either destination must fail without claiming success. *Evidence type:* offline installation followed by a second invocation. *Tracking:* [#493](https://github.com/flyingrobots/colorful-language/issues/493). *Status:* planned.
+
 [Issue #493](https://github.com/flyingrobots/colorful-language/issues/493) covers the shell installer and its optional wizard. Run `node --test scripts/install.test.mjs` for the local release fixtures and isolated editor commands. Run `bash scripts/test-install.sh` for option validation and the numbered menu.
 
 - **DIST-INSTALL-1** — *Requirement:* DIST-7. *Oracle:* only a successful `code` or `cursor` invocation reports an installed extension. An absent command leaves a verified VSIX with a manual step. A failed invocation exits nonzero without reporting success. *Evidence type:* offline process tests with recorded editor arguments. *Evidence:* [installer tests](../../../scripts/install.test.mjs), including `VS Code reports a successful extension install`, `Cursor without cursor leaves a VSIX for manual installation` and `Cursor propagates a failed extension install`. *Status:* implemented.
