@@ -1,0 +1,252 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
+  rmSync, symlinkSync, writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+const native = "colorful-language-v0.4.3-x86_64-unknown-linux-gnu.tar.gz";
+const vsix = "colorful-language-0.4.3.vsix";
+const zed = "colorful-language-v0.4.3-zed-source.tar.gz";
+const editors = [["vscode", "code", "VS Code"], ["cursor", "cursor", "Cursor"]];
+
+function command(path, body) {
+  writeFileSync(path, `#!/bin/bash\nset -eu\n${body}\n`, { mode: 0o755 });
+}
+
+function fixture(t) {
+  const home = mkdtempSync(join(tmpdir(), "colorful installer-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const tools = join(home, "tools");
+  const bin = join(home, "bin");
+  const cache = join(home, "cache/colorful-language/installer");
+  const staged = join(home, "data/colorful-language/zed-v0.4.3");
+  const saved = join(home, "Downloads", vsix);
+  for (const path of [tools, bin, cache, join(home, "Downloads"), join(home, "zed-source")]) {
+    mkdirSync(path, { recursive: true });
+  }
+
+  // Only these commands can run. Never consult a real editor, cargo, npm or curl.
+  for (const name of ["awk", "basename", "bash", "cat", "chmod", "cmp", "cp", "dirname",
+    "find", "gzip", "install", "mkdir", "mktemp", "rm", "tar"]) {
+    const path = ["/usr/bin/", "/bin/"].map(prefix => prefix + name).find(existsSync);
+    symlinkSync(path, join(tools, name));
+  }
+  const hashTool = existsSync("/usr/bin/sha256sum") ? "sha256sum" : "shasum";
+  symlinkSync("/usr/bin/" + hashTool, join(tools, hashTool));
+  symlinkSync(process.execPath, join(tools, "node"));
+  command(join(tools, "uname"), 'if [[ $1 == -s ]]; then echo Linux; else echo x86_64; fi');
+  command(join(tools, "curl"), `
+while (( $# )); do
+  case "$1" in
+    https://*) url=$1 ;;
+    -o) shift; out=$1 ;;
+  esac
+  shift
+done
+cp "$HOME/\${url##*/}" "$out"`);
+  command(join(tools, "npm"), "exit 1");
+
+  // Match the release archive layout and the two-space sha256sum sidecars.
+  const folder = native.slice(0, -7);
+  mkdirSync(join(home, folder));
+  command(join(home, folder, "colorful"), "echo colorful 0.4.3");
+  command(join(home, folder, "colorful-lsp"), "exit 0");
+  writeFileSync(join(home, "zed-source/extension.toml"), 'id = "colorful"');
+  execFileSync("/usr/bin/tar", ["-czf", native, folder], { cwd: home });
+  execFileSync("/usr/bin/tar", ["-czf", zed, "zed-source"], { cwd: home });
+  writeFileSync(join(home, vsix), "fixture VSIX");
+  for (const asset of [native, vsix, zed]) {
+    const sha = createHash("sha256").update(readFileSync(join(home, asset))).digest("hex");
+    writeFileSync(join(home, asset + ".sha256"), `${sha}  ${asset}\n`);
+  }
+
+  // Only the prompts and rendering are doubles. Run both real entry points.
+  const shell = join(home, "install.sh");
+  const wizard = join(cache, "install-wizard.mjs");
+  copyFileSync(join(import.meta.dirname, "install.sh"), shell);
+  copyFileSync(join(import.meta.dirname, "install-wizard.mjs"), wizard);
+  copyFileSync(wizard, join(home, "install-wizard.mjs"));
+  function bijou(name, source) {
+    const dir = join(cache, "node_modules/@flyingrobots", name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "package.json"), '{"type":"module","exports":"./index.js"}');
+    writeFileSync(join(dir, "index.js"), source);
+  }
+  bijou("bijou-node", `
+    export const createNodeContext = () => ({mode: "pipe", io: process.stdout});
+  `);
+  bijou("bijou", `
+    export const box = text => text, badge = box, surfaceToString = box, kbd = box,
+      stepper = () => "", headerBox = box, confirm = () => true,
+      multiselect = () => process.env.SELECTION.split(",");
+  `);
+
+  function run(program, args, selection = "") {
+    const result = spawnSync(program, args, {
+      cwd: home, encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        PATH: tools, HOME: home, SHELL: "/bin/bash", TMPDIR: home,
+        XDG_DATA_HOME: join(home, "data"), XDG_CACHE_HOME: join(home, "cache"),
+        COLORFUL_BASE_URL: "https://example.invalid/releases", SELECTION: selection,
+      },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    return result;
+  }
+
+  const editorLog = join(home, "invoked");
+  function editor(name, status = 0) {
+    command(join(tools, name), `
+printf '%s\\n' "$@" > "$HOME/invoked"
+[[ $# == 2 && $1 == --install-extension && \${2##*/} == "${vsix}" ]]
+cmp "$2" "$HOME/${vsix}"
+exit ${status}`);
+  }
+  return {
+    home, tools, hashTool, bin, editor, editorLog, saved, staged, run,
+    install: target => run("bash", [shell, "--editor", target, "--bin-dir", bin]),
+    select: targets => run("node", [wizard, "--install-sh", shell, "--bin-dir", bin], targets),
+  };
+}
+
+for (const [target, cli, name] of editors) {
+  test(`${name} reports a successful extension install`, t => {
+    const f = fixture(t);
+    f.editor(cli);
+    const result = f.install(target);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(readFileSync(f.editorLog, "utf8"), /^--install-extension\n.+\.vsix\n$/);
+    assert.ok(result.stdout.includes(`${name} extension installed`), result.stdout);
+    assert.equal(existsSync(f.saved), false);
+  });
+
+  test(`${name} without ${cli} leaves a VSIX for manual installation`, t => {
+    const f = fixture(t);
+    const result = f.select(target);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(f.saved, "utf8"), "fixture VSIX");
+    assert.ok(result.stdout.includes(f.saved));
+    assert.match(result.stdout, /Install from VSIX/);
+    assert.ok(result.stdout.includes(`${name} VSIX saved for manual installation`), result.stdout);
+    assert.doesNotMatch(result.stdout, /(?:vscode|VS Code|cursor)(?: extension)? installed|Installed targets/i);
+  });
+
+  test(`${name} propagates a failed extension install`, t => {
+    const f = fixture(t);
+    f.editor(cli, 23);
+    const result = f.select(target);
+    assert.equal(result.status, 23, result.stderr);
+    assert.ok(result.stdout.includes(`Installer failed for ${name}`), result.stdout);
+    assert.doesNotMatch(result.stdout, /extension installed|VSIX saved|is ready/);
+    assert.equal(existsSync(f.saved), false);
+  });
+}
+
+test("mixed selections distinguish installed extensions, staged files and printed instructions", t => {
+  const f = fixture(t);
+  f.editor("code");
+  const result = f.select("cli,vscode,cursor,zed,neovim,helix,emacs,sublime,kate");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(f.staged, "extension.toml"), "utf8"), 'id = "colorful"');
+  assert.match(result.stdout, /Install Dev Extension/);
+  assert.ok(result.stdout.includes(f.staged));
+  assert.match(result.stdout, /Setup results/);
+  const summary = result.stdout.slice(result.stdout.lastIndexOf("Setup results"));
+  assert.match(summary, /CLI \+ LSP/);
+  assert.match(summary, /VS Code extension installed/);
+  assert.match(summary, /Cursor VSIX saved for manual installation/);
+  assert.match(summary, /Zed source staged/);
+  for (const label of ["Neovim", "Helix", "Emacs", "Sublime Text", "Kate"]) {
+    assert.match(summary, new RegExp(`${label}.*configuration printed`));
+  }
+  assert.doesNotMatch(result.stdout, /(?:cursor|zed|neovim|helix|emacs|sublime|kate) installed|Installed targets|is ready/i);
+});
+
+test("a zero exit without a setup result cannot claim success", t => {
+  const f = fixture(t);
+  command(join(f.home, "install.sh"), "echo 'VS Code extension installed'");
+  const result = f.select("vscode");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout + result.stderr, /missing|invalid|unknown/i);
+  assert.doesNotMatch(result.stdout, /vscode installed|Installed targets|is ready/i);
+});
+
+for (const [target, asset] of [["cli", native], ["vscode", vsix], ["zed", zed]]) {
+  for (const fault of ["missing", "empty", "wrong filename", "malformed", "mismatch", "missing verifier"]) {
+    test(`${target} rejects ${fault} SHA-256 evidence before using the download`, t => {
+      const f = fixture(t);
+      f.editor("code");
+      const existing = join(f.bin, "colorful");
+      command(existing, "echo colorful 0.3.0");
+      const working = readFileSync(existing, "utf8");
+      const sidecar = join(f.home, asset + ".sha256");
+      const record = readFileSync(sidecar, "utf8");
+      switch (fault) {
+        case "missing": rmSync(sidecar); break;
+        case "empty": writeFileSync(sidecar, ""); break;
+        case "wrong filename": writeFileSync(sidecar, record.replace(asset, "elsewhere")); break;
+        case "malformed": writeFileSync(sidecar, record + record); break;
+        case "mismatch": writeFileSync(sidecar, "0".repeat(64) + record.slice(64)); break;
+        case "missing verifier": rmSync(join(f.tools, f.hashTool)); break;
+      }
+      const result = f.install(target);
+      assert.notEqual(result.status, 0, result.stdout);
+      assert.match(result.stderr, /SHA-256/);
+      assert.equal(existsSync(f.editorLog), false);
+      assert.equal(existsSync(f.saved), false);
+      assert.equal(existsSync(f.staged), false);
+      if (target === "cli") assert.equal(readFileSync(existing, "utf8"), working);
+    });
+  }
+}
+
+test("the wizard stops before staging a VSIX with a missing checksum", t => {
+  const f = fixture(t);
+  rmSync(join(f.home, vsix + ".sha256"));
+  const result = f.select("cursor,zed");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stderr, /SHA-256/);
+  assert.equal(existsSync(f.saved), false);
+  assert.equal(existsSync(f.staged), false);
+  assert.doesNotMatch(result.stdout, /Cursor VSIX saved|Installed targets|is ready/);
+});
+
+// Supply a controlling terminal for the downloaded-script branch. Both
+// platforms feed the numbered fallback a choice if the wizard is rejected.
+function downloaded(f) {
+  const entry = join(f.home, "entry");
+  copyFileSync(join(f.home, "install.sh"), join(f.home, "entrypoint.sh"));
+  command(join(f.home, "install.sh"), "echo 'Stale shell executed'");
+  command(entry, 'exec /bin/bash <(cat "$HOME/entrypoint.sh") --bin-dir "$HOME/bin" <<<1');
+  const args = process.platform === "darwin"
+    ? ["-q", "/dev/null", entry]
+    : ["-qec", 'exec "$HOME/entry"', "/dev/null"];
+  return f.run("/usr/bin/script", args, "vscode,zed");
+}
+
+test("downloaded installers use their own shell for wizard selections", t => {
+  const f = fixture(t);
+  const result = downloaded(f);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.doesNotMatch(result.stdout, /Stale shell executed/);
+  assert.match(result.stdout, /VS Code VSIX saved for manual installation/);
+  assert.match(result.stdout, /Zed source staged/);
+  assert.equal(existsSync(f.saved), true);
+  assert.equal(existsSync(join(f.staged, "extension.toml")), true);
+});
+
+test("a mismatched downloaded wizard falls back to the numbered menu", t => {
+  const f = fixture(t);
+  writeFileSync(join(f.home, "install-wizard.mjs"), 'console.log("Unexpected wizard execution")');
+  const result = downloaded(f);
+  assert.doesNotMatch(result.stdout, /Unexpected wizard execution/);
+  assert.match(result.stdout, /Choose \[1-9\]/);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(existsSync(join(f.bin, "colorful")), true);
+});
