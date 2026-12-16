@@ -3,7 +3,7 @@ use super::{
     AnalysisPublisher, DocumentFormat, DocumentStore, Position, TextDocumentContentChangeEvent,
     Url, MAX_DOCUMENT_BYTES,
 };
-use std::{future::Future, sync::Arc, time::Duration};
+use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 use tokio::sync::Notify;
 use tower_lsp::lsp_types::{HoverContents, MarkupContent, MarkupKind};
 
@@ -132,6 +132,86 @@ async fn hover_cannot_overtake_a_close_queued_behind_diagnostics() {
     check_queued_hover(&store, &uri, store.close(&uri), release).await;
     assert_eq!(store.hover(&uri, Position::new(0, 1)), None);
     assert_eq!(store.metrics().active_documents, 0);
+}
+
+async fn enqueue(operation: Pin<&mut impl Future<Output = ()>>) {
+    tokio::select! {
+        biased;
+        () = operation => panic!("operation bypassed the blocked publisher"),
+        () = std::future::ready(()) => {}
+    }
+}
+
+async fn reopen_with_waiter(
+    store: &DocumentStore,
+    uri: &Url,
+    publish: AnalysisPublisher,
+    waiter: Pin<&mut impl Future<Output = ()>>,
+) {
+    let release = open_with_blocked_diagnostics(store, uri).await;
+    let close = store.close(uri);
+    let reopen = store.open(
+        uri.clone(),
+        "“Run!” shouted the guard.",
+        1,
+        DocumentFormat::PlainText,
+        publish,
+    );
+    tokio::pin!(close, reopen);
+    enqueue(close.as_mut()).await;
+    enqueue(reopen.as_mut()).await;
+    enqueue(waiter).await;
+    release.notify_one();
+    close.await;
+    reopen.await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn queued_reopen_applies_the_following_edit_to_the_new_version_sequence() {
+    let store = hover_store();
+    let uri = Url::parse("file:///reopen-edit.txt").unwrap();
+    let (sent, mut versions) = tokio::sync::mpsc::unbounded_channel();
+    let publish: AnalysisPublisher = Arc::new(move |analysis| {
+        sent.send(analysis.version()).unwrap();
+        Box::pin(async {})
+    });
+    let changes = vec![TextDocumentContentChangeEvent {
+        range: None,
+        range_length: None,
+        text: "42".into(),
+    }];
+    let edit = store.change(&uri, 2, changes, Arc::clone(&publish));
+    tokio::pin!(edit);
+    reopen_with_waiter(&store, &uri, publish, edit.as_mut()).await;
+    edit.await;
+
+    store.semantic_tokens(&uri).await.unwrap();
+    assert_eq!(
+        store.hover(&uri, Position::new(0, 1)).unwrap().contents,
+        HoverContents::Markup(MarkupContent {
+            kind: MarkupKind::PlainText,
+            value: "Number".into(),
+        })
+    );
+    assert_eq!(versions.try_recv(), Ok(2));
+    assert!(versions.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn queued_reopen_reserves_the_next_publication_turn_for_a_waiting_close() {
+    let store = hover_store();
+    let uri = Url::parse("file:///reopen-close.txt").unwrap();
+    let publish: AnalysisPublisher = Arc::new(|_| Box::pin(async {}));
+    let close = store.close(&uri);
+    tokio::pin!(close);
+    reopen_with_waiter(&store, &uri, publish, close.as_mut()).await;
+
+    // Probe the same permit a new publisher needs, before resuming close.
+    let gate = Arc::clone(&store.documents.get(&uri).unwrap().publication_gate);
+    assert!(gate.try_lock().is_err(), "publication can bypass close");
+    close.await;
+    assert_eq!(store.metrics().active_documents, 0);
+    assert_eq!(store.hover(&uri, Position::new(0, 1)), None);
 }
 
 #[tokio::test(start_paused = true)]
