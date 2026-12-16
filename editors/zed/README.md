@@ -8,6 +8,8 @@ The extension version is synchronized with the Colorful workspace release. For e
 
 The extension starts a separately installed `colorful-lsp` language server. For the Zed source archive, get the native server from the matching tag on [GitHub Releases](https://github.com/flyingrobots/colorful-language/releases). Check both SHA-256 sidecars before unpacking. If the release has no native archive for that exact target and version, install the matching version of [`colorful-lsp`](https://crates.io/crates/colorful-lsp) with Cargo.
 
+After extracting the native archive, put the directory containing `colorful-lsp` on Zed's `PATH` or set `lsp.colorful-lsp.binary.path` to the executable's absolute path. The settings example below shows where to put that path.
+
 For source development, run this command from the repository root to install the server from the same checkout.
 
 ```bash
