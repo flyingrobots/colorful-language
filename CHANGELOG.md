@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - Unreleased
+
 ### Added
 
 - In Plain Text and Markdown, hover over a word or number to see its lexical class and any supported quotation roles. `colorful-lsp` reads the same document version used for highlighting and diagnostics. Edits queued after a close and reopen apply to the reopened document ([#492](https://github.com/flyingrobots/colorful-language/issues/492)).

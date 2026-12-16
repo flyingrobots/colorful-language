@@ -74,7 +74,7 @@ function colorProse(text, useColor) {
 
 function parseArgs(argv) {
   const opts = {
-    version: process.env.COLORFUL_VERSION || '0.4.3',
+    version: process.env.COLORFUL_VERSION || '0.5.0',
     binDir: process.env.COLORFUL_BIN_DIR || join(homedir(), '.local', 'bin'),
     repo: process.env.COLORFUL_REPO || 'flyingrobots/colorful-language',
     installSh: '',

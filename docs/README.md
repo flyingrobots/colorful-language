@@ -76,6 +76,7 @@ Point-in-time engineering assessments, generated at a specific commit. Like desi
 
 ## Releases
 
+- **Candidate v0.5.0** covers quotation evidence in editors and the playground, installation and release delivery. Read the [scope](goalposts/v0.5.0/release.md) and [check results](goalposts/v0.5.0/verification.md).
 - **Published v0.4.3** ships `colorful-wasm`, the static playground, the installer and expanded vocabulary. The [release packet](goalposts/v0.4.3/release.md) defines the scope. The [verification witness](goalposts/v0.4.3/verification.md) records publication, installation and rollback.
 - **Published v0.4.2:** [release packet](goalposts/v0.4.2/release.md): the first installable release of the 0.4 line, carrying the `0.4` source plus the SBOM working-tree cleanup, security/dependency refreshes, and CI policy fixes after `v0.4.1` failed during `cargo publish`. Tagged at `4036247` and published; the [verification witness](goalposts/v0.4.2/verification.md) records its publication evidence.
 - **Abandoned v0.4.1:** [release packet](goalposts/v0.4.1/release.md): the annotated `v0.4.1` tag exists at `3cd2772`, but the release was tagged and never published, because its publish workflow failed during `cargo

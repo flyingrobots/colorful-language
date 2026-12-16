@@ -192,7 +192,7 @@ See [`docs/design/`](docs/design/) for the original ports-and-adapters decision 
 
 **[Latest published release](https://github.com/flyingrobots/colorful-language/releases/latest)** · [Live playground build](https://flyingrobots.github.io/colorful-language/build.json)
 
-Colorful ships deterministic open-class noun/verb/adjective/adverb roles through the CLI, IR, LSP, and editor adapters. The 0.4 line adds the IR hardening pass (producer `PassIdentity`, the `colorful-projection` crate, and structured, path-aware `ValidationError`s) together with an attested CycloneDX bill of materials for every tagged release. The breaking API changes it carries are recorded under **0.4.0** in the changelog. Both `v0.4.0` (`bc17f09`) and `v0.4.1` (`3cd2772`) were tagged and never published; `v0.4.2` is the first published release of the 0.4 line. See the [v0.4.2 verification witness](docs/goalposts/v0.4.2/verification.md) for the publication record.
+Colorful ships deterministic open-class noun/verb/adjective/adverb roles through the CLI, IR, LSP, and editor adapters. The [v0.5.0 preparation record](docs/goalposts/v0.5.0/verification.md) tracks the candidate. See the [v0.4.3 witness](docs/goalposts/v0.4.3/verification.md) for a tested installation and rollback. The 0.4 line adds the IR hardening pass (producer `PassIdentity`, the `colorful-projection` crate, and structured, path-aware `ValidationError`s) together with an attested CycloneDX bill of materials for every tagged release. The breaking API changes it carries are recorded under **0.4.0** in the changelog. Both `v0.4.0` (`bc17f09`) and `v0.4.1` (`3cd2772`) were tagged and never published; `v0.4.2` is the first published release of the 0.4 line. See the [v0.4.2 verification witness](docs/goalposts/v0.4.2/verification.md) for the publication record.
 
 See the [Releases](https://github.com/flyingrobots/colorful-language/releases) page for downloads, the [CHANGELOG](CHANGELOG.md) for the ledger, and the full [ROADMAP.md](ROADMAP.md) for the preserved moonshot phases and the product maturity runway that orders current work.
 
@@ -211,10 +211,12 @@ _Listing 1. Select one or more targets in the wizard or one target in the number
 For a standalone copy, save the [installer from main](https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) as `install.sh` in an empty directory and review it before running `bash install.sh`. To skip the menu, use `--editor` with `cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime` or `kate`.
 
 ```bash
-bash install.sh --editor vscode --version 0.4.3
+bash install.sh --editor vscode
 ```
 
 _Listing 2. The standalone installer uses `code` to install the VSIX or saves it for manual installation._
+
+The installer defaults to the version in its script. If your checkout is ahead of the [latest public release](https://github.com/flyingrobots/colorful-language/releases/latest), pass `--version` with a published version to select the matching binaries and editor package. For example, `--version 0.4.3` selects the pair tested in the [installation record](docs/goalposts/v0.4.3/verification.md).
 
 Each release download needs a matching SHA-256 checksum. After setup, check `colorful --version` and finish any [manual editor steps](editors/README.md).
 

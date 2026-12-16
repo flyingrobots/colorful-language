@@ -19,7 +19,7 @@ Every choice installs colorful and colorful-lsp. Choices for --editor:
   emacs     Install colorful-lsp + print Emacs Eglot config
   sublime   Install colorful-lsp + print Sublime Text LSP config
   kate      Install colorful-lsp + print Kate LSP config
-Defaults: COLORFUL_VERSION (0.4.3), COLORFUL_BIN_DIR (~/.local/bin).
+Defaults: COLORFUL_VERSION (0.5.0), COLORFUL_BIN_DIR (~/.local/bin).
 Set COLORFUL_NO_BIJOU=1 for the numbered menu. COLORFUL_REPO and
 COLORFUL_BASE_URL override the repository and release download URL.
 Downloads require matching .sha256 files. Setup errors exit nonzero.
@@ -39,7 +39,7 @@ validate_editor_choice() {
 
 parse_options() {
   REPO="${COLORFUL_REPO:-flyingrobots/colorful-language}"
-  VERSION="${COLORFUL_VERSION:-0.4.3}"
+  VERSION="${COLORFUL_VERSION:-0.5.0}"
   BIN_DIR="${COLORFUL_BIN_DIR:-"$HOME/.local/bin"}"
   EDITOR_CHOICE=""
 
@@ -410,7 +410,7 @@ prepare_wizard() {
   local cache_dir script_dir="" ref digest=""
   # Keep this pin in sync with scripts/install-wizard.mjs. The downloaded
   # installer test exercises this pairing without trusting a second shell.
-  local wizard_sha256="b90766c17b77106b81d16bf6ade67d7e90ec660ea15b876878a64a499abf8ced"
+  local wizard_sha256="fb969248fd0874c1ad2a2305c547d9854db0ecfc95baf607003fe18abd4a6f5c"
   cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
   mkdir -p "$cache_dir" || return 1
   WIZARD_DIR="$(mktemp -d "$cache_dir/run.XXXXXXXX")" || return 1
