@@ -152,6 +152,60 @@ fn witnesses_retain_boundary_flags_even_when_readings_agree() {
 }
 
 #[test]
+fn canonical_gaps_distinguish_each_requirement_and_stop() {
+    use std::collections::BTreeSet;
+
+    let masked = analyze("“Go!” is what the guard shouted.", 4);
+    let witness = *first(&masked)
+        .1
+        .evidence
+        .iter()
+        .find(|w| matches!(w.outcome, Outcome::PrefixCut(_)))
+        .unwrap();
+    let mut encodings = BTreeSet::new();
+    // Vary only the gap, including requirements currently used at slot zero.
+    for need in [
+        Need::Exact(Kind::Report),
+        Need::Exact(Kind::Unit),
+        Need::Word,
+        Need::Label,
+        Need::Copula,
+        Need::Singular,
+        Need::Speaker,
+        Need::Alphabetic,
+    ] {
+        for outcome in [
+            Outcome::NoMatch(need),
+            Outcome::PrefixCut(need),
+            Outcome::Boundary(need, Stop::Document),
+            Outcome::Boundary(need, Stop::Paragraph),
+            Outcome::Boundary(need, Stop::Parent),
+            Outcome::Boundary(need, Stop::Quote),
+            Outcome::Boundary(need, Stop::Terminator),
+        ] {
+            let decision = Decision {
+                evidence: BTreeSet::from([decision::Witness { outcome, ..witness }]),
+            };
+            assert!(encodings.insert(decision.canonical_bytes()), "{outcome:?}");
+        }
+    }
+}
+
+#[test]
+fn lexical_correction_requires_an_aligned_token() {
+    let source = "“Run!”";
+    let tree = fixture_tree(source);
+    let word = Token {
+        span: Span::new(3, 6),
+        class: PosClass::Content,
+    };
+    // A shortened stream contains the word, but lacks its indexed slot.
+    let mut shortened = [word];
+    refine_run(source, &tree, &mut shortened);
+    assert_eq!(shortened[0].class, PosClass::Content);
+}
+
+#[test]
 fn independent_support_survives_an_incomplete_count() {
     for (head, unit, complete) in [
         ("", "", 0),
