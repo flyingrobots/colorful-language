@@ -66,9 +66,6 @@ const copiedCommand = ref<'installer' | 'cargo' | null>(null);
 const aboutExpanded = ref(false);
 const whiteLogoUrl = `${import.meta.env.BASE_URL}colorful-logo-white.svg`;
 const currentYear = new Date().getFullYear();
-const installerCmd =
-  'curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash';
-const cargoCmd = 'cargo install colorful-cli colorful-lsp';
 
 const analysisState = ref<AnalysisState>({
   status: 'loading',
@@ -82,6 +79,18 @@ const analysisState = ref<AnalysisState>({
   utf8Bytes: new TextEncoder().encode(prose.value).length,
   lastRequestId: 0,
 });
+
+// Offer only the downloads matching the engine that produced this analysis.
+const releaseVersion = computed(() =>
+  analysisState.value.version?.match(/^colorful (\d+\.\d+\.\d+)$/)?.[1] ?? null,
+);
+const installerCmd = computed(() =>
+  `bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/v${releaseVersion.value}/scripts/install.sh) --version ${releaseVersion.value}`,
+);
+const cargoCmd = computed(() =>
+  `cargo install colorful-cli@${releaseVersion.value} colorful-lsp@${releaseVersion.value} --locked`,
+);
+const releasesUrl = 'https://github.com/flyingrobots/colorful-language/releases';
 
 let controller: AnalysisController | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -376,11 +385,11 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                 Deterministic grammatical highlighting for English prose in Rust, WebAssembly, CLI, and LSP editors.
               </DialogDescription>
 
-              <div class="flex flex-col gap-4 border-t border-white/25 pt-4">
+              <div v-if="releaseVersion" class="flex flex-col gap-4 border-t border-white/25 pt-4">
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-1.5">
                     <span class="font-mono text-[11px] uppercase tracking-wider text-white/85">
-                      Interactive installer (CLI + LSP + Editors)
+                      Installer v{{ releaseVersion }} (CLI, LSP and editor setup)
                     </span>
                     <Button
                       variant="outline"
@@ -426,7 +435,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                   <RainbowHoverText text="github.com/flyingrobots/colorful-language" />
                 </a>
                 <a
-                  href="https://github.com/flyingrobots/colorful-language/releases"
+                  :href="releaseVersion ? `${releasesUrl}/tag/v${releaseVersion}` : releasesUrl"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="hover:text-white"

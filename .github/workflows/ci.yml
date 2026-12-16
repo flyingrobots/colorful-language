@@ -55,6 +55,8 @@ jobs:
         run: node --test scripts/check-release-distribution.test.mjs
       - name: Check release distribution policy
         run: node scripts/check-release-distribution.mjs
+      - name: Check playground deployment and release identity
+        run: node --test scripts/pages-release.test.mjs
       - name: Self-test Homebrew formula generation
         run: node --test scripts/generate-homebrew-formula.test.mjs
       - name: Self-test editor publication verification
