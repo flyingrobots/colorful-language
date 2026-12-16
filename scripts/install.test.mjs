@@ -115,6 +115,39 @@ exit ${status}`);
   };
 }
 
+test("unchanged binaries can be reused when the archive is offline", t => {
+  const f = fixture(t);
+  assert.equal(f.install("cli").status, 0);
+  rmSync(join(f.home, native));
+  const result = f.install("cli");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /already installed/);
+});
+
+for (const binary of ["colorful", "colorful-lsp"]) {
+  test(`a replaced ${binary} invalidates the installed pair`, t => {
+    const f = fixture(t);
+    assert.equal(f.install("cli").status, 0);
+    const path = join(f.bin, binary);
+    const original = readFileSync(path);
+    command(path, "echo colorful 0.4.3\n# different build");
+    const result = f.install("cli");
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(readFileSync(path), original);
+  });
+
+  test(`a directory named ${binary} cannot count as an installed executable`, t => {
+    const f = fixture(t);
+    assert.equal(f.install("cli").status, 0);
+    const path = join(f.bin, binary);
+    rmSync(path);
+    mkdirSync(path);
+    const result = f.install("cli");
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.doesNotMatch(result.stdout, /already installed|Installed colorful/);
+  });
+}
+
 for (const [target, cli, name] of editors) {
   test(`${name} reports a successful extension install`, t => {
     const f = fixture(t);
