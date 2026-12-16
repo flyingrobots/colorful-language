@@ -41,6 +41,7 @@ Proposal-era decisions, written before implementation. They explain *why* and do
 - [ADR-0005](design/0005-optional-vale-analyzer.md) — a Vale v3 process boundary prepares an I/O-free analyzer snapshot without making an external engine part of Colorful's default path.
 - [ADR-0006](design/0006-editor-adapter-versioning.md) — editor adapters share the workspace release version and accept only the same pre-1.0 `colorful-lsp` minor line.
 - [ADR-0007](design/0007-wasm-c-abi-exports.md) — an experimental `colorful-wasm` module reproduces `colorful ir` bytes through a plain C ABI, under a `#[no_mangle]` source-policy exception that is registered and pending architecture review (Proposed).
+- [ADR-0008](design/0008-bounded-quote-annotation.md) records the decision to separate quoted subjects from readings. [RFC 0008](design/rfc-0008-bounded-quote-annotation.md) specifies how to pair quotations, assess evidence and display supported roles.
 
 ## Audits
 
