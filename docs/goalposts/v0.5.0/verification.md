@@ -25,6 +25,8 @@ _Table 1. Release gates in execution order._
 
 ## Local rehearsal
 
+The first successful preparation run at `2e492dd` warned that crates.io had withdrawn `pin-project-lite` 0.2.17. A targeted update selected 0.2.19 in the workspace, Zed and fuzz lockfiles. No other dependency version changed in that update.
+
 The Apple Silicon rehearsal used macOS 26.6, Rust 1.97.1, Node 22.23.1 and VS Code 1.91.0 with an isolated profile. The local release archive, VSIX and Zed source all matched their SHA-256 sidecars. The installer selected 0.5.0, installed the server and VSIX, then staged the Zed sources. A recursive comparison matched the source package. The VSIX exposed five expected hovers in Plain Text and Markdown, including a quoted number and the nested quotation in the packet. Removal succeeded.
 
 The compiled Wasm and CLI passed eight parity tests. Four Chromium cases and fourteen playground unit tests passed. Both local SBOMs parsed as CycloneDX at 0.5.0. The formula generator checks covered both platforms. An isolated Homebrew trial used the two previous public Apple Silicon archive versions to test installation, upgrade and rollback with corrected local metadata. The public v0.4.3 formula remains unchanged.

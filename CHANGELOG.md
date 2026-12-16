@@ -30,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The workspace, Zed and fuzz lockfiles select `pin-project-lite` 0.2.19 after crates.io withdrew 0.2.17.
+
 - The public playground now deploys after a successful stable release. Its `build.json` records the tag, version and commit. Merging into `main` leaves the site unchanged ([#494](https://github.com/flyingrobots/colorful-language/issues/494)).
 
 ## [0.4.3] - 2026-12-14
