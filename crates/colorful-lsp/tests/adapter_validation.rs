@@ -76,3 +76,47 @@ fn invalid_source_view_is_a_stable_fail_closed_public_result() {
         ))
     );
 }
+
+#[test]
+fn mismatched_quote_endpoints_discard_all_labels_but_keep_classes() {
+    use colorful_core::{SyntacticRole, SyntacticSpan};
+    use tower_lsp::lsp_types::{HoverContents, MarkupContent, MarkupKind, Position};
+
+    struct MismatchedQuotes;
+    impl Annotator for MismatchedQuotes {
+        fn annotate(&self, source: &str, tree: &Tree) -> Vec<Token> {
+            ContextualOpenClassAnnotator::default().annotate(source, tree)
+        }
+
+        fn annotate_syntactic_roles(&self, _: &str, _: &Tree) -> Vec<SyntacticSpan> {
+            // Both byte ranges start and end on quote tokens, but the
+            // second pair ends in a single quote after opening with a double.
+            [Span::new(0, 8), Span::new(9, 16)]
+                .map(|span| SyntacticSpan {
+                    span,
+                    roles: vec![SyntacticRole::Mention],
+                })
+                .into()
+        }
+    }
+
+    let analysis = colorful_lsp::analyze_document(
+        "“42” “7’",
+        &ProseParser::new(),
+        &MismatchedQuotes,
+        &ProseLinter::new(),
+    )
+    .expect("lexical classification is valid");
+    let number = HoverContents::Markup(MarkupContent {
+        kind: MarkupKind::PlainText,
+        value: "Number".into(),
+    });
+    assert_eq!(
+        analysis.hover(Position::new(0, 1)).unwrap().contents,
+        number
+    );
+    assert_eq!(
+        analysis.hover(Position::new(0, 6)).unwrap().contents,
+        number
+    );
+}

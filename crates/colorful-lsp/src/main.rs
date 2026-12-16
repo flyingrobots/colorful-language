@@ -5,7 +5,7 @@
 //! incremental edits, and processes each accepted generation. Snapshots within
 //! the size limit receive one whole-document analysis; oversized snapshots
 //! bypass parsing, classification, and linting. Both outcomes publish diagnostics
-//! and answer `textDocument/semanticTokens/full` from the generation's cache.
+//! and answer semantic-token and hover requests from the generation's cache.
 //! The `colorful_lsp` library owns pure analysis and projection; this binary owns
 //! transport and document-state coordination.
 
@@ -22,11 +22,12 @@ use colorful_lsp::{
 use colorful_parse::ProseParser;
 use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::{
-    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
-    InitializeParams, InitializeResult, InitializedParams, MessageType, SemanticTokens,
-    SemanticTokensFullOptions, SemanticTokensLegend, SemanticTokensOptions, SemanticTokensParams,
-    SemanticTokensResult, SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo,
-    TextDocumentSyncCapability, TextDocumentSyncKind,
+    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, Hover,
+    HoverParams, HoverProviderCapability, InitializeParams, InitializeResult, InitializedParams,
+    MessageType, SemanticTokens, SemanticTokensFullOptions, SemanticTokensLegend,
+    SemanticTokensOptions, SemanticTokensParams, SemanticTokensResult,
+    SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, TextDocumentSyncCapability,
+    TextDocumentSyncKind,
 };
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
@@ -87,6 +88,7 @@ impl LanguageServer for Backend {
     async fn initialize(&self, _: InitializeParams) -> Result<InitializeResult> {
         Ok(InitializeResult {
             capabilities: ServerCapabilities {
+                hover_provider: Some(HoverProviderCapability::Simple(true)),
                 text_document_sync: Some(TextDocumentSyncCapability::Kind(
                     TextDocumentSyncKind::INCREMENTAL,
                 )),
@@ -153,6 +155,13 @@ impl LanguageServer for Backend {
         self.documents.close(&uri).await;
         // Clear the document's diagnostics when it closes.
         self.client.publish_diagnostics(uri, vec![], None).await;
+    }
+
+    async fn hover(&self, params: HoverParams) -> Result<Option<Hover>> {
+        let target = params.text_document_position_params;
+        Ok(self
+            .documents
+            .hover(&target.text_document.uri, target.position))
     }
 
     async fn semantic_tokens_full(

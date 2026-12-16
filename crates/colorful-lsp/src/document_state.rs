@@ -13,7 +13,7 @@ use serde::Serialize;
 use tokio::sync::{watch, Mutex};
 use tokio::time::Instant;
 use tower_lsp::lsp_types::{
-    Diagnostic, DiagnosticSeverity, NumberOrString, Position, Range, SemanticToken,
+    Diagnostic, DiagnosticSeverity, Hover, NumberOrString, Position, Range, SemanticToken,
     TextDocumentContentChangeEvent, Url,
 };
 
@@ -240,6 +240,12 @@ impl DocumentStore {
             let Some(mut state) = self.documents.get_mut(uri) else {
                 return;
             };
+            // An older or repeated notification cannot invalidate accepted
+            // ranges. A reopen also starts a different version sequence.
+            if version <= state.version || !Arc::ptr_eq(&publication_gate, &state.publication_gate)
+            {
+                return;
+            }
             state.cancellation.cancel();
             for change in changes {
                 apply_change(&mut state.rope, change.range, &change.text);
@@ -280,6 +286,13 @@ impl DocumentStore {
         if let Some((_, state)) = self.documents.remove(uri) {
             state.cancellation.cancel();
         }
+    }
+
+    pub(crate) fn hover(&self, uri: &Url, position: Position) -> Option<Hover> {
+        // A position belongs to one snapshot. Edits clear the cache before
+        // scheduling work, so never carry a cursor over to a later generation.
+        let state = self.documents.get(uri)?;
+        state.cached.as_ref()?.analysis.hover(position)
     }
 
     pub(crate) async fn semantic_tokens(&self, uri: &Url) -> Option<SemanticTokenSnapshot> {
@@ -462,6 +475,9 @@ fn failed_analysis() -> DocumentAnalysis {
         }],
     )
 }
+
+#[cfg(test)]
+mod hover_tests;
 
 #[cfg(test)]
 mod tests {
