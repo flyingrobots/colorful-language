@@ -159,3 +159,9 @@ test('typed statuses 1-3 leave the instance usable', async () => {
     assert.equal(colorful.ir('0ok', 'u'), 'u0ok', `usable after ${code}`);
   }
 });
+
+test('POS-11j: an ABI v1 module without a role export still returns lexical bytes', async () => {
+  const colorful = await instantiate(fixture());
+  assert.deepEqual(colorful.syntacticRoles('doc'), []);
+  assert.equal(colorful.ir('doc'), 'stdindoc');
+});

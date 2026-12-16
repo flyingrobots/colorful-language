@@ -3189,7 +3189,7 @@ mod tests {
             .annotate_syntactic_roles(empty, &empty_tree)
             .is_empty());
 
-        // Same-delimiter nested curly quotes + non-clause-initial mention before linking verb.
+        // Neither same-style pair has an explicit naming or form cue.
         let same_nested = "A quick “a “b” c” is rare.";
         let q1 = same_nested.find('“').unwrap();
         let q2 = same_nested[q1 + 3..].find('“').unwrap() + q1 + 3;
@@ -3213,9 +3213,7 @@ mod tests {
             ],
         );
         let same_nested_roles = annotator.annotate_syntactic_roles(same_nested, &same_nested_tree);
-        assert_eq!(same_nested_roles.len(), 2);
-        assert_eq!(same_nested_roles[0].roles, vec![SyntacticRole::Mention]);
-        assert_eq!(same_nested_roles[1].roles, vec![SyntacticRole::Mention]);
+        assert!(same_nested_roles.is_empty());
 
         // Imperative-exclamation guard branches: period, non-verb ambiguous, unknown word.
         let non_bang = "Run. Fast! Xyzzy!";
