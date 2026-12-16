@@ -6,7 +6,7 @@
 
 usage() {
   cat <<EOF
-Usage: install.sh [--version X.Y.Z] [--bin-dir DIR] [--editor CHOICE] [--help]
+Usage: install.sh [--version X.Y.Z] [--print-version] [--bin-dir DIR] [--editor CHOICE] [--help]
 
 Interactive single-entry installer for colorful-language.
 Every choice installs colorful and colorful-lsp. Choices for --editor:
@@ -19,7 +19,10 @@ Every choice installs colorful and colorful-lsp. Choices for --editor:
   emacs     Install colorful-lsp + print Emacs Eglot config
   sublime   Install colorful-lsp + print Sublime Text LSP config
   kate      Install colorful-lsp + print Kate LSP config
-Defaults: COLORFUL_VERSION (0.4.3), COLORFUL_BIN_DIR (~/.local/bin).
+By default, install the latest stable GitHub release.
+Use --version X.Y.Z or COLORFUL_VERSION to pin a release. The flag wins.
+Use --print-version to print the selected version without installing.
+COLORFUL_BIN_DIR defaults to ~/.local/bin.
 Set COLORFUL_NO_BIJOU=1 for the numbered menu. COLORFUL_REPO and
 COLORFUL_BASE_URL override the repository and release download URL.
 Downloads require matching .sha256 files. Setup errors exit nonzero.
@@ -37,9 +40,28 @@ validate_editor_choice() {
   esac
 }
 
+# Follow the public release pointer once, before creating files or starting the
+# wizard. Match the complete destination so a redirect cannot select a foreign tag.
+latest_version() {
+  local releases="https://github.com/${REPO}/releases" response version
+  if response="$(curl -q -gfsSIL --proto '=https' --max-redirs 5 \
+    --connect-timeout 15 --max-time 30 -o /dev/null \
+    -w '%{http_code} %{url_effective}' "$releases/latest")" &&
+    [[ "$response" == "200 $releases/tag/v"* ]]; then
+    version="${response#"200 $releases/tag/v"}"
+    if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      printf '%s\n' "$version"
+      return 0
+    fi
+  fi
+  printf 'Could not resolve the latest stable release. Check %s/latest or pass --version X.Y.Z.\n' "$releases" >&2
+  return 1
+}
+
 parse_options() {
   REPO="${COLORFUL_REPO:-flyingrobots/colorful-language}"
-  VERSION="${COLORFUL_VERSION:-0.4.3}"
+  VERSION="${COLORFUL_VERSION:-}"
+  PRINT_VERSION=0
   BIN_DIR="${COLORFUL_BIN_DIR:-"$HOME/.local/bin"}"
   EDITOR_CHOICE=""
 
@@ -48,6 +70,10 @@ parse_options() {
       --version)
         VERSION="${2:?--version requires X.Y.Z}"
         shift 2
+        ;;
+      --print-version)
+        PRINT_VERSION=1
+        shift
         ;;
       --bin-dir)
         BIN_DIR="${2:?--bin-dir requires DIR}"
@@ -70,12 +96,19 @@ parse_options() {
     esac
   done
 
+  if [[ -z "$VERSION" ]]; then
+    VERSION="$(latest_version)" || return 1
+  fi
   TAG="v${VERSION#v}"
   VER="${VERSION#v}"
   BASE_URL="${COLORFUL_BASE_URL:-"https://github.com/${REPO}/releases/download/${TAG}"}"
   if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     printf 'Expected a stable release version X.Y.Z.\n' >&2
     return 2
+  fi
+  if [[ "$PRINT_VERSION" == 1 ]]; then
+    printf '%s\n' "$VER"
+    exit 0
   fi
 }
 
@@ -399,7 +432,7 @@ install_target() {
 # A piped installer has no file to pass back to the wizard. Serialize just
 # these definitions so child targets use this installer, even for old tags.
 write_target_script() {
-  declare -f usage parse_options validate_editor_choice detect_target \
+  declare -f usage latest_version parse_options validate_editor_choice detect_target \
     sha256 download_release_asset binary_receipt install_binaries install_vsix install_zed \
     print_neovim print_helix print_emacs print_sublime print_kate \
     report_result install_target || return 1
@@ -410,7 +443,7 @@ prepare_wizard() {
   local cache_dir script_dir="" ref digest=""
   # Keep this pin in sync with scripts/install-wizard.mjs. The downloaded
   # installer test exercises this pairing without trusting a second shell.
-  local wizard_sha256="b90766c17b77106b81d16bf6ade67d7e90ec660ea15b876878a64a499abf8ced"
+  local wizard_sha256="c279c145734b7a1eae34db063720dd32928808c5fc780b9048c90891ae746289"
   cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
   mkdir -p "$cache_dir" || return 1
   WIZARD_DIR="$(mktemp -d "$cache_dir/run.XXXXXXXX")" || return 1

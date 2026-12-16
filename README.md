@@ -200,6 +200,8 @@ See the [Releases](https://github.com/flyingrobots/colorful-language/releases) p
 
 ## Installation
 
+The installer selects the [latest stable release](https://github.com/flyingrobots/colorful-language/releases/latest) each time you run it. Run `bash scripts/install.sh --print-version` to check the version before installing. To pin a release, pass `--version v0.4.3` or set `COLORFUL_VERSION=0.4.3`. The flag takes precedence.
+
 The interactive installer writes `colorful` and `colorful-lsp` to `~/.local/bin` by default, replacing earlier versions there. Choose a different directory with `--bin-dir` to keep an existing installation. Run it from the repository root after reviewing [the installer](scripts/install.sh).
 
 ```bash
@@ -211,7 +213,7 @@ _Listing 1. Select one or more targets in the wizard or one target in the number
 For a standalone copy, save the [installer from main](https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) as `install.sh` in an empty directory and review it before running `bash install.sh`. To skip the menu, use `--editor` with `cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime` or `kate`.
 
 ```bash
-bash install.sh --editor vscode --version 0.4.3
+bash install.sh --editor vscode
 ```
 
 _Listing 2. The standalone installer uses `code` to install the VSIX or saves it for manual installation._

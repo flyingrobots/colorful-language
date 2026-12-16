@@ -167,6 +167,14 @@ test("pinned installs use the mirror without discovery and the flag wins", t => 
   }
 });
 
+test("a failed lookup leaves a new destination absent", t => {
+  const f = fixture(t);
+  const result = f.run("bash", ["install.sh", "--editor", "cli"], "", { RELEASE_FAILURE: "1" });
+  assert.notEqual(result.status, 0);
+  assert.equal(existsSync(join(f.home, ".local")), false);
+  assert.deepEqual(requests(f), [releases + "/latest"]);
+});
+
 test("help and invalid options finish before release discovery", t => {
   const f = fixture(t);
   const help = f.run("bash", ["install.sh", "--help"]);
@@ -416,9 +424,13 @@ test("mixed selections distinguish installed extensions, staged files and printe
 
 test("a zero exit without a setup result cannot claim success", t => {
   const f = fixture(t);
-  command(join(f.home, "install.sh"), "echo 'VS Code extension installed'");
+  command(join(f.home, "install.sh"), `
+if [[ $1 == --print-version ]]; then echo 0.4.3; exit 0; fi
+echo 'VS Code extension installed' > "$HOME/invoked"
+cat "$HOME/invoked"`);
   const result = f.select("vscode");
   assert.notEqual(result.status, 0);
+  assert.equal(existsSync(f.editorLog), true, "the child must reach the install step");
   assert.match(result.stdout + result.stderr, /missing|invalid|unknown/i);
   assert.doesNotMatch(result.stdout, /vscode installed|Installed targets|is ready/i);
 });
