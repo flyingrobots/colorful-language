@@ -147,6 +147,21 @@ fn silence_covers_missing_and_competing_evidence() {
 }
 
 #[test]
+fn delimiter_substitutions_preserve_readings_and_byte_offsets() {
+    for (left, right) in [('“', '”'), ('‘', '’'), ('"', '"'), ('\'', '\'')] {
+        let quote = format!("{left}Go!{right}");
+        single(
+            &format!("{quote} can be a verb."),
+            &quote,
+            &[Subject, Mention],
+        );
+        single(&format!("She said, {quote}"), &quote, &[Utterance]);
+        single(&format!("{quote} she shouted."), &quote, &[Utterance]);
+        assert!(roles(&format!("{left}Go! she shouted.")).is_empty());
+    }
+}
+
+#[test]
 fn same_style_pairs_keep_independent_cues() {
     let text = "The word “the word “b” in context” is rare.";
     let outer = "“the word “b” in context”";

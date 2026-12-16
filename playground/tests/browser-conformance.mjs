@@ -289,9 +289,19 @@ test('POS-11a: hover exposes quoted verbs and numeric roles from the worker', as
     assert.match(await hover('Signalled', 'Subject · Mention'), /verb/i);
     assert.match(await hover('Run', 'Utterance'), /verb/i);
     await checkEquivalent([['Signalled', 'Subject · Mention', /verb/i], ['Run', 'Utterance', /verb/i]]);
-    await editor.fill('She said, “The word ‘runs’ has four letters.”');
-    await hover('runs', 'Utterance · Mention');
-    await hover('letters', 'Utterance');
+    for (const [head, unit, roles] of [
+      ['', '', 'Utterance'],
+      ['word ', '', 'Utterance · Mention'],
+      ['', ' letters', 'Utterance · Mention'],
+      ['word ', ' letters', 'Utterance · Mention'],
+    ]) {
+      const text = `She said, “The ${head}‘runs’ has four${unit}.”`;
+      await editor.fill(text);
+      // The target word survives each edit. Wait for the complete new sentence.
+      await region.filter({ hasText: text }).waitFor({ timeout: 8000 });
+      await hover('runs', roles);
+      if (unit) await hover('letters', 'Utterance');
+    }
     await editor.fill('“42” is a numeral.');
     assert.match(await hover('42', 'Subject · Mention'), /number/i);
     await checkEquivalent([['42', 'Subject · Mention', /number/i]]);
