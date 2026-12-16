@@ -6,7 +6,7 @@ This witness is append-only release evidence. A step is marked complete only aft
 
 - Target version: `0.4.3`
 - Previous public tag: `v0.4.2`
-- Release phase: published.
+- Release phase: verified.
 - Release-preparation issue: [#470](https://github.com/flyingrobots/colorful-language/issues/470)
 - Annotated `v0.4.3` tag: available. Tag object `bd1be07b7897226092bae2415225b2ac226720a1` resolves to commit `e19c09f995640ade930c1277911d96efcc0aad78`.
 
@@ -33,7 +33,17 @@ Evidence state: completed.
 
 ## Public verification
 
-Evidence state: unavailable.
+Evidence state: completed.
+
+Verification result: passed on 2026-12-16. Rollback result: passed on 2026-12-16.
+
+- `shasum -a 256 -c` matched all five published sidecars for the Apple Silicon, Linux x86-64 and Windows x86-64 archives, the VSIX and the Zed source archive. `gh attestation verify` confirmed all five, `colorful.rb` and both SBOMs against `refs/tags/v0.4.3` at `e19c09f995640ade930c1277911d96efcc0aad78`.
+- `colorful-language-v0.4.3-colorful-sbom.cdx.json` and `colorful-language-v0.4.3-colorful-lsp-sbom.cdx.json` each parsed as CycloneDX JSON with a nonempty component list. Both attestations passed. `ruby -c colorful.rb` passed. The published formula declares MIT in error. The repository license is Apache-2.0. No public tap was tested.
+- `cargo info` resolved every crate listed above at `0.4.3`. A locked, version-pinned `cargo install` into an empty prefix produced `colorful 0.4.3`. The CLI returned 173 tokens and zero diagnostics for `crates/colorful-cli/fixtures/editor-smoke-prose.txt` with `diagnose --json`.
+- On macOS 26.6 arm64, the Apple Silicon archive (`2d2e512be03582c1e95b76aeff7ab1ed4fd8c06d450598d332953bacb44560f9`) reported CLI and LSP `0.4.3` through `--version` and `initialize` respectively. Linux and Windows execution remains unobserved. The host had an Apple M5, 10 logical CPUs, 16 GiB RAM, Node 22.23.1 and Rust 1.97.1.
+- The GitHub Release VSIX verifier matched SHA-256 `37484baf9b2b3b35a312ce96ce2aeb7511abf8e3cc95bbea1520d739d7ff79ad`. In a fresh VS Code 1.91.0 profile, extension and server `0.4.3` passed Plain Text and Markdown diagnostics, semantic tokens, incremental edits, shutdown and missing-server checks. Installation-to-first-highlight took 4.470 seconds from local VSIX installation to the first Plain Text diagnostic and token response. The timing excludes the download.
+- After uninstalling the VSIX, the same profile loaded the v0.4.2 Apple Silicon server (archive SHA-256 `e46ac69011e7c8f08384a94ccbba1b666c525bc9707c91362af3ceee75198d22`) and the verified release VSIX (`0f8877d88708a272be10730e26e36c30c0ee60c04c645902a94e2be5b040e49e`). The CLI, server and extension reported `0.4.2`. Highlighting returned in 3.398 seconds. Both document checks and the final uninstall passed.
+- The Zed source archive contained `LICENSE`, `README.md`, `Cargo.toml`, `Cargo.lock`, `extension.toml` and `src/lib.rs`. An isolated `cargo build --release --locked --target wasm32-wasip1` produced the extension Wasm. These checks cover the source archive only. No editor registry or live Zed profile was used.
 
 ## Retrospective
 
