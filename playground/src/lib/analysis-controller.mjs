@@ -10,6 +10,7 @@ export class AnalysisController {
     this.state = {
       status: 'idle',
       analysis: null,
+      syntacticSpans: [],
       analyzedText: null,
       canonicalJson: null,
       error: null,
@@ -36,6 +37,7 @@ export class AnalysisController {
       return this._update({
         status: 'error',
         analysis: null,
+        syntacticSpans: [],
         analyzedText: null,
         canonicalJson: null,
         elapsedMs: null,
@@ -69,6 +71,7 @@ export class AnalysisController {
       return this._update({
         status: 'ready',
         analysis,
+        syntacticSpans: Array.isArray(result?.syntacticSpans) ? result.syntacticSpans : [],
         analyzedText: text,
         canonicalJson: typeof result?.rawJson === 'string' ? result.rawJson : null,
         error: null,
@@ -85,6 +88,7 @@ export class AnalysisController {
       return this._update({
         status: 'error',
         analysis: null,
+        syntacticSpans: [],
         analyzedText: null,
         canonicalJson: null,
         elapsedMs: null,

@@ -252,3 +252,60 @@ test('DIST-11d: stale-result suppression in browser Web Worker never overwrites 
 
   await context.close();
 });
+
+test('POS-11a: hover exposes quoted verbs and numeric roles from the worker', async () => {
+  const page = await browser.newPage();
+  try {
+    const fixture = readFileSync(join(playgroundDir, '../crates/colorful-lexicon/fixtures/quoted-mention-vs-utterance.txt'), 'utf8');
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    const editor = page.locator('#prose-editor');
+    const region = page.locator('[aria-label="Grammatically highlighted prose"]');
+    const hover = async (surface, expectedRole) => {
+      const token = region.locator('button').filter({ hasText: new RegExp('^' + surface + '$') });
+      await token.hover({ timeout: 8000 });
+      const details = page.locator('dl').filter({ has: page.getByText('Syntactic Span', { exact: true }) });
+      await details.getByText(expectedRole, { exact: true }).waitFor({ timeout: 4000 });
+      const content = await details.innerText();
+      // The first popover can cover the next token until the pointer leaves.
+      await page.mouse.move(0, 0);
+      await details.waitFor({ state: 'hidden', timeout: 4000 });
+      return content;
+    };
+    const checkEquivalent = async (examples) => {
+      for (const [surface, roles] of examples) {
+        const button = region.locator('button').filter({ hasText: new RegExp('^' + surface + '$') });
+        assert.ok((await button.getAttribute('aria-label')).includes(roles), surface);
+      }
+      await page.getByRole('tab', { name: /Text Equivalent/i }).click();
+      for (const [surface, roles, kind] of examples) {
+        const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: surface, exact: true }) });
+        const text = await row.innerText({ timeout: 4000 });
+        assert.ok(text.includes(roles), surface);
+        assert.match(text, kind);
+      }
+      await page.getByRole('tab', { name: /Highlighted/i }).click();
+    };
+    await editor.fill(fixture);
+    assert.match(await hover('Signalled', 'Subject · Mention'), /verb/i);
+    assert.match(await hover('Run', 'Utterance'), /verb/i);
+    await checkEquivalent([['Signalled', 'Subject · Mention', /verb/i], ['Run', 'Utterance', /verb/i]]);
+    for (const [head, unit, roles] of [
+      ['', '', 'Utterance'],
+      ['word ', '', 'Utterance · Mention'],
+      ['', ' letters', 'Utterance · Mention'],
+      ['word ', ' letters', 'Utterance · Mention'],
+    ]) {
+      const text = `She said, “The ${head}‘runs’ has four${unit}.”`;
+      await editor.fill(text);
+      // The target word survives each edit. Wait for the complete new sentence.
+      await region.filter({ hasText: text }).waitFor({ timeout: 8000 });
+      await hover('runs', roles);
+      if (unit) await hover('letters', 'Utterance');
+    }
+    await editor.fill('“42” is a numeral.');
+    assert.match(await hover('42', 'Subject · Mention'), /number/i);
+    await checkEquivalent([['42', 'Subject · Mention', /number/i]]);
+  } finally {
+    await page.close();
+  }
+});

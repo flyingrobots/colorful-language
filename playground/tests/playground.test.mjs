@@ -191,3 +191,27 @@ test('DIST-11b: AnalysisController preserves raw canonicalJson from worker', asy
   await controller.analyze('canon');
   assert.equal(controller.state.canonicalJson, '{"contractVersion":"colorful.syntax/v1"}\n');
 });
+
+test('POS-11a: projectTokens surfaces span-level syntacticRoles without overwriting openClassKind', async () => {
+  const { projectTokens } = await import('../src/lib/ir-projection.mjs');
+  const text = '“Signalled” is orange.';
+  const ir = {
+    tokens: [
+      { occurrenceId: 0, tokenKind: 'QUOTE', lexicalClass: null, openClassKind: null, functionKind: null, byteRange: { startUtf8: 0, endUtf8: 3 } },
+      { occurrenceId: 1, tokenKind: 'WORD', lexicalClass: 'CONTENT', openClassKind: 'VERB', functionKind: null, byteRange: { startUtf8: 3, endUtf8: 12 } },
+      { occurrenceId: 2, tokenKind: 'QUOTE', lexicalClass: null, openClassKind: null, functionKind: null, byteRange: { startUtf8: 12, endUtf8: 15 } },
+      { occurrenceId: 3, tokenKind: 'WORD', lexicalClass: 'FUNCTION', openClassKind: null, functionKind: 'AUXILIARY', byteRange: { startUtf8: 16, endUtf8: 18 } },
+      { occurrenceId: 4, tokenKind: 'WORD', lexicalClass: 'CONTENT', openClassKind: 'ADJECTIVE', functionKind: null, byteRange: { startUtf8: 19, endUtf8: 25 } },
+      { occurrenceId: 5, tokenKind: 'PUNCTUATION', lexicalClass: null, openClassKind: null, functionKind: null, byteRange: { startUtf8: 25, endUtf8: 26 } },
+    ],
+  };
+  const syntacticSpans = [
+    { byteRange: { startUtf8: 0, endUtf8: 15 }, roles: ['SUBJECT', 'MENTION'] },
+  ];
+
+  const projected = projectTokens(text, ir, syntacticSpans);
+  assert.equal(projected[1].surface, 'Signalled');
+  assert.equal(projected[1].openClassKind, 'VERB');
+  assert.deepEqual(projected[1].syntacticRoles, ['Subject', 'Mention']);
+  assert.deepEqual(projected[3].syntacticRoles, []);
+});

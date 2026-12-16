@@ -1,0 +1,11 @@
+{
+  "config": { "extends": "../../.markdownlint.jsonc" },
+  "overrides": [
+    {
+      // These records carry a YAML title and one visible H1. Count only visible headings.
+      "filter": ["0008-bounded-quote-annotation.md", "rfc-0008-bounded-quote-annotation.md"],
+      "combine": "merge",
+      "config": { "MD025": { "front_matter_title": "" } }
+    }
+  ]
+}

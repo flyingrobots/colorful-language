@@ -5,6 +5,7 @@ interface WorkerMessage {
   id: number;
   ok: boolean;
   analysis?: WorkerAnalyzeResponse['analysis'];
+  syntacticSpans?: WorkerAnalyzeResponse['syntacticSpans'];
   rawJson?: string;
   version?: string | null;
   elapsedMs?: number;
@@ -34,6 +35,7 @@ export function createWorkerClient(): AnalyzerClient {
     if (payload.ok && payload.analysis) {
       entry.resolve({
         analysis: payload.analysis,
+        syntacticSpans: payload.syntacticSpans,
         rawJson: payload.rawJson,
         version: payload.version ?? null,
         elapsedMs: payload.elapsedMs,

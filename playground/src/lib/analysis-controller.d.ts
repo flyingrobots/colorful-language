@@ -1,4 +1,4 @@
-import type { DocumentAnalysis } from './ir-projection';
+import type { DocumentAnalysis, SyntacticSpan } from './ir-projection';
 
 export const MAX_INPUT_BYTES: number;
 
@@ -10,6 +10,7 @@ export interface AnalysisError {
 export interface AnalysisState {
   status: 'idle' | 'loading' | 'analyzing' | 'ready' | 'error';
   analysis: DocumentAnalysis | null;
+  syntacticSpans: SyntacticSpan[];
   analyzedText: string | null;
   canonicalJson: string | null;
   error: AnalysisError | null;
@@ -21,6 +22,7 @@ export interface AnalysisState {
 
 export interface WorkerAnalyzeResponse {
   analysis?: DocumentAnalysis;
+  syntacticSpans?: SyntacticSpan[];
   rawJson?: string;
   version?: string | null;
   elapsedMs?: number;

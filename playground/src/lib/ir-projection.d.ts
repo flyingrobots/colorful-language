@@ -40,10 +40,16 @@ export interface DocumentAnalysis {
   diagnostics: unknown[];
 }
 
+export interface SyntacticSpan {
+  byteRange: ByteRange;
+  roles: string[];
+}
+
 export interface ProjectedToken extends IrToken {
   category: string;
   roleLabel: string;
   detailLabel: string;
+  syntacticRoles: string[];
   swatchClass: string;
   underlineClass: string;
   surface: string;
@@ -93,5 +99,10 @@ export interface GrammarGuideEntry {
 }
 
 export function grammarGuide(token: ProjectedToken): GrammarGuideEntry[];
-export function projectTokens(text: string, ir: Pick<DocumentAnalysis, 'tokens'> | null | undefined): ProjectedToken[];
+export function projectTokens(
+  text: string,
+  ir: Pick<DocumentAnalysis, 'tokens'> | null | undefined,
+  syntacticSpans?: SyntacticSpan[] | null,
+  work?: Partial<Record<'mapped' | 'visited' | 'enters' | 'exits' | 'depth' | 'labels', number>>,
+): ProjectedToken[];
 export function buildHighlightedSegments(text: string, projectedTokens: ProjectedToken[]): HighlightSegment[];

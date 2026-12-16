@@ -26,10 +26,12 @@
 
 use colorful_core::{
     numeric_prefix_len, Annotator, FunctionKind, LexicalAnnotator, Lexicon, OpenClassKind,
-    PassIdentity, PosClass,
+    PassIdentity, PosClass, SyntacticSpan,
 };
 use colorful_core::{Token, Tree};
 use phf::phf_map;
+
+mod quotes;
 
 /// The closed-class word set. Each word is assigned to exactly one
 /// [`FunctionKind`]; genuinely ambiguous words (for example `that`, which can be
@@ -1526,15 +1528,19 @@ where
             let word = tokens[i].span.slice(source);
             let prev = context_word(source, &tokens, i.checked_sub(1));
             let next = context_word(source, &tokens, i.checked_add(1));
-            let Some(kind) =
-                contextual_kind(word, prev, next).or_else(|| morphological_kind(word, prev))
-            else {
+            let kind = contextual_kind(word, prev, next).or_else(|| morphological_kind(word, prev));
+            let Some(kind) = kind else {
                 continue;
             };
             tokens[i].class = PosClass::Open(kind);
         }
 
+        quotes::refine_run(source, tree, &mut tokens);
         tokens
+    }
+
+    fn annotate_syntactic_roles(&self, source: &str, tree: &Tree) -> Vec<SyntacticSpan> {
+        quotes::annotate(source, tree)
     }
 }
 
@@ -2600,5 +2606,350 @@ mod tests {
         assert_eq!(seed_classify("feed"), PosClass::Content);
         assert_eq!(seed_classify("earnings"), PosClass::Content);
         assert_eq!(seed_classify("belongings"), PosClass::Content);
+    }
+
+    #[test]
+    fn quoted_mention_vs_utterance_preserves_verb_and_distinguishes_syntactic_roles() {
+        use colorful_core::{Span, SyntacticRole, SyntacticSpan};
+
+        let fixture = include_str!("../fixtures/quoted-mention-vs-utterance.txt");
+        let mut lines = fixture.lines();
+        let mention_line = lines.next().expect("mention line");
+        let utterance_line = lines.next().expect("utterance line");
+
+        // Line 1: “Signalled” is orange.
+        let signalled_start = mention_line.find("Signalled").expect("Signalled");
+        let signalled_end = signalled_start + "Signalled".len();
+        let mention_quote_end = mention_line.find('”').expect("closing quote") + '”'.len_utf8();
+        let mention_tree = Tree::document(vec![Node::Sentence {
+            span: Span::new(0, mention_line.len()),
+            parts: vec![
+                Node::Punct {
+                    span: Span::new(0, '“'.len_utf8()),
+                },
+                Node::Word {
+                    span: Span::new(signalled_start, signalled_end),
+                },
+                Node::Punct {
+                    span: Span::new(signalled_end, mention_quote_end),
+                },
+                Node::Word {
+                    span: Span::new(mention_quote_end + 1, mention_quote_end + 3),
+                },
+                Node::Word {
+                    span: Span::new(mention_quote_end + 4, mention_line.len() - 1),
+                },
+                Node::Punct {
+                    span: Span::new(mention_line.len() - 1, mention_line.len()),
+                },
+            ],
+        }]);
+
+        let annotator = ContextualOpenClassAnnotator::default();
+        let mention_tokens = annotator.annotate(mention_line, &mention_tree);
+        let signalled_token = mention_tokens
+            .iter()
+            .find(|tok| tok.span == Span::new(signalled_start, signalled_end))
+            .expect("Signalled token");
+        assert_eq!(
+            signalled_token.class,
+            PosClass::Open(OpenClassKind::Verb),
+            "inner quoted word must retain lexical Verb"
+        );
+        let mention_roles = annotator.annotate_syntactic_roles(mention_line, &mention_tree);
+        assert_eq!(
+            mention_roles,
+            vec![SyntacticSpan {
+                span: Span::new(0, mention_quote_end),
+                roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+            }]
+        );
+
+        // Line 2: “Run!” shouted the guard.
+        let run_start = utterance_line.find("Run").expect("Run");
+        let run_end = run_start + "Run".len();
+        let bang_end = run_end + 1;
+        let utt_quote_end = bang_end + '”'.len_utf8();
+        let shouted_start = utterance_line.find("shouted").expect("shouted");
+        let shouted_end = shouted_start + "shouted".len();
+        let the_start = utterance_line.find("the").expect("the");
+        let the_end = the_start + "the".len();
+        let guard_start = utterance_line.find("guard").expect("guard");
+        let guard_end = guard_start + "guard".len();
+        let utterance_tree = Tree::document(vec![
+            Node::Sentence {
+                span: Span::new(0, utt_quote_end),
+                parts: vec![
+                    Node::Punct {
+                        span: Span::new(0, '“'.len_utf8()),
+                    },
+                    Node::Word {
+                        span: Span::new(run_start, run_end),
+                    },
+                    Node::Punct {
+                        span: Span::new(run_end, bang_end),
+                    },
+                    Node::Punct {
+                        span: Span::new(bang_end, utt_quote_end),
+                    },
+                ],
+            },
+            Node::Sentence {
+                span: Span::new(shouted_start, utterance_line.len()),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(shouted_start, shouted_end),
+                    },
+                    Node::Word {
+                        span: Span::new(the_start, the_end),
+                    },
+                    Node::Word {
+                        span: Span::new(guard_start, guard_end),
+                    },
+                    Node::Punct {
+                        span: Span::new(guard_end, utterance_line.len()),
+                    },
+                ],
+            },
+        ]);
+
+        let utterance_tokens = annotator.annotate(utterance_line, &utterance_tree);
+        let run_token = utterance_tokens
+            .iter()
+            .find(|tok| tok.span == Span::new(run_start, run_end))
+            .expect("Run token");
+        assert_eq!(
+            run_token.class,
+            PosClass::Open(OpenClassKind::Verb),
+            "inner quoted utterance verb must retain lexical Verb"
+        );
+        let utterance_roles = annotator.annotate_syntactic_roles(utterance_line, &utterance_tree);
+        assert_eq!(
+            utterance_roles,
+            vec![SyntacticSpan {
+                span: Span::new(0, utt_quote_end),
+                roles: vec![SyntacticRole::Utterance],
+            }]
+        );
+    }
+
+    #[test]
+    fn syntactic_roles_cover_nested_coordinated_modal_object_and_malformed_quotes() {
+        use colorful_core::{Span, SyntacticRole, SyntacticSpan};
+
+        let annotator = ContextualOpenClassAnnotator::default();
+        let make_tree = |source: &str, tokens: Vec<(usize, usize, bool)>| {
+            let parts = tokens
+                .into_iter()
+                .map(|(start, end, is_word)| {
+                    let span = Span::new(start, end);
+                    if is_word {
+                        Node::Word { span }
+                    } else {
+                        Node::Punct { span }
+                    }
+                })
+                .collect();
+            Tree::document(vec![Node::Sentence {
+                span: Span::new(0, source.len()),
+                parts,
+            }])
+        };
+
+        // Coordinated mentions + straight quotes: "And" and "or" are conjunctions.
+        let coord = "\"And\" and \"or\" are conjunctions.";
+        let coord_tree = make_tree(
+            coord,
+            vec![
+                (0, 1, false),
+                (1, 4, true),
+                (4, 5, false),
+                (6, 9, true),
+                (10, 11, false),
+                (11, 13, true),
+                (13, 14, false),
+                (15, 18, true),
+                (19, 31, true),
+                (31, 32, false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(coord, &coord_tree),
+            vec![
+                SyntacticSpan {
+                    span: Span::new(0, 5),
+                    roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+                },
+                SyntacticSpan {
+                    span: Span::new(10, 14),
+                    roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+                },
+            ]
+        );
+
+        // Modal + be + single quotes: 'Go!' can be a verb.
+        let modal = "'Go!' can be a verb.";
+        let modal_tree = make_tree(
+            modal,
+            vec![
+                (0, 1, false),
+                (1, 3, true),
+                (3, 4, false),
+                (4, 5, false),
+                (6, 9, true),
+                (10, 12, true),
+                (13, 14, true),
+                (15, 19, true),
+                (19, 20, false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(modal, &modal_tree),
+            vec![SyntacticSpan {
+                span: Span::new(0, 5),
+                roles: vec![SyntacticRole::Subject, SyntacticRole::Mention],
+            }]
+        );
+
+        // ADR-0008: "four" has no count unit, so only the outer report is supported.
+        let nested = "She said, “The ‘runs’ has four.”";
+        let oq = nested.find('“').unwrap();
+        let oq_end = oq + '“'.len_utf8();
+        let sq = nested.find('‘').unwrap();
+        let sq_end = sq + '‘'.len_utf8();
+        let sc = nested.find('’').unwrap();
+        let sc_end = sc + '’'.len_utf8();
+        let cq = nested.find('”').unwrap();
+        let cq_end = cq + '”'.len_utf8();
+        let nested_tree = make_tree(
+            nested,
+            vec![
+                (0, 3, true),
+                (4, 8, true),
+                (8, 9, false),
+                (oq, oq_end, false),
+                (oq_end, oq_end + 3, true),
+                (sq, sq_end, false),
+                (sq_end, sc, true),
+                (sc, sc_end, false),
+                (sc_end + 1, sc_end + 4, true),
+                (sc_end + 5, sc_end + 9, true),
+                (cq - 1, cq, false),
+                (cq, cq_end, false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(nested, &nested_tree),
+            vec![SyntacticSpan {
+                span: Span::new(oq, cq_end),
+                roles: vec![SyntacticRole::Utterance],
+            }]
+        );
+
+        // Object mention: She erased “Go”.
+        let obj = "She erased “Go”.";
+        let oq2 = obj.find('“').unwrap();
+        let cq2 = obj.find('”').unwrap();
+        let obj_tree = make_tree(
+            obj,
+            vec![
+                (0, 3, true),
+                (4, 10, true),
+                (oq2, oq2 + '“'.len_utf8(), false),
+                (oq2 + '“'.len_utf8(), cq2, true),
+                (cq2, cq2 + '”'.len_utf8(), false),
+                (cq2 + '”'.len_utf8(), obj.len(), false),
+            ],
+        );
+        assert_eq!(
+            annotator.annotate_syntactic_roles(obj, &obj_tree),
+            vec![SyntacticSpan {
+                span: Span::new(oq2, cq2 + '”'.len_utf8()),
+                roles: vec![SyntacticRole::Mention],
+            }]
+        );
+
+        // Empty and unclosed quotes produce no syntactic spans.
+        let empty = "“” “unclosed";
+        let empty_tree = make_tree(
+            empty,
+            vec![
+                (0, 3, false),
+                (3, 6, false),
+                (7, 10, false),
+                (10, empty.len(), true),
+            ],
+        );
+        assert!(annotator
+            .annotate_syntactic_roles(empty, &empty_tree)
+            .is_empty());
+
+        // Neither same-style pair has an explicit naming or form cue.
+        let same_nested = "A quick “a “b” c” is rare.";
+        let q1 = same_nested.find('“').unwrap();
+        let q2 = same_nested[q1 + 3..].find('“').unwrap() + q1 + 3;
+        let q3 = same_nested.find('”').unwrap();
+        let q4 = same_nested[q3 + 3..].find('”').unwrap() + q3 + 3;
+        let same_nested_tree = make_tree(
+            same_nested,
+            vec![
+                (0, 1, true),
+                (2, 7, true),
+                (q1, q1 + 3, false),
+                (q1 + 3, q1 + 4, true),
+                (q2, q2 + 3, false),
+                (q2 + 3, q2 + 4, true),
+                (q3, q3 + 3, false),
+                (q3 + 4, q3 + 5, true),
+                (q4, q4 + 3, false),
+                (q4 + 4, q4 + 6, true),
+                (q4 + 7, q4 + 11, true),
+                (same_nested.len() - 1, same_nested.len(), false),
+            ],
+        );
+        let same_nested_roles = annotator.annotate_syntactic_roles(same_nested, &same_nested_tree);
+        assert!(same_nested_roles.is_empty());
+
+        // Imperative-exclamation guard branches: period, non-verb ambiguous, unknown word.
+        let non_bang = "Run. Fast! Xyzzy!";
+        let non_bang_tree = Tree::document(vec![
+            Node::Sentence {
+                span: Span::new(0, 4),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(0, 3),
+                    },
+                    Node::Punct {
+                        span: Span::new(3, 4),
+                    },
+                ],
+            },
+            Node::Sentence {
+                span: Span::new(5, 10),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(5, 9),
+                    },
+                    Node::Punct {
+                        span: Span::new(9, 10),
+                    },
+                ],
+            },
+            Node::Sentence {
+                span: Span::new(11, 17),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(11, 16),
+                    },
+                    Node::Punct {
+                        span: Span::new(16, 17),
+                    },
+                ],
+            },
+        ]);
+        let non_bang_tokens = annotator.annotate(non_bang, &non_bang_tree);
+        assert_eq!(non_bang_tokens[0].class, PosClass::Content);
+        assert_eq!(non_bang_tokens[2].class, PosClass::Content);
+        assert_eq!(non_bang_tokens[4].class, PosClass::Content);
     }
 }
