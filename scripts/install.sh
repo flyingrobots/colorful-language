@@ -147,7 +147,8 @@ install_binaries() {
       return 1
     fi
   done
-  if [[ -x "$BIN_DIR/colorful" && -x "$BIN_DIR/colorful-lsp" && -f "$BIN_DIR/.colorful-version" ]] &&
+  if [[ -s "$BIN_DIR/colorful" && -x "$BIN_DIR/colorful" &&
+    -s "$BIN_DIR/colorful-lsp" && -x "$BIN_DIR/colorful-lsp" && -f "$BIN_DIR/.colorful-version" ]] &&
     receipt="$(binary_receipt)" &&
     [[ "$(<"$BIN_DIR/.colorful-version")" == "$receipt" ]]; then
     printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "$BIN_DIR/colorful"
@@ -155,22 +156,26 @@ install_binaries() {
   fi
 
   target="$(detect_target)"
-  mkdir -p "$BIN_DIR"
 
   if [[ -n "$target" ]]; then
     archive="colorful-language-${TAG}-${target}.tar.gz"
     download_release_asset "$archive"
     tar -xzf "$WORK_DIR/$archive" -C "$WORK_DIR"
     source="$WORK_DIR/${archive%.tar.gz}"
-    if [[ ! -d "$source" ]]; then
+    if [[ ! -e "$source" && ! -L "$source" ]]; then
       source="$WORK_DIR"
     fi
-    if [[ ! -f "$source/colorful" || ! -f "$source/colorful-lsp" ]]; then
-      printf 'Expected both colorful and colorful-lsp in %s.\n' "$archive" >&2
-      return 1
-    fi
+    # Check both members before replacing either existing executable.
+    for bin_name in colorful colorful-lsp; do
+      if [[ -L "$source" || -L "$source/$bin_name" || ! -f "$source/$bin_name" || ! -s "$source/$bin_name" ]]; then
+        printf 'Expected a nonempty regular file for %s in %s.\n' "$bin_name" "$archive" >&2
+        return 1
+      fi
+    done
+    mkdir -p "$BIN_DIR"
     install -m 0755 "$source/colorful" "$source/colorful-lsp" "$BIN_DIR/"
   elif command -v cargo >/dev/null 2>&1; then
+    mkdir -p "$BIN_DIR"
     if [[ "$BIN_DIR" == */bin ]]; then
       cargo_root="${BIN_DIR%/bin}"
       [[ -n "$cargo_root" ]] || cargo_root="/"
@@ -190,11 +195,16 @@ install_binaries() {
     printf 'No prebuilt archive for %s/%s and cargo is not installed.\n' "$(uname -s)" "$(uname -m)" >&2
     return 1
   fi
-  if [[ ! -f "$BIN_DIR/colorful" || ! -x "$BIN_DIR/colorful" ||
-    ! -f "$BIN_DIR/colorful-lsp" || ! -x "$BIN_DIR/colorful-lsp" ]]; then
-    printf 'Expected colorful and colorful-lsp executables in %s.\n' "$BIN_DIR" >&2
-    return 1
-  fi
+  for bin_name in colorful colorful-lsp; do
+    if [[ -L "$BIN_DIR/$bin_name" || ! -f "$BIN_DIR/$bin_name" || ! -s "$BIN_DIR/$bin_name" || ! -x "$BIN_DIR/$bin_name" ]]; then
+      printf 'Expected a nonempty executable at %s.\n' "$BIN_DIR/$bin_name" >&2
+      return 1
+    fi
+    if [[ -n "$target" ]] && ! cmp -s "$source/$bin_name" "$BIN_DIR/$bin_name"; then
+      printf 'Installed %s does not match the verified archive.\n' "$bin_name" >&2
+      return 1
+    fi
+  done
   if command -v sha256sum >/dev/null || command -v shasum >/dev/null; then
     receipt="$(binary_receipt)"
     printf '%s\n' "$receipt" >"$BIN_DIR/.colorful-version"
