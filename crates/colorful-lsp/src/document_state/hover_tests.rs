@@ -3,7 +3,9 @@ use super::{
     AnalysisPublisher, DocumentFormat, DocumentStore, Position, TextDocumentContentChangeEvent,
     Url, MAX_DOCUMENT_BYTES,
 };
-use std::{sync::Arc, time::Duration};
+use std::{future::Future, sync::Arc, time::Duration};
+use tokio::sync::Notify;
+use tower_lsp::lsp_types::{HoverContents, MarkupContent, MarkupKind};
 
 fn hover_store() -> DocumentStore {
     DocumentStore::new(
@@ -59,6 +61,77 @@ async fn only_newer_edits_invalidate_hover_before_debounce() {
     store.change(&uri, 8, replacement(), publish).await;
     assert_eq!(store.hover(&uri, position), None);
     assert_eq!(store.metrics().computations_started, 1);
+}
+
+async fn open_with_blocked_diagnostics(store: &DocumentStore, uri: &Url) -> Arc<Notify> {
+    let release = Arc::new(Notify::new());
+    let gate = Arc::clone(&release);
+    store
+        .open(
+            uri.clone(),
+            "“Run!” shouted the guard.",
+            7,
+            DocumentFormat::PlainText,
+            Arc::new(move |_| {
+                let gate = Arc::clone(&gate);
+                Box::pin(async move { gate.notified().await })
+            }),
+        )
+        .await;
+    // The cache becomes visible before the publisher releases the document.
+    store.semantic_tokens(uri).await.unwrap();
+    release
+}
+
+async fn check_queued_hover(
+    store: &DocumentStore,
+    uri: &Url,
+    operation: impl Future<Output = ()>,
+    release: Arc<Notify>,
+) {
+    tokio::pin!(operation);
+    // Poll once to enqueue the operation before requesting hover.
+    tokio::select! {
+        biased;
+        () = &mut operation => panic!("operation bypassed the blocked publisher"),
+        () = std::future::ready(()) => {}
+    }
+    assert_eq!(store.hover(uri, Position::new(0, 1)), None);
+    release.notify_one();
+    operation.await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn hover_cannot_overtake_an_edit_queued_behind_diagnostics() {
+    let store = hover_store();
+    let uri = Url::parse("file:///queued-edit.txt").unwrap();
+    let release = open_with_blocked_diagnostics(&store, &uri).await;
+    let replacement = vec![TextDocumentContentChangeEvent {
+        range: None,
+        range_length: None,
+        text: "42".into(),
+    }];
+    let edit = store.change(&uri, 8, replacement, Arc::new(|_| Box::pin(async {})));
+    check_queued_hover(&store, &uri, edit, release).await;
+
+    store.semantic_tokens(&uri).await.unwrap();
+    assert_eq!(
+        store.hover(&uri, Position::new(0, 1)).unwrap().contents,
+        HoverContents::Markup(MarkupContent {
+            kind: MarkupKind::PlainText,
+            value: "Number".into(),
+        })
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn hover_cannot_overtake_a_close_queued_behind_diagnostics() {
+    let store = hover_store();
+    let uri = Url::parse("file:///queued-close.txt").unwrap();
+    let release = open_with_blocked_diagnostics(&store, &uri).await;
+    check_queued_hover(&store, &uri, store.close(&uri), release).await;
+    assert_eq!(store.hover(&uri, Position::new(0, 1)), None);
+    assert_eq!(store.metrics().active_documents, 0);
 }
 
 #[tokio::test(start_paused = true)]
