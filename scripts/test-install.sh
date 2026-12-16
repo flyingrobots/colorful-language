@@ -44,10 +44,10 @@ esac
 
 if [[ -n "$TARGET" ]]; then
   tar -czf "$MOCK_DIST/colorful-language-v0.4.2-${TARGET}.tar.gz" -C "$TMP/archive-src" colorful colorful-lsp
-  tar -czf "$MOCK_DIST/colorful-language-v0.4.3-${TARGET}.tar.gz" -C "$TMP/archive-src" colorful colorful-lsp
+  tar -czf "$MOCK_DIST/colorful-language-v0.5.0-${TARGET}.tar.gz" -C "$TMP/archive-src" colorful colorful-lsp
 fi
 printf 'fake-vsix' >"$MOCK_DIST/colorful-language-0.4.2.vsix"
-printf 'fake-vsix' >"$MOCK_DIST/colorful-language-0.4.3.vsix"
+printf 'fake-vsix' >"$MOCK_DIST/colorful-language-0.5.0.vsix"
 (
   cd "$MOCK_DIST"
   for asset in colorful-language-*; do
@@ -101,10 +101,10 @@ if [[ -n "$TARGET" ]]; then
   grep -Fq "Where do you want to install this thing?" <<<"$OUTPUT"
   grep -Fq "Neovim init.lua (0.9+)" <<<"$OUTPUT"
 
-  # No --version override defaults to 0.4.3
+  # No --version override defaults to 0.5.0
   DEFAULT_BIN="$TMP/default-installed/bin"
   HOME="$TMP" PATH="$MOCK_BIN:/usr/bin:/bin" \
-    COLORFUL_BASE_URL="https://example.invalid/v0.4.3" \
+    COLORFUL_BASE_URL="https://example.invalid/v0.5.0" \
     bash "$ROOT/scripts/install.sh" --bin-dir "$DEFAULT_BIN" --editor cli
   [[ -x "$DEFAULT_BIN/colorful" ]]
 fi

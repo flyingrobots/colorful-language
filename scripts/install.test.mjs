@@ -9,9 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-const native = "colorful-language-v0.4.3-x86_64-unknown-linux-gnu.tar.gz";
-const vsix = "colorful-language-0.4.3.vsix";
-const zed = "colorful-language-v0.4.3-zed-source.tar.gz";
+const native = "colorful-language-v0.5.0-x86_64-unknown-linux-gnu.tar.gz";
+const vsix = "colorful-language-0.5.0.vsix";
+const zed = "colorful-language-v0.5.0-zed-source.tar.gz";
 const editors = [["vscode", "code", "VS Code"], ["cursor", "cursor", "Cursor"]];
 
 function command(path, body) {
@@ -24,7 +24,7 @@ function fixture(t, mode = "pipe") {
   const tools = join(home, "tools");
   const bin = join(home, "bin");
   const cache = join(home, "cache/colorful-language/installer");
-  const staged = join(home, "data/colorful-language/zed-v0.4.3");
+  const staged = join(home, "data/colorful-language/zed-v0.5.0");
   const saved = join(home, "Downloads", vsix);
   for (const path of [tools, bin, cache, join(home, "Downloads"), join(home, "zed-source")]) {
     mkdirSync(path, { recursive: true });
@@ -54,7 +54,7 @@ cp "$HOME/\${url##*/}" "$out"`);
   // Match the release archive layout and the two-space sha256sum sidecars.
   const folder = native.slice(0, -7);
   mkdirSync(join(home, folder));
-  command(join(home, folder, "colorful"), "echo colorful 0.4.3");
+  command(join(home, folder, "colorful"), "echo colorful 0.5.0");
   command(join(home, folder, "colorful-lsp"), "exit 0");
   writeFileSync(join(home, "zed-source/extension.toml"), 'id = "colorful"');
   execFileSync("/usr/bin/tar", ["-czf", native, folder], { cwd: home });
@@ -196,7 +196,7 @@ for (const binary of ["colorful", "colorful-lsp"]) {
     assert.equal(f.install("cli").status, 0);
     const path = join(f.bin, binary);
     const original = readFileSync(path);
-    command(path, "echo colorful 0.4.3\n# different build");
+    command(path, "echo colorful 0.5.0\n# different build");
     const result = f.install("cli");
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(readFileSync(path), original);
