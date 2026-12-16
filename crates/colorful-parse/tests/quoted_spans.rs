@@ -1,8 +1,8 @@
 //! RFC 0008 acceptance examples, through the production parser and annotator.
 use colorful_core::{
-    Annotator, Parser, Span,
+    Annotator, Node, Parser, Span,
     SyntacticRole::{self, *},
-    SyntacticSpan,
+    SyntacticSpan, Tree,
 };
 use colorful_lexicon::ContextualOpenClassAnnotator;
 use colorful_parse::ProseParser;
@@ -214,9 +214,71 @@ fn linked_members_keep_their_own_spans() {
 }
 
 #[test]
+fn malformed_siblings_invalidate_otherwise_supported_roles() {
+    let text = "“a” is a word.";
+    let annotator = ContextualOpenClassAnnotator::default();
+    let mut tree = ProseParser.parse(text);
+    let classify = |tree: &Tree| annotator.annotate_syntactic_roles(text, tree);
+    assert_eq!(classify(&tree), [expected(0, 7, &[Subject, Mention])]);
+
+    let mut bad_document = tree.clone();
+    let Node::Document(sentences) = &mut bad_document.root else {
+        panic!("expected document");
+    };
+    sentences.push(Node::Word {
+        span: Span::new(3, 4),
+    });
+
+    let Node::Document(sentences) = &mut tree.root else {
+        panic!("expected document");
+    };
+    let Node::Sentence { parts, .. } = &mut sentences[0] else {
+        panic!("expected sentence");
+    };
+    parts.push(Node::Document(vec![]));
+    assert_eq!([classify(&bad_document), classify(&tree)], [vec![], vec![]]);
+}
+
+#[test]
+fn a_bare_run_cannot_promote_a_quoted_fragment() {
+    use colorful_core::{validate_classification, OpenClassKind::Verb, PosClass};
+
+    let text = "“run!” run";
+    for (word_end, class) in [(6, PosClass::Open(Verb)), (4, PosClass::Content)] {
+        // Custom parsers may omit bytes between the word and the bang.
+        let tree = Tree::document(vec![Node::Sentence {
+            span: Span::new(0, text.len()),
+            parts: vec![
+                Node::Punct {
+                    span: Span::new(0, 3),
+                },
+                Node::Word {
+                    span: Span::new(3, word_end),
+                },
+                Node::Punct {
+                    span: Span::new(6, 7),
+                },
+                Node::Punct {
+                    span: Span::new(7, 10),
+                },
+                Node::Word {
+                    span: Span::new(11, 14),
+                },
+            ],
+        }]);
+        let tokens = ContextualOpenClassAnnotator::default().annotate(text, &tree);
+        validate_classification(text, &tree, &tokens).unwrap();
+        assert_eq!(tokens[4].class, PosClass::Content);
+        assert_eq!(tokens[1].class, class, "word ends at {word_end}");
+    }
+}
+
+#[test]
 fn discarded_groups_cannot_publish_or_leak_across_paragraphs() {
     let valid = "“Go!” she shouted.";
     for newline in ["\n", "\r", "\r\n"] {
+        single(&format!("“Go!”{newline}she said."), "“Go!”", &[Utterance]);
+        assert!(roles(&format!("“Go!”{newline}{newline}she said.")).is_empty());
         for bad in ["“a ‘b” c’", "‘a “b’ c”", "“““““““““x”””””””””"]
         {
             let prefix = format!("{valid} {bad} {valid}{newline} {newline}");
@@ -241,6 +303,21 @@ fn discarded_groups_cannot_publish_or_leak_across_paragraphs() {
             single(&text, "“Signalled”", &[Subject, Mention]);
         } else {
             assert!(roles(&text).is_empty());
+        }
+        for newline in ["\n", "\r", "\r\n"] {
+            let prefix = format!("{text}{newline}{newline}");
+            let mut spans = Vec::new();
+            if depth == 8 {
+                let start = "“".len() * (depth - 1);
+                spans.push(expected(start, start + 15, &[Subject, Mention]));
+            }
+            spans.push(expected(
+                prefix.len(),
+                prefix.len() + 15,
+                &[Subject, Mention],
+            ));
+            let recovered = format!("{prefix}“Signalled” is orange.");
+            assert_eq!(roles(&recovered), spans, "{recovered:?}");
         }
     }
 }

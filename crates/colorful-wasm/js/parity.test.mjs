@@ -46,6 +46,19 @@ test('POS-11b: optional span output preserves native and compiled canonical byte
   assertStdinParity(fixture);
 });
 
+test('POS-11c: requesting either reading preserves the lexical IR for both records', () => {
+  for (const [text, endUtf8, roles] of [
+    ['“They record the record” contains four words.', 28, ['SUBJECT', 'MENTION']],
+    ['“They record the record,” she said.', 29, ['UTTERANCE']],
+  ]) {
+    const bytes = Buffer.from(text);
+    const before = colorful.irBytes(bytes);
+    assert.deepEqual(colorful.syntacticRoles(bytes), [{ byteRange: { startUtf8: 0, endUtf8 }, roles }]);
+    assert.deepEqual(colorful.irBytes(bytes), before);
+    assertStdinParity(bytes);
+  }
+});
+
 test('synthetic texts are byte-identical to `colorful ir -`', () => {
   for (const [name, text] of Object.entries(SYNTHETIC)) {
     assertStdinParity(Buffer.from(text, 'utf8'), name);
