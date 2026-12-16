@@ -222,6 +222,10 @@ const wordCount = computed(() => {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 });
 
+function describeToken(token: ProjectedToken): string {
+  return [token.detailLabel, ...token.syntacticRoles].join(' · ');
+}
+
 function selectExample(id: string) {
   const found = CURATED_EXAMPLES.find((ex) => ex.id === id);
   if (!found) return;
@@ -622,7 +626,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                       <button
                         type="button"
                         :aria-pressed="selectedToken?.occurrenceId === seg.token.occurrenceId"
-                        :aria-label="`${seg.text}: ${seg.token.detailLabel}`"
+                        :aria-label="`${seg.text}: ${describeToken(seg.token)}`"
                         :class="[
                           'inline appearance-none bg-transparent border-0 p-0 m-0 rounded-none font-[inherit] leading-[inherit] tracking-[inherit] cursor-pointer hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:underline focus-visible:underline-offset-4',
                           seg.token.swatchClass,
@@ -712,7 +716,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
             </div>
 
             <div v-if="selectedToken" class="sr-only" aria-live="polite">
-              Word #{{ selectedToken.occurrenceId }} {{ selectedToken.surface }} {{ selectedToken.detailLabel }}
+              Word #{{ selectedToken.occurrenceId }} {{ selectedToken.surface }} {{ describeToken(selectedToken) }}
             </div>
           </TabsContent>
 
@@ -740,7 +744,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
                       {{ tok.occurrenceId }}
                     </td>
                     <td class="px-4 py-2 font-mono font-medium">{{ tok.surface }}</td>
-                    <td class="px-4 py-2">{{ tok.detailLabel }}</td>
+                    <td class="px-4 py-2">{{ describeToken(tok) }}</td>
                     <td class="px-4 py-2 font-mono text-xs">{{ tok.tokenKind }}</td>
                     <td class="px-4 py-2 font-mono text-xs text-muted-foreground">
                       [{{ tok.byteRange.startUtf8 }}, {{ tok.byteRange.endUtf8 }})

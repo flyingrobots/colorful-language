@@ -280,13 +280,14 @@ function validRoles(roles) {
   return roles.length === 2 && roles[0] === 'SUBJECT' && (roles[1] === 'MENTION' || roles[1] === 'UTTERANCE');
 }
 
-function projectRoles(tokens, spans, byteLength) {
+function projectRoles(tokens, spans, byteLength, work) {
   if (!Array.isArray(spans) || spans.length === 0 || spans.length > tokens.length / 2) return;
   const stack = [];
   const staged = [];
   let cursor = 0;
   let next = spans[0];
   for (const token of tokens) {
+    if (work) work.visited++;
     const { startUtf8: start, endUtf8: end } = token.byteRange;
     if (cursor < spans.length) {
       const left = next?.byteRange?.startUtf8;
@@ -304,6 +305,11 @@ function projectRoles(tokens, spans, byteLength) {
           if (!roles.includes(label)) roles.push(label);
         }
         stack.push({ end: right, closer, roles });
+        if (work) {
+          work.enters++;
+          work.depth = Math.max(work.depth, stack.length);
+          work.labels = Math.max(work.labels, roles.length);
+        }
         cursor++;
         next = cursor < spans.length ? spans[cursor] : undefined;
       }
@@ -314,6 +320,7 @@ function projectRoles(tokens, spans, byteLength) {
     if (end === active.end) {
       if (token.tokenKind !== 'QUOTE' || token.surface !== active.closer) return;
       stack.pop();
+      if (work) work.exits++;
     } else if (token.tokenKind === 'WORD' || token.tokenKind === 'NUMBER') {
       staged.push([token, active.roles]);
     }
@@ -322,12 +329,14 @@ function projectRoles(tokens, spans, byteLength) {
   for (const [token, roles] of staged) token.syntacticRoles = [...roles];
 }
 
-export function projectTokens(text, ir, syntacticSpans = []) {
+export function projectTokens(text, ir, syntacticSpans = [], work) {
+  if (work) Object.assign(work, { mapped: 0, visited: 0, enters: 0, exits: 0, depth: 0, labels: 0 });
   if (!ir || !Array.isArray(ir.tokens)) return [];
   const map = buildUtf8ToUtf16Map(text);
   const maxByte = map.length - 1;
 
   const tokens = ir.tokens.map((token) => {
+    if (work) work.mapped++;
     const startByte = Math.max(0, Math.min(token.byteRange.startUtf8, maxByte));
     const endByte = Math.max(startByte, Math.min(token.byteRange.endUtf8, maxByte));
     const startUtf16 = map[startByte];
@@ -343,7 +352,7 @@ export function projectTokens(text, ir, syntacticSpans = []) {
       utf16Range: { startUtf16, endUtf16 },
     };
   });
-  projectRoles(tokens, syntacticSpans, maxByte);
+  projectRoles(tokens, syntacticSpans, maxByte, work);
   return tokens;
 }
 

@@ -103,5 +103,6 @@ export function projectTokens(
   text: string,
   ir: Pick<DocumentAnalysis, 'tokens'> | null | undefined,
   syntacticSpans?: SyntacticSpan[] | null,
+  work?: Partial<Record<'mapped' | 'visited' | 'enters' | 'exits' | 'depth' | 'labels', number>>,
 ): ProjectedToken[];
 export function buildHighlightedSegments(text: string, projectedTokens: ProjectedToken[]): HighlightSegment[];

@@ -12,6 +12,8 @@ const WIDTH: usize = 5;
 
 #[derive(Default, Debug)]
 struct Work {
+    classified: usize,
+    indexed_bytes: usize,
     visits: usize,
     discarded: usize,
     transfers: usize,

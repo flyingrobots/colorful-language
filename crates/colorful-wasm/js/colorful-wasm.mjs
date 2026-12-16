@@ -84,13 +84,18 @@ function wrap(instance) {
     return view('output', ptr, len).slice();
   }
 
-  function callWithInput(exportName, document, unitId = STDIN_UNIT_ID) {
+  function validateArguments(document, unitId) {
+    guard();
     if (typeof unitId !== 'string') {
       throw new ColorfulWasmError('E_ARGUMENT', `unitId must be a string, not ${describe(unitId)}`);
     }
     if (typeof document !== 'string' && !(document instanceof Uint8Array)) {
       throw new ColorfulWasmError('E_ARGUMENT', `document must be a string or Uint8Array, not ${describe(document)}`);
     }
+  }
+
+  function callWithInput(exportName, document, unitId = STDIN_UNIT_ID) {
+    validateArguments(document, unitId);
     const unit = encoder.encode(unitId);
     const doc = typeof document === 'string' ? encoder.encode(document) : document;
     const total = unit.length + doc.length;
@@ -118,6 +123,16 @@ function wrap(instance) {
    */
   function syntacticRoles(document, unitId = STDIN_UNIT_ID) {
     if (typeof x.colorful_syntactic_roles !== 'function') {
+      // No module call will check the saved trap or validate input bytes.
+      validateArguments(document, unitId);
+      if (document instanceof Uint8Array) {
+        try {
+          decoder.decode(document);
+        } catch (error) {
+          if (!(error instanceof TypeError)) throw error;
+          throw new ColorfulWasmError('E_INVALID_UTF8', 'document contains invalid UTF-8');
+        }
+      }
       return [];
     }
     return JSON.parse(decoder.decode(callWithInput('colorful_syntactic_roles', document, unitId)));

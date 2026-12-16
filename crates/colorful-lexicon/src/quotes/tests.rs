@@ -88,6 +88,10 @@ fn restoring_one_slot_changes_only_the_short_report() {
         Outcome::Boundary(verb, Stop::Terminator)
     ));
     assert!(has_gap(&analyze(erased, WIDTH), Outcome::NoMatch(verb)));
+    let cut = first(&masked).1.canonical_bytes();
+    let boundary = analyze("“Go!” is what the guard.", WIDTH);
+    assert_ne!(cut, first(&boundary).1.canonical_bytes());
+    assert_ne!(cut, first(&analyze(erased, WIDTH)).1.canonical_bytes());
     let restored = analyze(said, WIDTH);
     assert_eq!(first(&restored).1.roles(), [Subject, Utterance]);
     let verb_span = restored.index.leaves[restored.index.pairs[0].close + 5].span;
@@ -120,7 +124,13 @@ fn candidate_sets_preserve_conflicts_and_ignore_rule_order() {
         ));
     }
     assert_eq!(ranges, [("form.label", 20, 42), ("report.left", 0, 9)]);
-    assert_eq!(*result, decide(view, RULES.iter().rev().chain(RULES)));
+    let reversed = decide(view, RULES.iter().rev());
+    let repeated = decide(view, RULES.iter().rev().chain(RULES));
+    assert_eq!(*result, repeated);
+    let bytes = result.canonical_bytes();
+    assert!(bytes.windows(10).any(|word| word == b"form.label"));
+    assert_eq!(bytes, reversed.canonical_bytes());
+    assert_eq!(bytes, repeated.canonical_bytes());
 }
 
 #[test]
@@ -132,6 +142,13 @@ fn witnesses_retain_boundary_flags_even_when_readings_agree() {
     assert_eq!(original.roles(), [Utterance]);
     assert_eq!(original.roles(), changed.roles());
     assert_ne!(original.evidence, changed.evidence);
+    assert_ne!(original.canonical_bytes(), changed.canonical_bytes());
+    let mut head = analyze("The word ‘Go’", WIDTH);
+    let (view, naming) = head.groups[0].as_mut().unwrap();
+    view.clause_start = !view.clause_start;
+    let alternative = decide(view, RULES);
+    assert_eq!(alternative.roles(), naming.roles());
+    assert_ne!(alternative.canonical_bytes(), naming.canonical_bytes());
 }
 
 #[test]
@@ -159,7 +176,9 @@ fn independent_support_survives_an_incomplete_count() {
                 && matches!(w.outcome, Outcome::Boundary(_, Stop::Terminator))),
             unit.is_empty()
         );
-        assert_eq!(*inner, decide(view, RULES.iter().rev().chain(RULES)));
+        let repeated = decide(view, RULES.iter().rev().chain(RULES));
+        assert_eq!(*inner, repeated);
+        assert_eq!(inner.canonical_bytes(), repeated.canonical_bytes());
     }
 }
 
@@ -205,6 +224,8 @@ fn scaling_obeys_group_and_index_budgets() {
             let analysis = analyze(&source, WIDTH);
             let index = &analysis.index;
             let work = &index.work;
+            assert_eq!(work.classified, index.leaves.len());
+            assert_eq!(work.indexed_bytes, source.trim_end().len());
             assert_eq!(work.visits, index.leaves.len());
             assert!(work.discarded <= work.visits && work.depth <= 8);
             assert_eq!(work.transfers, 2 * links);

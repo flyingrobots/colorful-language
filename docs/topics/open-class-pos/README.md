@@ -50,7 +50,7 @@ For a still-unresolved `run` with a verb candidate, a matched quotation containi
 
 ## Quoted spans
 
-Hover over a word or number in the playground to see **Syntactic Span** when the surrounding text supports a role. The token keeps its part of speech. A quotation can serve as a subject, refer to the wording itself (a mention) or report speech (an utterance).
+Hover over a word or number in the playground to see **Syntactic Span** when the surrounding text supports a role. The token keeps its part of speech. The accessible button name and **Text Equivalent** table show the same roles. A quotation can serve as a subject, refer to the wording itself (a mention) or report speech (an utterance).
 
 | Input | Hover target | Syntactic Span |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ The [English rules](../../design/rfc-0008-bounded-quote-annotation.md#english-cu
 
 Call `Annotator::annotate_syntactic_roles(source, tree)` on the same input and parse tree as lexical annotation. The default implementation returns an empty vector. The contextual adapter emits one `SyntacticSpan` per supported pair in opener order. Each half-open UTF-8 range includes the delimiters. Roles contain `Subject` when supported, followed by at most one of `Mention` and `Utterance`.
 
-The optional WebAssembly export `colorful_syntactic_roles` returns a JSON array with `byteRange.startUtf8`, `byteRange.endUtf8` and uppercase `roles`. The loader’s `syntacticRoles(document, unitId)` returns an empty array when the export is absent. Use the same document, unit and worker request for both results. The browser discards stale results together and ignores malformed span lists while retaining valid lexical output.
+The optional WebAssembly export `colorful_syntactic_roles` returns a JSON array with `byteRange.startUtf8`, `byteRange.endUtf8` and uppercase `roles`. The loader’s `syntacticRoles(document, unitId)` returns an empty array for valid input when the export is absent. Invalid UTF-8 raises `E_INVALID_UTF8`. After a trap every call raises `E_TRAPPED`, including calls on older modules. Use the same document, unit and worker request for both results. The browser discards stale results together and ignores malformed span lists while retaining valid lexical output.
 
 The [decision record](../../design/0008-bounded-quote-annotation.md) explains the limits. Requesting roles leaves canonical IR bytes and lint eligibility unchanged.
 

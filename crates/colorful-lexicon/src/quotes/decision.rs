@@ -167,6 +167,8 @@ pub(super) struct Witness {
     pub side: Side,
     // All rules consume a contiguous prefix on one side, starting at slot 0.
     pub slots: usize,
+    pub clause_start: bool,
+    pub period: bool,
     pub outcome: Outcome,
 }
 
@@ -176,6 +178,44 @@ pub(super) struct Decision {
 }
 
 impl Decision {
+    // Only evidence tests need the bytes. Normal projection traverses the same
+    // canonical set without allocating a second copy or exposing a wire format.
+    #[cfg(test)]
+    pub fn canonical_bytes(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        for w in &self.evidence {
+            // Value orders the subject question before the two reading candidates.
+            bytes.extend([u8::from(w.value != Value::Subject), w.value as u8]);
+            bytes.extend(w.rule.bytes());
+            bytes.push(0);
+            bytes.extend([w.side as u8, u8::try_from(w.slots).unwrap()]);
+            bytes.extend([u8::from(w.clause_start), u8::from(w.period)]);
+            let (outcome, need, stop) = match w.outcome {
+                Outcome::Complete => {
+                    bytes.push(0);
+                    continue;
+                }
+                Outcome::NoMatch(need) => (1, need, None),
+                Outcome::Boundary(need, stop) => (2, need, Some(stop)),
+                Outcome::PrefixCut(need) => (3, need, None),
+            };
+            bytes.push(outcome);
+            match need {
+                Need::Exact(kind) => bytes.extend([0, kind as u8]),
+                Need::Word => bytes.push(1),
+                Need::Label => bytes.push(2),
+                Need::Copula => bytes.push(3),
+                Need::Singular => bytes.push(4),
+                Need::Speaker => bytes.push(5),
+                Need::Alphabetic => bytes.push(6),
+            }
+            if let Some(stop) = stop {
+                bytes.push(stop as u8);
+            }
+        }
+        bytes
+    }
+
     pub fn supports(&self, value: Value) -> bool {
         self.evidence
             .iter()
@@ -357,6 +397,8 @@ pub(super) fn decide<'a>(view: &View, rules: impl IntoIterator<Item = &'a Rule>)
             rule: rule.id,
             side: rule.side,
             slots,
+            clause_start: view.clause_start,
+            period: view.period,
             outcome,
         };
         decision.evidence.insert(evidence);

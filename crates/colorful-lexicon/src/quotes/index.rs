@@ -89,7 +89,7 @@ fn paragraph(gap: &str) -> bool {
     breaks >= 2
 }
 
-fn leaves(source: &str, tree: &Tree) -> Vec<Leaf> {
+fn leaves(source: &str, tree: &Tree, work: &mut Work) -> Vec<Leaf> {
     let mut result = Vec::new();
     let Node::Document(sentences) = &tree.root else {
         return result;
@@ -114,6 +114,8 @@ fn leaves(source: &str, tree: &Tree) -> Vec<Leaf> {
             if text.is_empty() {
                 return vec![];
             }
+            work.classified += 1;
+            work.indexed_bytes += gap.len() + text.len();
             end = span.end;
             result.push(Leaf {
                 span,
@@ -138,10 +140,11 @@ enum Action {
 
 impl Index {
     pub fn build(source: &str, tree: &Tree) -> Self {
+        let mut work = Work::default();
         let mut index = Self {
-            leaves: leaves(source, tree),
+            leaves: leaves(source, tree, &mut work),
             pairs: Vec::new(),
-            work: Work::default(),
+            work,
         };
         index.pair();
         for (id, pair) in index.pairs.iter().enumerate() {
