@@ -77,7 +77,7 @@ When you run `bash scripts/install.sh`, the installer follows GitHub’s [latest
 
 Run `bash scripts/install.sh --print-version` to see the selected version without installing anything. To repeat a specific installation, pass `--version v0.4.3` or set `COLORFUL_VERSION=0.4.3`. The flag takes precedence. Either pin skips discovery.
 
-`COLORFUL_REPO` selects the GitHub repository. `COLORFUL_BASE_URL` overrides the asset directory only. Pin a version when using an offline mirror. The installer uses the numbered menu if the wizard or its dependencies are unavailable locally. If discovery fails or returns an unexpected tag, the installer stops before changing the destination. Retry when GitHub is reachable or supply a known release version.
+`COLORFUL_REPO` selects the GitHub repository. `COLORFUL_BASE_URL` overrides the asset directory only. Pin a version when using an offline mirror. Without a mirror, the interactive installer can download a missing wizard or its dependencies. With a mirror, it uses only local wizard files. If wizard setup fails in either mode, the installer displays the numbered menu. If discovery fails or returns an unexpected tag, the installer stops before changing the destination. Retry when GitHub is reachable or supply a known release version.
 
 The [interactive installer](../../../scripts/install.sh) installs or reuses `colorful` and `colorful-lsp`. It checks each native archive, VSIX and Zed source archive against its release `.sha256` file before using it. The checksum must match the downloaded bytes and the exact filename. Missing checksums, failed verification and editor command failures stop setup with a nonzero exit status.
 
