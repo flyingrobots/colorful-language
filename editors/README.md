@@ -5,7 +5,9 @@ Colorful colors English prose by part of speech in your editor. Every integratio
 Use the [installer](../README.md#installation) from the repository root to set up `colorful` and `colorful-lsp`. It replaces earlier binaries in `~/.local/bin` by default. Use `--bin-dir` to select a separate destination.
 
 ```bash
-bash scripts/install.sh
+release_url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' \
+  https://github.com/flyingrobots/colorful-language/releases/latest) &&
+  bash scripts/install.sh --version "${release_url##*/}"
 ```
 
 _Listing 1. Select editor targets in the wizard or choose one from the numbered menu._
