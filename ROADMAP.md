@@ -178,6 +178,9 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
 
 ### M3 — Distribution and editor proof
 
+- [#503](https://github.com/flyingrobots/colorful-language/issues/503) tracks preparation of v0.5.0, including installer verification against published and local artifacts.
+  <!-- roadmap-primary: active #503 -->
+
 **User job:** a user can install Colorful through a normal channel, verify what was installed, and reach the first useful editor result.
 
 - **Delivered foundation:** restore strict VS Code declaration checking, rationalize compatible Rust dependencies, and keep the supported VS Code dependency graph outside known high-severity advisory ranges ([#123](https://github.com/flyingrobots/colorful-language/issues/123), [#124](https://github.com/flyingrobots/colorful-language/issues/124), [#185](https://github.com/flyingrobots/colorful-language/issues/185)).
@@ -189,6 +192,7 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
   <!-- roadmap-primary: delivered #141 -->
 - **Delivered package evidence:** one scripted LSP transcript now covers Plain Text and Markdown; a bundled VSIX clean-installs in pinned VS Code and becomes the sole future GitHub Release VSIX; and the isolated Zed source builds to Wasm [#136](https://github.com/flyingrobots/colorful-language/issues/136).
   <!-- roadmap-primary: delivered #136 -->
+- The installer selects the latest stable release once per run unless you pin a version [#505](https://github.com/flyingrobots/colorful-language/issues/505).
 - The installer verifies release downloads and reports which editor steps still require manual setup [#493](https://github.com/flyingrobots/colorful-language/issues/493).
 - **Delivered pre-publication Markdown correctness:** suppress diagnostics and semantic roles inside reviewed Markdown non-prose regions through one coordinate-preserving adapter shared by the CLI and LSP [#241](https://github.com/flyingrobots/colorful-language/issues/241).
   <!-- roadmap-primary: delivered #241 -->

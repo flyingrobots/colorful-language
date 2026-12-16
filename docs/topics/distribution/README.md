@@ -73,6 +73,12 @@ Before replacing either binary from a native archive, the installer checks that 
 
 The installer records the version and SHA-256 hashes of both installed binaries in `.colorful-version` when a verifier is available. It reuses a pair only if both files remain nonempty and executable and the record matches. A changed file or a version-only record triggers reinstallation. The wizard colors its own messages without running either binary. For a directory or symbolic link at a binary destination, choose a different `--bin-dir`.
 
+When you run `bash scripts/install.sh`, the installer follows GitHub’s [latest release](https://github.com/flyingrobots/colorful-language/releases/latest) link once. It accepts a stable `vX.Y.Z` tag from that repository. It uses that version for the CLI, server and every selected editor. A saved copy checks again on its next run.
+
+Run `bash scripts/install.sh --print-version` to see the selected version without installing anything. To repeat a specific installation, pass `--version v0.4.3` or set `COLORFUL_VERSION=0.4.3`. The flag takes precedence. Either pin skips discovery.
+
+`COLORFUL_REPO` selects the GitHub repository. `COLORFUL_BASE_URL` overrides the asset directory only. Pin a version when using an offline mirror. Without a mirror, the interactive installer can download a missing wizard or its dependencies. With a mirror, it uses only local wizard files. If wizard setup fails in either mode, the installer displays the numbered menu. If discovery fails or returns an unexpected tag, the installer stops before changing the destination. Retry when GitHub is reachable or supply a known release version.
+
 The [interactive installer](../../../scripts/install.sh) installs or reuses `colorful` and `colorful-lsp`. It checks each native archive, VSIX and Zed source archive against its release `.sha256` file before using it. The checksum must match the downloaded bytes and the exact filename. Missing checksums, failed verification and editor command failures stop setup with a nonzero exit status.
 
 VS Code and Cursor report an installed extension only after their editor command succeeds. If the command is absent the installer saves the VSIX for manual installation. Zed receives staged source. Other editor targets print configuration. Follow the [editor instructions](../../../editors/README.md) to finish those steps. The [installer test plan](test-plan.md#editor-installer-outcomes) records the offline checks.

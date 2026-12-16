@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Interactive Charmbracelet-style Bijou install wizard for colorful-language.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -74,14 +74,15 @@ function colorProse(text, useColor) {
 
 function parseArgs(argv) {
   const opts = {
-    version: process.env.COLORFUL_VERSION || '0.4.3',
+    version: '',
     binDir: process.env.COLORFUL_BIN_DIR || join(homedir(), '.local', 'bin'),
     repo: process.env.COLORFUL_REPO || 'flyingrobots/colorful-language',
     installSh: '',
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--version' && argv[i + 1]) {
+    if (arg === '--version') {
+      if (!argv[i + 1]) throw new Error('--version requires X.Y.Z.');
       opts.version = argv[++i];
     } else if (arg === '--bin-dir' && argv[i + 1]) {
       opts.binDir = argv[++i];
@@ -373,6 +374,18 @@ async function main() {
   if (!existsSync(installSh)) {
     ctx.io.write(statusBox([`Installer script missing: ${installSh}`], '#ff5555', ctx) + '\n');
     process.exit(1);
+  }
+
+  // install.sh normally supplies the resolved version. Direct wizard runs
+  // use the same resolver once, before displaying the plan or starting targets.
+  if (!opts.version) {
+    opts.version = execFileSync('bash', [installSh, '--print-version'], {
+      encoding: 'utf8', env: { ...process.env, COLORFUL_REPO: opts.repo },
+    }).trim();
+  }
+  opts.version = opts.version.replace(/^v/, '');
+  if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(opts.version)) {
+    throw new Error('Invalid installer version. Use --version X.Y.Z.');
   }
 
   const wizardSteps = [
