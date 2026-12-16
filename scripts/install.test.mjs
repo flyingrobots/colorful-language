@@ -48,6 +48,12 @@ while (( $# )); do
   esac
   shift
 done
+printf '%s\\n' "$url" >> "$HOME/requests"
+if [[ $url == */releases/latest ]]; then
+  printf '%s' "\${RELEASE_RESPONSE-200 https://github.com/flyingrobots/colorful-language/releases/tag/v0.4.3}"
+  [[ -z \${RELEASE_FAILURE:-} ]]
+  exit
+fi
 cp "$HOME/\${url##*/}" "$out"`);
   command(join(tools, "npm"), "exit 1");
 
@@ -86,13 +92,13 @@ cp "$HOME/\${url##*/}" "$out"`);
       multiselect = () => process.env.SELECTION.split(",");
   `);
 
-  function run(program, args, selection = "") {
+  function run(program, args, selection = "", overrides = {}) {
     const result = spawnSync(program, args, {
       cwd: home, encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "pipe"],
       env: {
         PATH: tools, HOME: home, SHELL: "/bin/bash", TMPDIR: home,
         XDG_DATA_HOME: join(home, "data"), XDG_CACHE_HOME: join(home, "cache"),
-        COLORFUL_BASE_URL: "https://example.invalid/releases", SELECTION: selection,
+        COLORFUL_BASE_URL: "https://example.invalid/releases", SELECTION: selection, ...overrides,
       },
     });
     assert.ifError(result.error);
@@ -113,6 +119,88 @@ exit ${status}`);
     install: target => run("bash", [shell, "--editor", target, "--bin-dir", bin]),
     select: targets => run("node", [wizard, "--install-sh", shell, "--bin-dir", bin], targets),
   };
+}
+
+function requests(f) {
+  const path = join(f.home, "requests");
+  return existsSync(path) ? readFileSync(path, "utf8").trim().split("\n") : [];
+}
+
+const releases = "https://github.com/flyingrobots/colorful-language/releases";
+const stable = releases + "/tag/v0.4.3";
+
+test("a saved installer resolves the current stable tag on every run", t => {
+  const f = fixture(t);
+  for (const version of ["1.8.9", "2.0.1"]) {
+    const result = f.run("bash", ["install.sh", "--print-version"], "", {
+      RELEASE_RESPONSE: "200 " + releases + "/tag/v" + version,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, version + "\n");
+  }
+  assert.deepEqual(requests(f), [releases + "/latest", releases + "/latest"]);
+  assert.equal(existsSync(join(f.home, ".local")), false);
+});
+
+test("a configured repository supplies the tag and every native asset", t => {
+  const f = fixture(t);
+  const source = "https://github.com/other/project/releases";
+  const result = f.run("bash", ["install.sh", "--editor", "cli"], "", {
+    COLORFUL_REPO: "other/project", COLORFUL_BASE_URL: "",
+    RELEASE_RESPONSE: "200 " + source + "/tag/v0.4.3",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const asset = source + "/download/v0.4.3/" + native;
+  assert.deepEqual(requests(f), [source + "/latest", asset, asset + ".sha256"]);
+});
+
+test("pinned installs use the mirror without discovery and the flag wins", t => {
+  for (const flag of [true, false]) {
+    const f = fixture(t);
+    const args = flag ? ["--version", "0.4.3"] : [];
+    const result = f.run("bash", ["install.sh", "--editor", "cli", ...args], "", {
+      COLORFUL_VERSION: flag ? "0.3.0" : "v0.4.3", RELEASE_FAILURE: "1",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const asset = "https://example.invalid/releases/" + native;
+    assert.deepEqual(requests(f), [asset, asset + ".sha256"]);
+  }
+});
+
+test("help and invalid options finish before release discovery", t => {
+  const f = fixture(t);
+  const help = f.run("bash", ["install.sh", "--help"]);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /latest stable/);
+  for (const args of [["--editor", "bad"], ["--version", "1.2.3-rc.1"], ["--unknown"]]) {
+    assert.equal(f.run("bash", ["install.sh", ...args]).status, 2);
+  }
+  assert.deepEqual(requests(f), []);
+});
+
+for (const [fault, response] of [
+  ["curl failure", "200 " + stable], ["empty destination", "200 "],
+  ["wrong status", "302 " + stable], ["no release", "200 " + releases],
+  ["wrong host", "200 https://example.invalid/other/releases/tag/v0.4.3"],
+  ["wrong repository", "200 https://github.com/other/project/releases/tag/v0.4.3"],
+  ["missing v", "200 " + releases + "/tag/0.4.3"],
+  ["prerelease", "200 " + stable + "-beta.1"], ["query", "200 " + stable + "?x=1"],
+  ["bad tag", "200 " + releases + "/tag/v1.2"],
+]) {
+  test("discovery stops before installation on " + fault, t => {
+    const f = fixture(t);
+    const working = join(f.home, ".local/bin/colorful");
+    mkdirSync(join(f.home, ".local/bin"), { recursive: true });
+    writeFileSync(working, "previous");
+    const result = f.run("bash", ["install.sh", "--editor", "cli"], "", {
+      RELEASE_RESPONSE: response, RELEASE_FAILURE: fault === "curl failure" ? "1" : "",
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /--version/);
+    assert.deepEqual(requests(f), [releases + "/latest"]);
+    assert.equal(readFileSync(working, "utf8"), "previous");
+    assert.equal(existsSync(join(f.home, ".local/bin/colorful-lsp")), false);
+  });
 }
 
 test("unchanged binaries can be reused when the archive is offline", t => {
@@ -309,6 +397,7 @@ test("mixed selections distinguish installed extensions, staged files and printe
   const f = fixture(t);
   f.editor("code");
   const result = f.select("cli,vscode,cursor,zed,neovim,helix,emacs,sublime,kate");
+  assert.deepEqual(requests(f).filter(url => url.endsWith("/latest")), [releases + "/latest"]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(join(f.staged, "extension.toml"), "utf8"), 'id = "colorful"');
   assert.match(result.stdout, /Install Dev Extension/);
@@ -397,6 +486,7 @@ test("downloaded installers use their own shell for wizard selections", t => {
   const result = downloaded(f);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /Stale shell executed/);
+  assert.deepEqual(requests(f).filter(url => url.endsWith("/latest")), [releases + "/latest"]);
   assert.match(result.stdout, /VS Code VSIX saved for manual installation/);
   assert.match(result.stdout, /Zed source staged/);
   assert.equal(existsSync(f.saved), true);

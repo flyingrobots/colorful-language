@@ -71,6 +71,11 @@ while [[ \$# -gt 0 ]]; do
     *) url="\$1"; shift ;;
   esac
 done
+if [[ \$url == https://github.com/flyingrobots/colorful-language/releases/latest ]]; then
+  printf '200 https://github.com/flyingrobots/colorful-language/releases/tag/v0.4.3'
+  printf 'lookup\\n' >>"${TMP}/lookups"
+  exit 0
+fi
 file="\${url##*/}"
 if [[ -n "\$out" ]]; then
   cp "${MOCK_DIST}/\$file" "\$out"
@@ -101,12 +106,17 @@ if [[ -n "$TARGET" ]]; then
   grep -Fq "Where do you want to install this thing?" <<<"$OUTPUT"
   grep -Fq "Neovim init.lua (0.9+)" <<<"$OUTPUT"
 
-  # No --version override defaults to 0.4.3
+  # Both explicit pins bypass discovery. An unpinned run resolves the fixture release.
+  [[ ! -e "$TMP/lookups" ]]
   DEFAULT_BIN="$TMP/default-installed/bin"
   HOME="$TMP" PATH="$MOCK_BIN:/usr/bin:/bin" \
     COLORFUL_BASE_URL="https://example.invalid/v0.4.3" \
     bash "$ROOT/scripts/install.sh" --bin-dir "$DEFAULT_BIN" --editor cli
   [[ -x "$DEFAULT_BIN/colorful" ]]
+  [[ -f "$TMP/lookups" && "$(<"$TMP/lookups")" == lookup ]] || {
+    echo "expected one latest release lookup" >&2
+    exit 1
+  }
 fi
 
 echo "install.sh tests passed"
