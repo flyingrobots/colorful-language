@@ -2,13 +2,30 @@
 
 Colorful colors English prose by part of speech in your editor. Every integration drives **one engine** — the `colorful-lsp` language server — so the analysis is identical everywhere; each editor just needs a thin adapter pointing its LSP client at the server for `plaintext`/`markdown` buffers.
 
-Install `colorful-lsp` and your editor integration with the interactive installer:
+Use the [installer](../README.md#installation) from the repository root to set up `colorful` and `colorful-lsp`. It replaces earlier binaries in `~/.local/bin` by default. Use `--bin-dir` to select a separate destination.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh)
+bash scripts/install.sh
 ```
 
-Or install `colorful-lsp` directly from crates.io, a [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) archive (unpack and place `colorful-lsp` on your `PATH`), or this checkout:
+_Listing 1. Select editor targets in the wizard or choose one from the numbered menu._
+
+The installer verifies each release download with `sha256sum` or `shasum`. If a checksum is missing, invalid or mismatched, or neither verifier works, setup stops before using that download. Check the selected version and its [release files](https://github.com/flyingrobots/colorful-language/releases), then retry. Earlier successful steps remain in place.
+
+| Target | Result | Finish setup |
+| --- | --- | --- |
+| VS Code or Cursor | When `code` or `cursor` succeeds, the extension is installed. If the command fails, the installer exits with an error. | Check **Extensions** in the selected editor. |
+| VS Code or Cursor without its command on `PATH` | The installer saves the verified VSIX in `~/Downloads` if that directory exists, otherwise in your home directory. | Choose **Extensions → Install from VSIX...** and select the printed path. |
+| Zed | The installer stages the extension source and prints its location. | Choose **Install Dev Extension** in Zed and select the printed directory. See [Zed settings](zed/) for semantic tokens and the server path. |
+| Neovim, Helix, Emacs, Sublime Text or Kate | The installer prints configuration and leaves your preferences unchanged. | Apply the snippet to your editor settings. |
+
+_Table 1. A successful run can leave a manual installation or configuration step._
+
+The installer checks that the saved VSIX is a regular file with the same bytes as the download. It also checks that the staged Zed manifest matches the one in the current archive. If setup reports a directory or symbolic link at the VSIX path, or a link in the Zed source tree, inspect the conflicting item and move it aside before trying again.
+
+Make sure your editor can find `colorful-lsp` on `PATH`, then open a Plain Text or Markdown file to check highlighting.
+
+You can also install `colorful-lsp` directly from crates.io, a [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) archive or a local checkout.
 
 ```bash
 # From crates.io
@@ -17,6 +34,8 @@ cargo install colorful-lsp
 # From a local checkout
 cargo install --path crates/colorful-lsp --locked
 ```
+
+_Listing 2. Choose one Cargo command to install the server separately._
 
 Public `colorful-lsp` binaries, the VS Code / Cursor `.vsix`, and the Zed source archive are published on [GitHub Releases](https://github.com/flyingrobots/colorful-language/releases). Marketplace/Open VSX/Zed registry listings are tracked in [#154](https://github.com/flyingrobots/colorful-language/issues/154).
 
@@ -28,7 +47,7 @@ The VS Code and Zed adapters share the repository release version. Use a stable 
 | **Zed** | the [`zed`](zed/) extension |
 | **Neovim**, **Helix**, **Emacs**, **Sublime**, **Kate** | config recipes below |
 
-For Zed, install the source extension from [`zed/`](zed/), make sure the buffer language is **Plain Text** or **Markdown**, and enable Zed semantic tokens. The Zed README includes the exact settings and binary-path override.
+_Table 2. Editor adapters use the same language server._
 
 The repository package gate builds one bundled VSIX for the future GitHub Release, installs it in an isolated minimum-version VS Code profile, and stages the Zed source package for an isolated Wasm build. Run it from the repository root:
 
