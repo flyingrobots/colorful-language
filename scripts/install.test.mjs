@@ -180,7 +180,7 @@ test("help and invalid options finish before release discovery", t => {
   const help = f.run("bash", ["install.sh", "--help"]);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /latest stable/);
-  for (const args of [["--editor", "bad"], ["--version", "1.2.3-rc.1"], ["--unknown"]]) {
+  for (const args of [["--editor", "bad"], ["--version", "1.2.3-rc.1"], ["--version", "v0.04.3"], ["--unknown"]]) {
     assert.equal(f.run("bash", ["install.sh", ...args]).status, 2);
   }
   assert.deepEqual(requests(f), []);
@@ -193,6 +193,9 @@ for (const [fault, response] of [
   ["wrong repository", "200 https://github.com/other/project/releases/tag/v0.4.3"],
   ["missing v", "200 " + releases + "/tag/0.4.3"],
   ["prerelease", "200 " + stable + "-beta.1"], ["query", "200 " + stable + "?x=1"],
+  ["leading zero in major", "200 " + releases + "/tag/v01.2.3"],
+  ["leading zero in minor", "200 " + releases + "/tag/v1.02.3"],
+  ["leading zero in patch", "200 " + releases + "/tag/v1.2.03"],
   ["bad tag", "200 " + releases + "/tag/v1.2"],
 ]) {
   test("discovery stops before installation on " + fault, t => {
@@ -482,7 +485,7 @@ test("the wizard stops before staging a VSIX with a missing checksum", t => {
 
 // Supply a controlling terminal for the downloaded-script branch. Both
 // platforms feed the numbered fallback a choice if the wizard is rejected.
-function downloaded(f) {
+function downloaded(f, overrides = { COLORFUL_BASE_URL: "" }) {
   const entry = join(f.home, "entry");
   copyFileSync(join(f.home, "install.sh"), join(f.home, "entrypoint.sh"));
   command(join(f.home, "install.sh"), "echo 'Stale shell executed'");
@@ -490,7 +493,7 @@ function downloaded(f) {
   const args = process.platform === "darwin"
     ? ["-q", "/dev/null", entry]
     : ["-qec", 'exec "$HOME/entry"', "/dev/null"];
-  return f.run("/usr/bin/script", args, "vscode,zed");
+  return f.run("/usr/bin/script", args, "vscode,zed", overrides);
 }
 
 test("downloaded installers use their own shell for wizard selections", t => {
@@ -498,11 +501,26 @@ test("downloaded installers use their own shell for wizard selections", t => {
   const result = downloaded(f);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /Stale shell executed/);
-  assert.deepEqual(requests(f).filter(url => url.endsWith("/latest")), [releases + "/latest"]);
+  const directory = releases + "/download/v0.4.3/";
+  assert.deepEqual(requests(f), [
+    releases + "/latest",
+    "https://raw.githubusercontent.com/flyingrobots/colorful-language/v0.4.3/scripts/install-wizard.mjs",
+    ...[native, vsix, zed].flatMap(name => [directory + name, directory + name + ".sha256"]),
+  ]);
   assert.match(result.stdout, /VS Code VSIX saved for manual installation/);
   assert.match(result.stdout, /Zed source staged/);
   assert.equal(existsSync(f.saved), true);
   assert.equal(existsSync(join(f.staged, "extension.toml")), true);
+});
+
+test("a pinned standalone mirror never contacts GitHub for the wizard", t => {
+  const f = fixture(t);
+  const result = downloaded(f, { COLORFUL_VERSION: "v0.4.3" });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const archive = "https://example.invalid/releases/" + native;
+  assert.deepEqual(requests(f), [archive, archive + ".sha256"]);
+  assert.match(result.stdout, /Choose \[1-9\]/);
+  assert.equal(existsSync(join(f.bin, "colorful")), true);
 });
 
 test("a mismatched downloaded wizard falls back to the numbered menu", t => {
