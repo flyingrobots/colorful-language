@@ -198,6 +198,7 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
 - **Delivered operator-install machinery:** generate and verify one formula from synchronized native CLI/LSP archives [#251](https://github.com/flyingrobots/colorful-language/issues/251), then publish it through Homebrew and retain clean-machine upgrade/rollback proof under [#37](https://github.com/flyingrobots/colorful-language/issues/37).
   <!-- roadmap-primary: delivered #251 -->
   <!-- roadmap-primary: active #37 -->
+- The Homebrew formula generator now declares the Apache-2.0 license of both binaries. Regression tests check the Cargo manifests and the exact recipe [#495](https://github.com/flyingrobots/colorful-language/issues/495).
 - **Delivered public surfaces and ownership:** the repository profile sets the maintained README homepage, records that Discussions are not a supported intake channel, and assigns deployment ownership [#153](https://github.com/flyingrobots/colorful-language/issues/153).
   <!-- roadmap-primary: delivered #153 -->
 - **Parked theme accessibility tooling:** lint contrast and color-vision distinguishability only after the shipped theme format and visual oracle are stable [#225](https://github.com/flyingrobots/colorful-language/issues/225).
@@ -232,6 +233,7 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
   <!-- roadmap-primary: delivered #326 -->
 - **Delivered slice toward #175:** static WASM playground UI (`playground/`) using Vite, Vue, TypeScript, and `colorful.ir()` in a Web Worker [#461](https://github.com/flyingrobots/colorful-language/issues/461), plus Playwright headless browser conformance suite [#462](https://github.com/flyingrobots/colorful-language/issues/462), GitHub Pages deployment with `build.json` identity [#463](https://github.com/flyingrobots/colorful-language/issues/463), and expanded `colorful-lexicon` open-class coverage with deterministic morphology fallback [#468](https://github.com/flyingrobots/colorful-language/issues/468). Release `v0.4.3` prepared in [#470](https://github.com/flyingrobots/colorful-language/issues/470).
   <!-- roadmap-primary: delivered #461 #462 #463 #468 #470 -->
+- The public playground follows the latest successful stable release. Its build manifest records the release tag, version and commit [#494](https://github.com/flyingrobots/colorful-language/issues/494).
 - The playground displays bounded [quotation roles](docs/topics/open-class-pos/README.md#quoted-spans) alongside lexical classifications [#474](https://github.com/flyingrobots/colorful-language/issues/474).
 - **Follow-up slices toward #175 (parked):** first-use study [#464](https://github.com/flyingrobots/colorful-language/issues/464), and `colorful-wasm` lint diagnostics export [#465](https://github.com/flyingrobots/colorful-language/issues/465).
   <!-- roadmap-primary: parked #464 #465 -->

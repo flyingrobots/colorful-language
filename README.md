@@ -190,7 +190,9 @@ See [`docs/design/`](docs/design/) for the original ports-and-adapters decision 
 
 ## Project Status
 
-**Latest published release: `v0.4.2` (`4036247`).** Colorful ships deterministic open-class noun/verb/adjective/adverb roles through the CLI, IR, LSP, and editor adapters. The 0.4 line adds the IR hardening pass (producer `PassIdentity`, the `colorful-projection` crate, and structured, path-aware `ValidationError`s) together with an attested CycloneDX bill of materials for every tagged release. The breaking API changes it carries are recorded under **0.4.0** in the changelog. Both `v0.4.0` (`bc17f09`) and `v0.4.1` (`3cd2772`) were tagged and never published; `v0.4.2` is the first published release of the 0.4 line. See the [v0.4.2 verification witness](docs/goalposts/v0.4.2/verification.md) for the publication record.
+**[Latest published release](https://github.com/flyingrobots/colorful-language/releases/latest)** · [Live playground build](https://flyingrobots.github.io/colorful-language/build.json)
+
+Colorful ships deterministic open-class noun/verb/adjective/adverb roles through the CLI, IR, LSP, and editor adapters. The 0.4 line adds the IR hardening pass (producer `PassIdentity`, the `colorful-projection` crate, and structured, path-aware `ValidationError`s) together with an attested CycloneDX bill of materials for every tagged release. The breaking API changes it carries are recorded under **0.4.0** in the changelog. Both `v0.4.0` (`bc17f09`) and `v0.4.1` (`3cd2772`) were tagged and never published; `v0.4.2` is the first published release of the 0.4 line. See the [v0.4.2 verification witness](docs/goalposts/v0.4.2/verification.md) for the publication record.
 
 See the [Releases](https://github.com/flyingrobots/colorful-language/releases) page for downloads, the [CHANGELOG](CHANGELOG.md) for the ledger, and the full [ROADMAP.md](ROADMAP.md) for the preserved moonshot phases and the product maturity runway that orders current work.
 

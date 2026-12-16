@@ -76,7 +76,7 @@ Point-in-time engineering assessments, generated at a specific commit. Like desi
 
 ## Releases
 
-- **Prepared v0.4.3 (pre-publication):** [release packet](goalposts/v0.4.3/release.md) and [verification witness](goalposts/v0.4.3/verification.md): prepares the `0.4.3` release line (not yet tagged or published) with `colorful-wasm`, the static `playground/`, `scripts/install.sh`, and expanded `colorful-lexicon` open-class coverage.
+- **Published v0.4.3** ships `colorful-wasm`, the static playground, the installer and expanded vocabulary. The [release packet](goalposts/v0.4.3/release.md) defines the scope. The [verification witness](goalposts/v0.4.3/verification.md) records publication, installation and rollback.
 - **Published v0.4.2:** [release packet](goalposts/v0.4.2/release.md): the first installable release of the 0.4 line, carrying the `0.4` source plus the SBOM working-tree cleanup, security/dependency refreshes, and CI policy fixes after `v0.4.1` failed during `cargo publish`. Tagged at `4036247` and published; the [verification witness](goalposts/v0.4.2/verification.md) records its publication evidence.
 - **Abandoned v0.4.1:** [release packet](goalposts/v0.4.1/release.md): the annotated `v0.4.1` tag exists at `3cd2772`, but the release was tagged and never published, because its publish workflow failed during `cargo
   publish` on an untracked `crates/colorful-core/sbom.json`; its [verification witness](goalposts/v0.4.1/verification.md) is at the terminal `abandoned` phase, and `v0.4.2` carries its work forward.

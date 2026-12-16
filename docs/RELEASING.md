@@ -43,8 +43,9 @@ Colorful currently uses:
 ```text
 release branch -> PR -> merge to main -> final preflight -> release dry run
 -> manual annotated tag -> tag workflow
--> native/editor build and attestation -> crates.io + editor publication
--> GitHub Release -> Zed registry PR -> public verification -> retrospective
+-> native/editor build and attestation -> crates.io publication
+-> GitHub Release with editor packages -> public VSIX verification
+-> Pages request -> public verification -> retrospective
 ```
 
 There is no autotag workflow yet. Manual tagging is the normal path for now, but it must not bypass failed gates. The tag must point at the reviewed `main` commit that passed release prep.
@@ -489,6 +490,7 @@ A dry run skips every step guarded by `github.event_name == 'push'`, so it does 
 - crates.io publication, the `CARGO_REGISTRY_TOKEN` secret, and the registry-index polling;
 - GitHub Release creation and the upload of the release assets;
 - the download of the public VSIX and its byte comparison with the smoke witness;
+- the request to deploy the playground to GitHub Pages;
 - tag-specific admission: reading the version from the pushed tag name, and resolving that tag to its commit;
 - the release packet check in the state a tag run sees it, with the annotated target tag resolving to the commit being checked;
 - the tag run's own checkout of the tag ref and its concurrency group.
@@ -543,13 +545,32 @@ Three native jobs build `colorful` and `colorful-lsp` on the reviewed host and t
 
 Each job packages both binaries with `README.md`, `LICENSE`, `NOTICE`, and `CHANGELOG.md`, writes a SHA-256 sidecar, and publishes GitHub/Sigstore provenance for the archive. The release job downloads those exact archives instead of rebuilding them for the GitHub Release.
 
-After download, the release job runs `scripts/generate-homebrew-formula.mjs` against the Linux x86-64 and Apple Silicon archives. The generator requires canonical archive and sidecar names, streams both archives to verify their SHA-256 values, emits deterministic `colorful.rb` bytes, and checks syntax with workflow-pinned Ruby 3.4.10. The formula installs `colorful` and `colorful-lsp` together, tests `colorful --version`, and checks that the server is executable without inventing a `colorful-lsp --version` interface. The workflow attests the formula and attaches it to the GitHub Release.
+After download, the release job runs `scripts/generate-homebrew-formula.mjs` against the Linux x86-64 and Apple Silicon archives. The generator requires canonical archive and sidecar names, streams both archives to verify their SHA-256 values, and emits deterministic `colorful.rb` bytes. The workflow checks syntax with Ruby 3.4.10. The formula installs `colorful` and `colorful-lsp` together, tests `colorful --version`, and checks that the server is executable without inventing a `colorful-lsp --version` interface. The workflow attests the formula and attaches it to the GitHub Release.
 
-The generated formula is not a public tap. `.continuum/release.yml` records the current authority as a GitHub Release asset and leaves the tap unset. Issue #37 owns any future tap, clean-machine `brew install`, upgrade, and rollback proof; do not add a Homebrew install claim until that public evidence exists.
+The release gate compares the generated license with the workspace and both packaged crates. See [Homebrew install verification](#homebrew-install-verification) for the separate public channel checks.
 
 The release job runs the packaged editor smoke once. That smoke builds, clean-installs, and exercises one exact VSIX, then stages and compiles the Zed source. The workflow attaches the smoke witness's exact VSIX and the Zed source archive plus checksums to the GitHub Release, publishes provenance for both, and downloads the public VSIX to prove byte equality. It does not require a marketplace account or build a second editor artifact.
 
 The crates.io publish step is rerun-safe for already-published crate versions: it checks the crates.io registry index before each crate and continues when that exact version is already available. It must not move tags or publish from a different commit.
+
+## Playground deployment
+
+After the public VSIX check, the tag job sends the publishing run ID to [Pages](../.github/workflows/pages.yml) with a [repository dispatch](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). The Pages workflow runs on `main` for the protected environment. It waits for that release run to succeed and builds the latest published stable tag at its verified commit. Pushes to `main` leave the site alone.
+
+Record both workflow links. Compare the live `ref`, `version` and `commit` with the tag and its peeled commit. The Pages smoke test also checks the deployed WASM version and analyzes a sentence.
+
+```bash
+gh run list --workflow pages.yml --limit 3
+gh release view --json tagName,url
+git rev-parse --verify "refs/tags/$(gh release view --json tagName --jq .tagName)^{commit}"
+curl -fsSL https://flyingrobots.github.io/colorful-language/build.json
+```
+
+If the final notification fails, the release remains successful with a warning. Check for an existing Pages run first. If none started or deployment failed, confirm the latest stable release has a successful tag run and correct any reported deployment failure. The following command redeploys that release publicly. It cannot select another version or deploy unreleased code.
+
+```bash
+gh workflow run pages.yml --ref main
+```
 
 ## crates.io prerequisites
 
@@ -641,6 +662,17 @@ Record evidence in `docs/goalposts/vX.Y.Z/verification.md`:
 - clean-machine editor activation and observational timing;
 - rollback rehearsal against the previous compatible set;
 - known omissions or follow-up issues.
+
+### Homebrew install verification
+
+[Issue #37](https://github.com/flyingrobots/colorful-language/issues/37) tracks the public channel. These are operator checks for a reviewed tap once one exists. The release profile currently names only a GitHub Release asset. Record formula checks separately from installation results.
+
+1. Verify the formula and both native archives against the release tag using the [post-publication checks](#post-publication-verification). Compare each formula URL and SHA-256 with the corresponding archive. Check that the formula license agrees with `Cargo.toml` and the packaged `LICENSE`. The published v0.4.3 formula fails this check. Leave that asset intact and use a corrected release for the installation trial.
+2. Use a disposable, clean Homebrew machine on each supported platform. Start with neither executable on `PATH`. Set `FORMULA` to the [fully qualified formula name](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap#direct-installation-recommended) from the reviewed tap. Run `brew install "${FORMULA:?}"` and [`brew test "${FORMULA:?}"`](https://docs.brew.sh/Formula-Cookbook#add-a-test-to-the-formula). The test checks the CLI version and server executable bit. Check that `command -v colorful` and `command -v colorful-lsp` select the Homebrew installation. Compare `colorful --version` and the server’s `initialize` result at `serverInfo.version` with the release. Check that editor settings and extensions stayed unchanged.
+3. For an upgrade trial, snapshot a disposable machine running the previous verified pair. Run `brew update`, inspect `brew upgrade --dry-run "${FORMULA:?}"`, then run `brew upgrade "${FORMULA:?}"`. Repeat the formula test, paths and version checks against the new release.
+4. For rollback, retain the results outside the disposable machine first. Restoring its snapshot discards all changes since the snapshot. Restore it, then verify both paths and both previous versions again.
+
+Record the tap revision, release URLs, checksums, platform, commands, resolved paths and results for each trial. A successful syntax check alone leaves clean installation, upgrade and rollback unverified.
 
 ## Failure handling
 

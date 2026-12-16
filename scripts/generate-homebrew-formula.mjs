@@ -80,7 +80,7 @@ export function renderHomebrewFormula({
   desc "Deterministic English structure coloring and prose linting"
   homepage "https://github.com/flyingrobots/colorful-language"
   version "${releaseVersion}"
-  license "MIT"
+  license "Apache-2.0"
 
   on_macos do
     on_arm do
