@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
@@ -40,6 +41,16 @@ test("Pages has no push trigger or selectable build ref", () => {
     pages.jobs[name].permissions?.pages === "write"), ["deploy"]);
 });
 
+test("failed dispatch preserves the successful release for manual recovery", () => {
+  const signal = release.jobs.release.steps.at(-1);
+  const result = spawnSync("bash", ["-eo", "pipefail", "-c", `gh() { return 1; }\n${signal.run}`], {
+    encoding: "utf8",
+    env: { GITHUB_REPOSITORY: repository, GITHUB_RUN_ID: "42" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /::warning::.*gh workflow run pages\.yml --ref main/u);
+});
+
 test("build, pre-deploy check and live smoke use the selected release identity", () => {
   const { build, deploy, verify } = pages.jobs;
   for (const job of [build, verify]) {
@@ -56,6 +67,7 @@ test("build, pre-deploy check and live smoke use the selected release identity",
   assert.match(deploy.steps.at(-2).run, /releases\/latest/u);
   assert.match(deploy.steps.at(-2).run, /commits\//u);
   assert.match(deploy.steps.at(-1).uses, /^actions\/deploy-pages@/u);
+  assert.match(smoke.run, /assert\.equal\(engine\.version\(\)\.trim\(\), .*build\.version/u);
   for (const field of ["ref", "version", "commit"]) {
     assert.ok(manifest.run.includes(field + ":") && smoke.run.includes("build." + field));
   }
