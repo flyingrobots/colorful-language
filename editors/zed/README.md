@@ -6,13 +6,15 @@ Part-of-speech syntax highlighting for **English prose** in [Zed](https://zed.de
 
 The extension version is synchronized with the Colorful workspace release. For extension `0.Y.Z`, use a stable `colorful-lsp` in `>=0.Y.0 <0.(Y+1).0`; prereleases and a different minor line are unsupported.
 
-The extension starts a separately installed `colorful-lsp` language server. For source development, install the matching server from the same checkout:
+The extension starts a separately installed `colorful-lsp` language server. For the Zed source archive, get the native server from the matching tag on [GitHub Releases](https://github.com/flyingrobots/colorful-language/releases). Check both SHA-256 sidecars before unpacking. If the release has no native archive for that exact target and version, install the matching version of [`colorful-lsp`](https://crates.io/crates/colorful-lsp) with Cargo.
+
+After extracting the native archive, put the directory containing `colorful-lsp` on Zed's `PATH` or set `lsp.colorful-lsp.binary.path` to the executable's absolute path. The settings example below shows where to put that path.
+
+For source development, run this command from the repository root to install the server from the same checkout.
 
 ```bash
 cargo install --path crates/colorful-lsp --locked
 ```
-
-For a registry-installed extension, install the same version of [`colorful-lsp`](https://crates.io/crates/colorful-lsp) or use a native archive from the matching tag on [GitHub Releases](https://github.com/flyingrobots/colorful-language/releases). Use an archive only when that exact target and version appear in the release asset list; otherwise install the server with Cargo.
 
 If Zed cannot see your shell `PATH`, set the binary path explicitly in `settings.json`:
 
@@ -32,9 +34,9 @@ If no binary path is configured and `PATH` does not resolve the server, the exte
 
 ## Install
 
-**As a dev extension (local):** in Zed, open the command palette → **`zed: install dev extension`** → select this `editors/zed` directory. Zed compiles the extension to WebAssembly and loads it.
-
-**From the registry:** once published to the Zed extension registry, install it by name from **Extensions**.
+1. Locate the folder containing `extension.toml`. Use `zed-source` from the unpacked release, the folder printed by the installer, or `editors/zed` in a checkout.
+2. In the Zed command palette, run **zed: install dev extension** and select that folder. Zed compiles the extension to WebAssembly and loads it.
+3. Enable semantic tokens as described below. Open a Plain Text or Markdown document and enter `The cat writes quickly.` Check that `cat` and `writes` use the noun and verb styles.
 
 The repository's portable package smoke stages the exact Zed registry-source inventory, verifies its license against repository authority, and builds that isolated source to Wasm. Zed does not expose a headless dev-extension install command, so the [editor integration test plan](https://github.com/flyingrobots/colorful-language/blob/main/docs/topics/editor-integrations/test-plan.md) contains the clean-profile manual host oracle.
 
