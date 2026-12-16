@@ -124,6 +124,20 @@ test("unchanged binaries can be reused when the archive is offline", t => {
   assert.match(result.stdout, /already installed/);
 });
 
+test("a symbolic link to an unrelated server is left untouched", t => {
+  const f = fixture(t);
+  const path = join(f.bin, "colorful-lsp");
+  const other = join(f.home, "other");
+  command(other, "exit 1");
+  const contents = readFileSync(other);
+  symlinkSync(other, path);
+  const result = f.install("cli");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stderr, /regular file/);
+  assert.deepEqual(readFileSync(other), contents);
+  assert.equal(existsSync(join(f.bin, "colorful")), false);
+});
+
 for (const binary of ["colorful", "colorful-lsp"]) {
   test(`a replaced ${binary} invalidates the installed pair`, t => {
     const f = fixture(t);
@@ -219,10 +233,8 @@ for (const [target, asset] of [["cli", native], ["vscode", vsix], ["zed", zed]])
       if (target === "cli") {
         command(existing, "echo colorful 0.3.0");
       } else {
-        // Reach the editor download even when the verifier is unavailable.
-        command(existing, "echo colorful 0.4.3");
-        command(join(f.bin, "colorful-lsp"), "exit 0");
-        writeFileSync(join(f.bin, ".colorful-version"), "0.4.3\n");
+        // Start with a verified pair. Removing the verifier also prevents reuse.
+        assert.equal(f.install("cli").status, 0);
       }
       const working = readFileSync(existing, "utf8");
       const sidecar = join(f.home, asset + ".sha256");

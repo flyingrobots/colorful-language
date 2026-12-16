@@ -130,13 +130,26 @@ download_release_asset() {
   printf 'Verified SHA-256 (%s...)\n' "${digest:0:12}"
 }
 
+# Detect a partial replacement between invocations, including wizard targets.
+# This local record is only a reuse check. Downloads require release sidecars.
+binary_receipt() {
+  local cli_digest lsp_digest
+  cli_digest="$(sha256 "$BIN_DIR/colorful")" || return 1
+  lsp_digest="$(sha256 "$BIN_DIR/colorful-lsp")" || return 1
+  printf '%s %s %s\n' "$VER" "$cli_digest" "$lsp_digest"
+}
+
 install_binaries() {
-  local target archive source cargo_root bin_name current
-  if [[ -x "$BIN_DIR/colorful" && -x "$BIN_DIR/colorful-lsp" ]] &&
-    [[ -f "$BIN_DIR/.colorful-version" ]] &&
-    [[ "$(<"$BIN_DIR/.colorful-version")" == "$VER" ]] &&
-    current="$("$BIN_DIR/colorful" --version 2>/dev/null)" &&
-    [[ "$current" == "colorful $VER" ]]; then
+  local target archive source cargo_root bin_name receipt
+  for bin_name in colorful colorful-lsp .colorful-version; do
+    if [[ -L "$BIN_DIR/$bin_name" || (-e "$BIN_DIR/$bin_name" && ! -f "$BIN_DIR/$bin_name") ]]; then
+      printf 'Expected a regular file at %s. Choose another --bin-dir.\n' "$BIN_DIR/$bin_name" >&2
+      return 1
+    fi
+  done
+  if [[ -x "$BIN_DIR/colorful" && -x "$BIN_DIR/colorful-lsp" && -f "$BIN_DIR/.colorful-version" ]] &&
+    receipt="$(binary_receipt)" &&
+    [[ "$(<"$BIN_DIR/.colorful-version")" == "$receipt" ]]; then
     printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "$BIN_DIR/colorful"
     return 0
   fi
@@ -177,11 +190,15 @@ install_binaries() {
     printf 'No prebuilt archive for %s/%s and cargo is not installed.\n' "$(uname -s)" "$(uname -m)" >&2
     return 1
   fi
-  if [[ ! -x "$BIN_DIR/colorful" || ! -x "$BIN_DIR/colorful-lsp" ]]; then
+  if [[ ! -f "$BIN_DIR/colorful" || ! -x "$BIN_DIR/colorful" ||
+    ! -f "$BIN_DIR/colorful-lsp" || ! -x "$BIN_DIR/colorful-lsp" ]]; then
     printf 'Expected colorful and colorful-lsp executables in %s.\n' "$BIN_DIR" >&2
     return 1
   fi
-  printf '%s\n' "$VER" >"$BIN_DIR/.colorful-version"
+  if command -v sha256sum >/dev/null || command -v shasum >/dev/null; then
+    receipt="$(binary_receipt)"
+    printf '%s\n' "$receipt" >"$BIN_DIR/.colorful-version"
+  fi
   printf 'Installed colorful and colorful-lsp to %s\n' "$BIN_DIR"
 
   case ":${PATH}:" in
@@ -342,7 +359,7 @@ install_target() {
 # these definitions so child targets use this installer, even for old tags.
 write_target_script() {
   declare -f usage parse_options validate_editor_choice detect_target \
-    sha256 download_release_asset install_binaries install_vsix install_zed \
+    sha256 download_release_asset binary_receipt install_binaries install_vsix install_zed \
     print_neovim print_helix print_emacs print_sublime print_kate \
     report_result install_target || return 1
   printf '%s\n' 'set -euo pipefail' 'parse_options "$@"' 'install_target'
