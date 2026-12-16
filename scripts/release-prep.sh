@@ -27,6 +27,8 @@ node --test scripts/check-release-packet.test.mjs
 node scripts/check-release-packet.mjs
 node --test scripts/check-editor-version-policy.test.mjs
 node scripts/check-editor-version-policy.mjs
+bash scripts/test-install.sh
+node --test scripts/install.test.mjs
 node --test scripts/check-release-distribution.test.mjs
 node scripts/check-release-distribution.mjs
 node --test scripts/generate-homebrew-formula.test.mjs
