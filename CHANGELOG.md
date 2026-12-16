@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Coverage floor carried forward from 0.4.0.** The versioned coverage policy in `.github/coverage-policy.json` is unchanged across the release boundary: exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded for 0.4.0, under the same conservative 92% workspace line floor and the same CLI, LSP, and optional Vale process-transport floors. This entry records the baseline in force for work in progress; it is not a new measurement, and the figure moves only when `.github/coverage-policy.json` is updated through review.
 
-## [0.5.0] - Release candidate
+## [0.5.0]
 
 ### Added
 

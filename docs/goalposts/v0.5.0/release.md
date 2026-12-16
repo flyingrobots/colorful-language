@@ -45,7 +45,7 @@ _Table 1. Issue scope relative to v0.4.3._
 
 ## Explicit non-claims
 
-The candidate is untagged. Release preflight, the hosted release dry run, provenance, public downloads and live deployment remain separate checks. The current public playground remains online until publication succeeds.
+A successful dry run confirms that the packages build. It cannot verify public downloads, attestations or the live playground. Check the [verification record](https://github.com/flyingrobots/colorful-language/blob/main/docs/goalposts/v0.5.0/verification.md) for the results of each step.
 
 ## Risks and rollback
 
@@ -56,5 +56,3 @@ If a candidate check fails, stop before tagging. Keep the previous site live if 
 - **Quotation evidence** requires `cargo test --all --locked`, compiled Wasm parity and a packaged editor probe. In `She said, “The ‘runs’ has four.”`, hover must preserve the verb and the outer utterance without inferring an inner mention. In `“42” is a numeral.`, the numeric class remains visible.
 - **Installation** requires `bash scripts/release-prep.sh`, `bash scripts/test-install.sh` and `node --test scripts/install.test.mjs`. Compare `bash scripts/install.sh --print-version` with the latest published tag. Pin `--version 0.5.0` when testing local assets. Verify eight versioned crates, CLI and server archives for Apple Silicon, Linux x86-64 and Windows x86-64, VSIX, Zed source, five checksum files, the formula and both CycloneDX SBOMs. Check public provenance after publication.
 - **Playground** requires `node --test scripts/pages-release.test.mjs`, the browser conformance suite and the release-only workflow. After deployment, compare `build.json` with the annotated tag commit and check the Wasm version and install links.
-
-See the [verification witness](verification.md) for observed results.
