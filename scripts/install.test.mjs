@@ -167,6 +167,18 @@ test("pinned installs use the mirror without discovery and the flag wins", t => 
   }
 });
 
+test("the wizard rejects a missing pin before discovery or installation", t => {
+  for (const pin of [["--version"], ["--version", ""]]) {
+    const f = fixture(t);
+    const wizard = join(f.home, "cache/colorful-language/installer/install-wizard.mjs");
+    const result = f.run("node", [wizard, "--install-sh", join(f.home, "install.sh"), ...pin], "cli");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /--version/);
+    assert.deepEqual(requests(f), []);
+    assert.equal(existsSync(join(f.home, ".local")), false);
+  }
+});
+
 test("a failed lookup leaves a new destination absent", t => {
   const f = fixture(t);
   const result = f.run("bash", ["install.sh", "--editor", "cli"], "", { RELEASE_FAILURE: "1" });
