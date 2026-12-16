@@ -282,3 +282,49 @@ fn only_exact_quoted_run_gets_the_additional_verb_sense() {
         assert_eq!(roles(text), [expected(0, end, labels)]);
     }
 }
+
+#[test]
+fn grammatical_cues_are_contiguous_and_bounded() {
+    for text in [
+        "“It” was not a complete sentence.",
+        "“It” CAN be an article.",
+        "“It” has 2 letters.",
+        "“It” contains two words.",
+        "“It” is a verb.",
+        "Example: “It” is a noun.",
+        "Example; “It” is a word.",
+    ] {
+        single(text, "“It”", &[Subject, Mention]);
+    }
+    single(
+        "“It” was what Éva whispered.",
+        "“It”",
+        &[Subject, Utterance],
+    );
+    single("The guard asked, \"Why?\"", "\"Why?\"", &[Utterance]);
+    single("“Wait?” replied the guard.", "“Wait?”", &[Utterance]);
+    single("“Wait!” they replied.", "“Wait!”", &[Utterance]);
+    single("“Hi” was what I said.", "“Hi”", &[Subject, Utterance]);
+    single("I highlighted “It” in blue.", "“It”", &[Mention]);
+    for text in [
+        "“It” can be not a complete sentence.",
+        "“It” has four",
+        "“It” has 2.5 letters.",
+        "«It» is a word.",
+        "“It” has four, letters.",
+        "‘’ is a noun.",
+    ] {
+        assert!(roles(text).is_empty(), "{text}");
+    }
+    let source = "They don't mind the dogs' toys. “Don't” is a word.";
+    single(source, "“Don't”", &[Subject, Mention]);
+    let tree = ProseParser.parse(source);
+    let tokens = ContextualOpenClassAnnotator::default().annotate(source, &tree);
+    assert_eq!(
+        tokens
+            .iter()
+            .filter(|t| t.span.slice(source).eq_ignore_ascii_case("don't"))
+            .count(),
+        2
+    );
+}

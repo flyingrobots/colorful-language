@@ -38,6 +38,14 @@ function assertStdinParity(bytes) {
 }
 
 
+test('POS-11b: optional span output preserves native and compiled canonical bytes', () => {
+  const fixture = readFileSync(join(root, 'crates/colorful-lexicon/fixtures/quoted-mention-vs-utterance.txt'));
+  const before = colorful.irBytes(fixture);
+  assert.deepEqual(colorful.syntacticRoles(fixture).map(s => s.roles), [['SUBJECT', 'MENTION'], ['UTTERANCE']]);
+  assert.deepEqual(colorful.irBytes(fixture), before);
+  assertStdinParity(fixture);
+});
+
 test('synthetic texts are byte-identical to `colorful ir -`', () => {
   for (const [name, text] of Object.entries(SYNTHETIC)) {
     assertStdinParity(Buffer.from(text, 'utf8'), name);

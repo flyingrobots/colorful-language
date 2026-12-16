@@ -269,37 +269,57 @@ export function grammarGuide(token) {
   }
 }
 
-const SYNTACTIC_ROLE_LABELS = {
-  SUBJECT: 'Subject',
-  MENTION: 'Mention',
-  UTTERANCE: 'Utterance',
-};
+// The producer checks mate identity. This sweep checks geometry against
+// the bound IR and publishes labels only after validating the entire list.
+const closers = new Map([['“', '”'], ['‘', '’'], ['"', '"'], ["'", "'"]]);
+const labels = new Map([['SUBJECT', 'Subject'], ['MENTION', 'Mention'], ['UTTERANCE', 'Utterance']]);
 
-function formatSyntacticRole(role) {
-  return SYNTACTIC_ROLE_LABELS[role] ?? role;
+function validRoles(roles) {
+  if (!Array.isArray(roles)) return false;
+  if (roles.length === 1) return labels.has(roles[0]);
+  return roles.length === 2 && roles[0] === 'SUBJECT' && (roles[1] === 'MENTION' || roles[1] === 'UTTERANCE');
 }
 
-function tokenSyntacticRoles(token, syntacticSpans) {
-  if (!Array.isArray(syntacticSpans) || syntacticSpans.length === 0 || token.tokenKind !== 'WORD') {
-    return [];
-  }
-  const roles = [];
-  for (const span of syntacticSpans) {
-    if (
-      span?.byteRange &&
-      token.byteRange.startUtf8 >= span.byteRange.startUtf8 &&
-      token.byteRange.endUtf8 <= span.byteRange.endUtf8 &&
-      Array.isArray(span.roles)
-    ) {
-      for (const role of span.roles) {
-        const label = formatSyntacticRole(role);
-        if (!roles.includes(label)) {
-          roles.push(label);
+function projectRoles(tokens, spans, byteLength) {
+  if (!Array.isArray(spans) || spans.length === 0 || spans.length > tokens.length / 2) return;
+  const stack = [];
+  const staged = [];
+  let cursor = 0;
+  let next = spans[0];
+  for (const token of tokens) {
+    const { startUtf8: start, endUtf8: end } = token.byteRange;
+    if (cursor < spans.length) {
+      const left = next?.byteRange?.startUtf8;
+      if (!Number.isSafeInteger(left) || left < start) return;
+      if (left === start) {
+        const right = next.byteRange.endUtf8;
+        const closer = closers.get(token.surface);
+        const parent = stack.at(-1);
+        if (!Number.isSafeInteger(right) || right <= end || right > byteLength ||
+            (parent && right >= parent.end) || stack.length >= 8 ||
+            token.tokenKind !== 'QUOTE' || !closer || !validRoles(next.roles)) return;
+        const roles = [...(parent?.roles ?? [])];
+        for (const role of next.roles) {
+          const label = labels.get(role);
+          if (!roles.includes(label)) roles.push(label);
         }
+        stack.push({ end: right, closer, roles });
+        cursor++;
+        next = cursor < spans.length ? spans[cursor] : undefined;
       }
     }
+    const active = stack.at(-1);
+    if (!active) continue;
+    if (end > active.end) return;
+    if (end === active.end) {
+      if (token.tokenKind !== 'QUOTE' || token.surface !== active.closer) return;
+      stack.pop();
+    } else if (token.tokenKind === 'WORD' || token.tokenKind === 'NUMBER') {
+      staged.push([token, active.roles]);
+    }
   }
-  return roles;
+  if (stack.length !== 0 || cursor !== spans.length) return;
+  for (const [token, roles] of staged) token.syntacticRoles = [...roles];
 }
 
 export function projectTokens(text, ir, syntacticSpans = []) {
@@ -307,23 +327,24 @@ export function projectTokens(text, ir, syntacticSpans = []) {
   const map = buildUtf8ToUtf16Map(text);
   const maxByte = map.length - 1;
 
-  return ir.tokens.map((token) => {
+  const tokens = ir.tokens.map((token) => {
     const startByte = Math.max(0, Math.min(token.byteRange.startUtf8, maxByte));
     const endByte = Math.max(startByte, Math.min(token.byteRange.endUtf8, maxByte));
     const startUtf16 = map[startByte];
     const endUtf16 = map[endByte];
     const surface = text.slice(startUtf16, endUtf16);
     const meta = classifyToken(token);
-    const syntacticRoles = tokenSyntacticRoles(token, syntacticSpans);
 
     return {
       ...token,
       ...meta,
-      syntacticRoles,
+      syntacticRoles: [],
       surface,
       utf16Range: { startUtf16, endUtf16 },
     };
   });
+  projectRoles(tokens, syntacticSpans, maxByte);
+  return tokens;
 }
 
 export function buildHighlightedSegments(text, projectedTokens) {

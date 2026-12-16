@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The playground shows supported quotation roles on words and numbers. The optional `Annotator::annotate_syntactic_roles` pass leaves the lexical IR intact. The contextual word rules separately recognize an unresolved verb candidate in an exact quoted `Run!` ([#474](https://github.com/flyingrobots/colorful-language/issues/474)).
+
 - **Regular verb conjugation lookup (`colorful-lexicon`).** `SeedOpenClassLexicon` now resolves regular English verb inflections (`-s`, `-es`, `-ies`, `-ed`, `-d`, `-ied`, doubled-consonant `-ed`/`-ing`, and silent-`e` drop `-ed`/`-ing`) from known base verb stems in `OPEN_CLASS_WORDS`, plus missing literary verbs (`admire`, `animate`, `caress`, `embrace`, `submit`, `twinkle`) and ambiguous `mark` (`marked`/`marking` resolve as `Verb` while `mark`/`marks` remain context-disambiguated) (#480).
 
 ### Fixed

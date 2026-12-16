@@ -1,0 +1,227 @@
+//! White-box checks for evidence and operation counts that public labels discard.
+use super::*;
+use colorful_core::{Parser, SyntacticRole::*};
+use colorful_parse::ProseParser;
+use decision::{Kind, Need, Outcome, Value};
+
+fn analyze(source: &str, width: usize) -> Analysis {
+    Analysis::new(source, &ProseParser.parse(source), width)
+}
+
+fn first(analysis: &Analysis) -> &(View, Decision) {
+    analysis.groups[0].as_ref().unwrap()
+}
+
+#[test]
+fn full_window_is_not_a_viable_prefix() {
+    // RFC 0008 Table 2: altering an inaccessible verb cannot affect local evidence.
+    let shouted = analyze("“Go!” is what the young guard shouted.", WIDTH);
+    let erased = analyze(
+        "“Go!” is what the young guard erased from the board.",
+        WIDTH,
+    );
+    let shifted = analyze("   “Go!” is what the young guard shouted.", WIDTH);
+    assert_eq!(first(&shouted), first(&erased));
+    assert_eq!(first(&shifted), first(&erased));
+    assert_eq!(shouted.spans(), erased.spans());
+    assert_eq!(shifted.spans()[0].span.start, 3);
+    let (view, result) = first(&shouted);
+    assert_eq!(view.right.stop, Stop::Full);
+    assert_eq!(result.roles(), [Subject]);
+    let report = Need::Exact(Kind::Report);
+    assert!(result
+        .evidence
+        .iter()
+        .any(|w| w.rule == "report.what" && w.slots == 5 && w.outcome == Outcome::NoMatch(report)));
+    assert!(!result
+        .evidence
+        .iter()
+        .any(|w| matches!(w.outcome, Outcome::PrefixCut(_))));
+    assert_eq!(shouted.index.work.checks, 6); // document edge plus five slots
+    let last = shouted.index.pairs[0].close + view.right.slots.len();
+    assert_eq!(shouted.index.leaves[last].span.end, 33);
+}
+
+#[test]
+fn restoring_one_slot_changes_only_the_short_report() {
+    let said = "“Go!” is what the guard shouted.";
+    let erased = "“Go!” is what the guard erased.";
+    let masked = analyze(said, 4);
+    assert_eq!(first(&masked), first(&analyze(erased, 4)));
+    let verb = Need::Exact(Kind::Report);
+    let has_gap = |analysis: &Analysis, what| {
+        first(analysis)
+            .1
+            .evidence
+            .iter()
+            .any(|w| w.rule == "report.what" && w.outcome == what)
+    };
+    assert!(has_gap(&masked, Outcome::PrefixCut(verb)));
+    assert_eq!(first(&masked).1.roles(), [Subject]);
+    assert!(has_gap(
+        &analyze("“Go!” is what the guard.", WIDTH),
+        Outcome::Boundary(verb, Stop::Terminator)
+    ));
+    assert!(has_gap(&analyze(erased, WIDTH), Outcome::NoMatch(verb)));
+    let restored = analyze(said, WIDTH);
+    assert_eq!(first(&restored).1.roles(), [Subject, Utterance]);
+    let verb_span = restored.index.leaves[restored.index.pairs[0].close + 5].span;
+    assert_eq!(verb_span, colorful_core::Span::new(28, 35));
+}
+
+#[test]
+fn candidate_sets_preserve_conflicts_and_ignore_rule_order() {
+    let text = "She said, “Go!” is a complete sentence.";
+    let analysis = analyze(text, WIDTH);
+    let (view, result) = first(&analysis);
+    assert!(result.supports(Value::Mention) && result.supports(Value::Utterance));
+    assert!(analysis.spans().is_empty());
+    let pair = &analysis.index.pairs[0];
+    let leaves = &analysis.index.leaves;
+    let mut ranges = Vec::new();
+    for w in result
+        .evidence
+        .iter()
+        .filter(|w| w.outcome == Outcome::Complete)
+    {
+        let start = match w.side {
+            Side::Left => pair.open - w.slots,
+            Side::Right => pair.close + 1,
+        };
+        ranges.push((
+            w.rule,
+            leaves[start].span.start,
+            leaves[start + w.slots - 1].span.end,
+        ));
+    }
+    assert_eq!(ranges, [("form.label", 20, 42), ("report.left", 0, 9)]);
+    assert_eq!(*result, decide(view, RULES.iter().rev().chain(RULES)));
+}
+
+#[test]
+fn independent_support_survives_an_incomplete_count() {
+    for (head, unit, complete) in [
+        ("", "", 0),
+        ("word ", "", 1),
+        ("", " letters", 1),
+        ("word ", " letters", 2),
+    ] {
+        let text = format!("She said, “The {head}‘runs’ has four{unit}.”");
+        let analysis = analyze(&text, WIDTH);
+        let (view, inner) = analysis.groups[1].as_ref().unwrap();
+        assert_eq!(analysis.index.pairs[1].parent, Some(0));
+        assert_eq!(
+            inner
+                .evidence
+                .iter()
+                .filter(|w| w.value == Value::Mention && w.outcome == Outcome::Complete)
+                .count(),
+            complete
+        );
+        assert_eq!(
+            inner.evidence.iter().any(|w| w.rule == "form.count"
+                && matches!(w.outcome, Outcome::Boundary(_, Stop::Terminator))),
+            unit.is_empty()
+        );
+        assert_eq!(*inner, decide(view, RULES.iter().rev().chain(RULES)));
+    }
+}
+
+#[test]
+fn eligibility_and_mate_identity_precede_display() {
+    let analysis = analyze("“” “record” “a” “b”", WIDTH);
+    assert!(analysis.groups[0].is_none());
+    assert!(analysis.groups[1].as_ref().unwrap().1.evidence.is_empty());
+    assert!(analysis.spans().is_empty());
+    let index = Index::build("“a” “b”", &ProseParser.parse("“a” “b”"));
+    assert_eq!(
+        index.verified_span(0, 2),
+        Some(colorful_core::Span::new(0, 7))
+    );
+    assert_eq!(index.verified_span(0, 5), None);
+    let nested = analyze("He said, “She asked, ‘Can you record the record?’”", WIDTH);
+    assert_eq!(nested.index.pairs[1].parent, Some(0));
+    assert_eq!(nested.index.pairs[0].parent, None);
+    let group = analyze("“A” and “B” or “C” are words.", WIDTH);
+    assert_eq!(group.index.work.groups, 1);
+    assert!(group
+        .index
+        .pairs
+        .iter()
+        .all(|pair| pair.first == 0 && pair.last == 2 && pair.parent.is_none()));
+}
+
+#[test]
+fn scaling_obeys_group_and_index_budgets() {
+    // RFC 0008 Table 6 fixes the per-invocation work, irrespective of elapsed time.
+    for n in [16, 32, 64, 128, 8192] {
+        for (source, expected, links) in [
+            ("“".repeat(n), 0, 0),
+            ("““””".repeat(n), 0, 0),
+            (
+                format!("{}\"b\" are words.", "\"a\" and ".repeat(n)),
+                n + 1,
+                n,
+            ),
+            ("“Run” is a word. ".repeat(n), n, 0),
+            (format!("“{}” is a word.", "a".repeat(n)), 1, 0),
+        ] {
+            let analysis = analyze(&source, WIDTH);
+            let index = &analysis.index;
+            let work = &index.work;
+            assert_eq!(work.visits, index.leaves.len());
+            assert!(work.discarded <= work.visits && work.depth <= 8);
+            assert_eq!(work.transfers, 2 * links);
+            assert!(
+                work.captured <= 10 * work.groups && work.checks <= work.captured + 2 * work.groups
+            );
+            let spans = analysis.spans();
+            assert_eq!(spans.len(), expected);
+            for (span, pair) in spans.iter().zip(&index.pairs) {
+                assert_eq!(span.roles, [Subject, Mention]);
+                assert_eq!(span.span.start, index.leaves[pair.open].span.start);
+                assert_eq!(span.span.end, index.leaves[pair.close].span.end);
+            }
+        }
+    }
+}
+
+#[test]
+fn malformed_or_non_document_trees_cannot_publish_spans() {
+    use colorful_core::{Node, Span, Tree};
+    let source = "“a”";
+    for parts in [
+        vec![Node::Word {
+            span: Span::new(0, 0),
+        }],
+        vec![Node::Punct {
+            span: Span::new(0, 1),
+        }],
+        vec![
+            Node::Punct {
+                span: Span::new(0, 3),
+            },
+            Node::Word {
+                span: Span::new(1, 4),
+            },
+        ],
+        vec![Node::Document(vec![])],
+    ] {
+        let tree = Tree::document(vec![Node::Sentence {
+            span: Span::new(0, 7),
+            parts,
+        }]);
+        assert!(annotate(source, &tree).is_empty());
+    }
+    let invalid = Node::Word {
+        span: Span::new(3, 4),
+    };
+    assert!(annotate(
+        source,
+        &Tree {
+            root: invalid.clone()
+        }
+    )
+    .is_empty());
+    assert!(annotate(source, &Tree::document(vec![invalid])).is_empty());
+}

@@ -25,11 +25,13 @@
 #![warn(missing_docs)]
 
 use colorful_core::{
-    numeric_prefix_len, Annotator, FunctionKind, LexicalAnnotator, Lexicon, Node, OpenClassKind,
-    PassIdentity, PosClass, Span, SyntacticRole, SyntacticSpan,
+    numeric_prefix_len, Annotator, FunctionKind, LexicalAnnotator, Lexicon, OpenClassKind,
+    PassIdentity, PosClass, SyntacticSpan,
 };
 use colorful_core::{Token, Tree};
 use phf::phf_map;
+
+mod quotes;
 
 /// The closed-class word set. Each word is assigned to exactly one
 /// [`FunctionKind`]; genuinely ambiguous words (for example `that`, which can be
@@ -1526,327 +1528,20 @@ where
             let word = tokens[i].span.slice(source);
             let prev = context_word(source, &tokens, i.checked_sub(1));
             let next = context_word(source, &tokens, i.checked_add(1));
-            let kind = contextual_kind(word, prev, next)
-                .or_else(|| imperative_exclamation_verb(word, prev, next, &tokens, i, source))
-                .or_else(|| morphological_kind(word, prev));
+            let kind = contextual_kind(word, prev, next).or_else(|| morphological_kind(word, prev));
             let Some(kind) = kind else {
                 continue;
             };
             tokens[i].class = PosClass::Open(kind);
         }
 
+        quotes::refine_run(source, tree, &mut tokens);
         tokens
     }
 
     fn annotate_syntactic_roles(&self, source: &str, tree: &Tree) -> Vec<SyntacticSpan> {
-        let mut leaves = Vec::new();
-        collect_tree_leaves(&tree.root, &mut leaves);
-
-        let mut spans = Vec::new();
-        let mut used_as_closer = vec![false; leaves.len()];
-        let mut i = 0;
-        while i < leaves.len() {
-            if !leaves[i].is_word && !used_as_closer[i] {
-                let open_text = leaves[i].span.slice(source);
-                if let Some(expected_close) = matching_quote_closer(open_text) {
-                    if let Some(close_idx) =
-                        find_matching_closer(&leaves, i, expected_close, source)
-                    {
-                        used_as_closer[close_idx] = true;
-                        if let Some(roles) = classify_quoted_span(&leaves, i, close_idx, source) {
-                            spans.push(SyntacticSpan {
-                                span: Span::new(leaves[i].span.start, leaves[close_idx].span.end),
-                                roles,
-                            });
-                        }
-                    }
-                }
-            }
-            i += 1;
-        }
-        spans
+        quotes::annotate(source, tree)
     }
-}
-
-#[derive(Debug, Clone, Copy)]
-struct LeafToken {
-    span: Span,
-    is_word: bool,
-}
-
-fn collect_tree_leaves(node: &Node, out: &mut Vec<LeafToken>) {
-    match node {
-        Node::Document(children) => {
-            for child in children {
-                collect_tree_leaves(child, out);
-            }
-        }
-        Node::Sentence { parts, .. } => {
-            for part in parts {
-                collect_tree_leaves(part, out);
-            }
-        }
-        Node::Word { span } => out.push(LeafToken {
-            span: *span,
-            is_word: true,
-        }),
-        Node::Punct { span } => out.push(LeafToken {
-            span: *span,
-            is_word: false,
-        }),
-    }
-}
-
-fn matching_quote_closer(open: &str) -> Option<&'static str> {
-    match open {
-        "“" => Some("”"),
-        "\"" => Some("\""),
-        "‘" => Some("’"),
-        "'" => Some("'"),
-        _ => None,
-    }
-}
-
-fn find_matching_closer(
-    leaves: &[LeafToken],
-    open_idx: usize,
-    expected_close: &str,
-    source: &str,
-) -> Option<usize> {
-    let open_text = leaves[open_idx].span.slice(source);
-    let mut depth = 1usize;
-    for (idx, leaf) in leaves.iter().enumerate().skip(open_idx + 1) {
-        if leaf.is_word {
-            continue;
-        }
-        let text = leaf.span.slice(source);
-        if text == expected_close {
-            depth -= 1;
-            if depth == 0 {
-                return Some(idx);
-            }
-        } else if open_text != expected_close && text == open_text {
-            depth += 1;
-        }
-    }
-    None
-}
-
-fn is_linking_or_metalinguistic_verb(word: &str) -> bool {
-    matches!(
-        word.to_ascii_lowercase().as_str(),
-        "is" | "was"
-            | "are"
-            | "were"
-            | "be"
-            | "being"
-            | "been"
-            | "becomes"
-            | "became"
-            | "seems"
-            | "seemed"
-            | "appears"
-            | "appeared"
-            | "means"
-            | "meant"
-            | "contains"
-            | "contained"
-            | "has"
-            | "have"
-            | "had"
-            | "denotes"
-            | "represents"
-            | "functions"
-            | "acts"
-            | "serves"
-            | "remains"
-            | "remained"
-            | "feels"
-            | "sounds"
-            | "looks"
-            | "reads"
-    )
-}
-
-fn is_modal_before_be(leaves: &[LeafToken], after_idx: usize, source: &str) -> bool {
-    let Some(modal) = leaves.get(after_idx).filter(|leaf| leaf.is_word) else {
-        return false;
-    };
-    let Some(next) = leaves.get(after_idx + 1).filter(|leaf| leaf.is_word) else {
-        return false;
-    };
-    matches!(
-        modal.span.slice(source).to_ascii_lowercase().as_str(),
-        "can" | "could" | "may" | "might" | "must" | "shall" | "should" | "will" | "would"
-    ) && next.span.slice(source).eq_ignore_ascii_case("be")
-}
-
-fn is_reporting_verb(word: &str) -> bool {
-    matches!(
-        word.to_ascii_lowercase().as_str(),
-        "said"
-            | "says"
-            | "say"
-            | "shouted"
-            | "shouts"
-            | "shout"
-            | "cried"
-            | "cries"
-            | "cry"
-            | "asked"
-            | "asks"
-            | "ask"
-            | "inquired"
-            | "inquires"
-            | "replied"
-            | "replies"
-            | "answered"
-            | "answers"
-            | "whispered"
-            | "whispers"
-            | "muttered"
-            | "mutters"
-            | "yelled"
-            | "yells"
-            | "called"
-            | "calls"
-            | "exclaimed"
-            | "exclaims"
-            | "added"
-            | "adds"
-            | "noted"
-            | "notes"
-            | "wrote"
-            | "writes"
-            | "observed"
-            | "observes"
-            | "murmured"
-            | "murmurs"
-            | "declared"
-            | "declares"
-            | "remarked"
-            | "remarks"
-            | "responded"
-            | "responds"
-    )
-}
-
-fn is_sentence_boundary_punct(text: &str) -> bool {
-    matches!(text, "." | "!" | "?" | ";" | ":")
-}
-
-fn imperative_exclamation_verb(
-    word: &str,
-    prev: Option<ContextWord<'_>>,
-    next: Option<ContextWord<'_>>,
-    tokens: &[Token],
-    index: usize,
-    source: &str,
-) -> Option<OpenClassKind> {
-    if prev.is_some() || next.is_some() {
-        return None;
-    }
-    let followed_by_bang = tokens
-        .get(index + 1)
-        .is_some_and(|tok| tok.class == PosClass::Punctuation && tok.span.slice(source) == "!");
-    if !followed_by_bang {
-        return None;
-    }
-    let lower = normalize_ascii(word);
-    let senses = AMBIGUOUS_WORDS.get(lower.as_str())?;
-    senses
-        .iter()
-        .any(|sense| sense.kind == OpenClassKind::Verb)
-        .then_some(OpenClassKind::Verb)
-}
-
-fn followed_by_linking_verb(leaves: &[LeafToken], close_idx: usize, source: &str) -> bool {
-    let Some(after) = leaves.get(close_idx + 1) else {
-        return false;
-    };
-    if !after.is_word {
-        return false;
-    }
-    let after_text = after.span.slice(source);
-    if is_linking_or_metalinguistic_verb(after_text)
-        || is_modal_before_be(leaves, close_idx + 1, source)
-    {
-        return true;
-    }
-    if matches!(after_text.to_ascii_lowercase().as_str(), "and" | "or") {
-        if let Some(next_open) = leaves.get(close_idx + 2).filter(|leaf| !leaf.is_word) {
-            if let Some(expected_close) = matching_quote_closer(next_open.span.slice(source)) {
-                if let Some(next_close) =
-                    find_matching_closer(leaves, close_idx + 2, expected_close, source)
-                {
-                    return followed_by_linking_verb(leaves, next_close, source);
-                }
-            }
-        }
-    }
-    false
-}
-
-fn classify_quoted_span(
-    leaves: &[LeafToken],
-    open_idx: usize,
-    close_idx: usize,
-    source: &str,
-) -> Option<Vec<SyntacticRole>> {
-    let inner = &leaves[open_idx + 1..close_idx];
-    if !inner.iter().any(|leaf| leaf.is_word) {
-        return None;
-    }
-
-    if let Some(after) = leaves.get(close_idx + 1) {
-        if after.is_word && is_reporting_verb(after.span.slice(source)) {
-            return Some(vec![SyntacticRole::Utterance]);
-        }
-    }
-
-    if followed_by_linking_verb(leaves, close_idx, source) {
-        let starts_clause = match open_idx.checked_sub(1).and_then(|idx| leaves.get(idx)) {
-            None => true,
-            Some(prev) if !prev.is_word => {
-                let prev_text = prev.span.slice(source);
-                is_sentence_boundary_punct(prev_text)
-                    || matches!(prev_text, "“" | "\"" | "‘" | "'")
-                    || prev_text == ","
-            }
-            Some(prev) => matches!(
-                prev.span.slice(source).to_ascii_lowercase().as_str(),
-                "and" | "or" | "that" | "word" | "verb" | "noun"
-            ),
-        };
-        if starts_clause {
-            return Some(vec![SyntacticRole::Subject, SyntacticRole::Mention]);
-        }
-        return Some(vec![SyntacticRole::Mention]);
-    }
-
-    if let Some(prev) = open_idx.checked_sub(1).and_then(|idx| leaves.get(idx)) {
-        if !prev.is_word && prev.span.slice(source) == "," {
-            if let Some(before_comma) = open_idx.checked_sub(2).and_then(|idx| leaves.get(idx)) {
-                if before_comma.is_word && is_reporting_verb(before_comma.span.slice(source)) {
-                    return Some(vec![SyntacticRole::Utterance]);
-                }
-            }
-        }
-    }
-
-    if let Some(last_inner) = inner.last().filter(|leaf| !leaf.is_word) {
-        if matches!(last_inner.span.slice(source), "!" | "?") {
-            return Some(vec![SyntacticRole::Utterance]);
-        }
-    }
-
-    if let Some(prev) = open_idx.checked_sub(1).and_then(|idx| leaves.get(idx)) {
-        if prev.is_word && !is_reporting_verb(prev.span.slice(source)) {
-            return Some(vec![SyntacticRole::Mention]);
-        }
-    }
-
-    None
 }
 
 #[derive(Debug, Clone, Copy)]

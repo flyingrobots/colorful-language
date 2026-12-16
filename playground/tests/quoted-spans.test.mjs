@@ -107,3 +107,34 @@ test('POS-11j: late role replies cannot replace a newer document', async () => {
   assert.equal(controller.state.analyzedText, 'new');
   assert.deepEqual(controller.state.syntacticSpans, []);
 });
+
+test('POS-11o: hover deduplicates nested speech without extending a member over a connector', () => {
+  const examples = [
+    ['He said, “She asked, ‘Can you record the record?’”', [
+      span(9, 58, 'UTTERANCE'), span(23, 55, 'UTTERANCE'),
+    ], 'record', ['Utterance']],
+    ['“And” and “or” are conjunctions.', [
+      span(0, 9, 'SUBJECT', 'MENTION'), span(14, 22, 'SUBJECT', 'MENTION'),
+    ], 'and', []],
+    ['“42” is a numeral.', [span(0, 8, 'SUBJECT', 'MENTION')], '42', ['Subject', 'Mention']],
+  ];
+  for (const [text, expected, word, labels] of examples) {
+    const spans = wasm.syntacticRoles(text);
+    assert.deepEqual(spans, expected);
+    const tokens = projectTokens(text, ir(text), spans);
+    assert.deepEqual(tokens.find(t => t.surface === word).syntacticRoles, labels);
+    if (word === '42') assert.equal(tokens[1].tokenKind, 'NUMBER');
+  }
+});
+
+test('POS-11q: reject impossible lengths before reading entries', () => {
+  const text = '“a”';
+  const analysis = ir(text);
+  const tooMany = new Array(2);
+  Object.defineProperty(tooMany, 0, { get() { assert.fail('indexed oversized list'); } });
+  const longRoles = new Array(3);
+  Object.defineProperty(longRoles, 0, { get() { assert.fail('indexed oversized roles'); } });
+  for (const spans of [tooMany, [{ byteRange: range(0, 7), roles: longRoles }]]) {
+    assert.deepEqual(projectTokens(text, analysis, spans), projectTokens(text, analysis));
+  }
+});
