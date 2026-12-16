@@ -198,7 +198,6 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
   <!-- roadmap-primary: delivered #251 -->
   <!-- roadmap-primary: active #37 -->
 - The Homebrew formula generator now declares the Apache-2.0 license of both binaries. Regression tests check the Cargo manifests and the exact recipe [#495](https://github.com/flyingrobots/colorful-language/issues/495).
-  <!-- roadmap-primary: delivered #495 -->
 - **Delivered public surfaces and ownership:** the repository profile sets the maintained README homepage, records that Discussions are not a supported intake channel, and assigns deployment ownership [#153](https://github.com/flyingrobots/colorful-language/issues/153).
   <!-- roadmap-primary: delivered #153 -->
 - **Parked theme accessibility tooling:** lint contrast and color-vision distinguishability only after the shipped theme format and visual oracle are stable [#225](https://github.com/flyingrobots/colorful-language/issues/225).
