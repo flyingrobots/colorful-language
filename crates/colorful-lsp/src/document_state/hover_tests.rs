@@ -129,7 +129,7 @@ async fn hover_cannot_overtake_a_close_queued_behind_diagnostics() {
     let store = hover_store();
     let uri = Url::parse("file:///queued-close.txt").unwrap();
     let release = open_with_blocked_diagnostics(&store, &uri).await;
-    check_queued_hover(&store, &uri, store.close(&uri), release).await;
+    check_queued_hover(&store, &uri, store.close(&uri, async {}), release).await;
     assert_eq!(store.hover(&uri, Position::new(0, 1)), None);
     assert_eq!(store.metrics().active_documents, 0);
 }
@@ -149,7 +149,7 @@ async fn reopen_with_waiter(
     waiter: Pin<&mut impl Future<Output = ()>>,
 ) {
     let release = open_with_blocked_diagnostics(store, uri).await;
-    let close = store.close(uri);
+    let close = store.close(uri, async {});
     let reopen = store.open(
         uri.clone(),
         "“Run!” shouted the guard.",
@@ -202,7 +202,7 @@ async fn queued_reopen_reserves_the_next_publication_turn_for_a_waiting_close() 
     let store = hover_store();
     let uri = Url::parse("file:///reopen-close.txt").unwrap();
     let publish: AnalysisPublisher = Arc::new(|_| Box::pin(async {}));
-    let close = store.close(&uri);
+    let close = store.close(&uri, async {});
     tokio::pin!(close);
     reopen_with_waiter(&store, &uri, publish, close.as_mut()).await;
 
@@ -212,6 +212,55 @@ async fn queued_reopen_reserves_the_next_publication_turn_for_a_waiting_close() 
     close.await;
     assert_eq!(store.metrics().active_documents, 0);
     assert_eq!(store.hover(&uri, Position::new(0, 1)), None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn clearing_diagnostics_orders_reopen_and_edit_only_for_the_closed_uri() {
+    let store = hover_store();
+    let uri = Url::parse("file:///clearing.txt").unwrap();
+    let other = Url::parse("file:///independent.txt").unwrap();
+    let publish: AnalysisPublisher = Arc::new(|_| Box::pin(async {}));
+    let open = |uri, version| {
+        store.open(
+            uri,
+            "“Run!” shouted the guard.",
+            version,
+            DocumentFormat::PlainText,
+            Arc::clone(&publish),
+        )
+    };
+    open(uri.clone(), 7).await;
+    store.semantic_tokens(&uri).await.unwrap();
+
+    let release = Notify::new();
+    let close = store.close(&uri, release.notified());
+    let reopen = open(uri.clone(), 1);
+    let changes = vec![TextDocumentContentChangeEvent {
+        range: None,
+        range_length: None,
+        text: "42".into(),
+    }];
+    let edit = store.change(&uri, 2, changes, Arc::clone(&publish));
+    tokio::pin!(close, reopen, edit);
+    enqueue(close.as_mut()).await;
+    assert_eq!(store.metrics().active_documents, 0);
+    enqueue(reopen.as_mut()).await;
+    enqueue(edit.as_mut()).await;
+    tokio::select! {
+        biased;
+        () = open(other.clone(), 1) => {}
+        () = std::future::ready(()) => panic!("unrelated URI blocked by close"),
+    }
+    store.semantic_tokens(&other).await.unwrap();
+    assert!(store.hover(&other, Position::new(0, 1)).is_some());
+    assert_eq!(store.hover(&uri, Position::new(0, 1)), None);
+
+    release.notify_one();
+    close.await;
+    reopen.await;
+    edit.await;
+    assert_eq!(store.semantic_tokens(&uri).await.unwrap().generation(), 2);
+    assert_eq!(store.metrics().active_documents, 2);
 }
 
 #[tokio::test(start_paused = true)]
@@ -253,10 +302,11 @@ async fn reopening_and_closing_a_uri_retire_its_previous_analysis() {
         .change(&uri, 2, replacement.clone(), Arc::clone(&publish))
         .await;
     // Poll the token request first so close must wake an existing waiter.
-    let (pending, ()) = tokio::join!(biased; store.semantic_tokens(&uri), store.close(&uri));
+    let (pending, ()) =
+        tokio::join!(biased; store.semantic_tokens(&uri), store.close(&uri, async {}));
     assert_eq!(pending, None);
     store.change(&uri, 3, replacement, publish).await;
-    store.close(&uri).await;
+    store.close(&uri, async {}).await;
     assert_eq!(store.hover(&uri, position), None);
     assert_eq!(store.metrics().active_documents, 0);
     assert_eq!(store.metrics().computations_started, 2);

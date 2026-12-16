@@ -152,9 +152,8 @@ impl LanguageServer for Backend {
 
     async fn did_close(&self, params: DidCloseTextDocumentParams) {
         let uri = params.text_document.uri;
-        self.documents.close(&uri).await;
-        // Clear the document's diagnostics when it closes.
-        self.client.publish_diagnostics(uri, vec![], None).await;
+        let clear = self.client.publish_diagnostics(uri.clone(), vec![], None);
+        self.documents.close(&uri, clear).await;
     }
 
     async fn hover(&self, params: HoverParams) -> Result<Option<Hover>> {
