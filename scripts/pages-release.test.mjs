@@ -70,6 +70,23 @@ test("accepts the published stable release and its own successful tag build", as
   assert.deepEqual(await select(), { tag, commit });
 });
 
+test("waits for the same publishing run and never substitutes a successful retry", async () => {
+  const { publishingRun } = await import("./pages-release.mjs");
+  const pending = { ...run, status: "in_progress", conclusion: null };
+  const replies = [pending, run];
+  const api = (path) => {
+    assert.equal(path, "actions/runs/42");
+    return replies.shift();
+  };
+  assert.equal(await publishingRun("42", api, async () => {}), run);
+  const failed = { ...run, conclusion: "failure" };
+  assert.equal(await publishingRun("42", () => failed), failed);
+  await assert.rejects(publishingRun("42", () => pending, async () => {}), /did not finish/u);
+  for (const id of [undefined, "", "0", "../42", "42?attempt=1"]) {
+    await assert.rejects(publishingRun(id, () => assert.fail("unexpected lookup")), /run ID/u);
+  }
+});
+
 test("refuses drafts, prereleases, invalid versions and missing publication", async () => {
   for (const change of [
     { draft: true }, { prerelease: true }, { published_at: null },

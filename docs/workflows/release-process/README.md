@@ -106,6 +106,10 @@ PR CI and release preparation derive internal normal, build, and dev dependencie
 
 The workflow relies on the pre-merge gate for checks that are not repeated on tag pushes. Pull-request CI covers Markdown lint, whitespace checks, the IR witness, editor integration compile, and release profile validation. Workflow lint is part of the local release-prep gate in [`docs/RELEASING.md`](../../RELEASING.md).
 
+### Playground deployment
+
+After public VSIX verification the tag job requests a Pages deployment. The [Pages workflow](../../../.github/workflows/pages.yml) waits for that tag run to succeed, checks the latest stable release and builds its commit. It checks the tag again before deploying and verifies the live manifest and WASM. A merge or release dry run leaves the site unchanged. See [verification and recovery](../../RELEASING.md#playground-deployment).
+
 ## Boundaries
 
 The release process workflow describes how this repository releases. It is not a product topic, changelog, or per-version note. Do not duplicate per-version notes from `CHANGELOG.md` or the goalpost packets here.

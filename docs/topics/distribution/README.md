@@ -63,7 +63,9 @@ npm --prefix playground ci
 npm --prefix playground run build
 ```
 
-See `crates/colorful-wasm/examples/browser/index.html` for the minimal zero-build integration reference. Public GitHub Pages deployment, browser conformance testing, and lint diagnostics export remain tracked separately under [#175](https://github.com/flyingrobots/colorful-language/issues/175).
+The [public playground](https://flyingrobots.github.io/colorful-language/) follows stable GitHub Releases. The [build manifest](https://flyingrobots.github.io/colorful-language/build.json) identifies the deployed commit. Release builds also name the tag and version. Changes on `main` can appear locally before they reach the public site.
+
+Run `npm --prefix playground run test:browser` against the build with Chrome or Chromium installed. See `crates/colorful-wasm/examples/browser/index.html` for the minimal zero-build integration example and the [release runbook](../../RELEASING.md#playground-deployment) for deployment checks and recovery.
 
 ## Known gaps
 

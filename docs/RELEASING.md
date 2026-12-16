@@ -489,6 +489,7 @@ A dry run skips every step guarded by `github.event_name == 'push'`, so it does 
 - crates.io publication, the `CARGO_REGISTRY_TOKEN` secret, and the registry-index polling;
 - GitHub Release creation and the upload of the release assets;
 - the download of the public VSIX and its byte comparison with the smoke witness;
+- the request to deploy the playground to GitHub Pages;
 - tag-specific admission: reading the version from the pushed tag name, and resolving that tag to its commit;
 - the release packet check in the state a tag run sees it, with the annotated target tag resolving to the commit being checked;
 - the tag run's own checkout of the tag ref and its concurrency group.
@@ -641,6 +642,25 @@ Record evidence in `docs/goalposts/vX.Y.Z/verification.md`:
 - clean-machine editor activation and observational timing;
 - rollback rehearsal against the previous compatible set;
 - known omissions or follow-up issues.
+
+### Playground deployment
+
+After the public VSIX check, the tag job sends the publishing run ID to [Pages](../.github/workflows/pages.yml) with a [repository dispatch](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). The Pages workflow runs on `main` for the protected environment. It waits for that release run to succeed and builds the latest published stable tag at its verified commit. Pushes to `main` leave the site alone.
+
+Record both workflow links. Compare the live `ref`, `version` and `commit` with the tag and its peeled commit. The Pages smoke test also loads the deployed WASM and analyzes a sentence.
+
+```bash
+gh run list --workflow pages.yml --limit 3
+gh release view --json tagName,url
+git rev-parse --verify "refs/tags/$(gh release view --json tagName --jq .tagName)^{commit}"
+curl -fsSL https://flyingrobots.github.io/colorful-language/build.json
+```
+
+If deployment fails, confirm that the latest stable release has a successful tag run and correct the reported failure. The following command redeploys that release publicly. It cannot select another version or deploy unreleased code.
+
+```bash
+gh workflow run pages.yml --ref main
+```
 
 ## Failure handling
 
