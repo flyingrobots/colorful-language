@@ -162,6 +162,7 @@ jobs:
           assert.equal(wasmRes.status, 200, `colorful_wasm.wasm HTTP ${wasmRes.status}`);
           const wasmBytes = new Uint8Array(await wasmRes.arrayBuffer());
           const engine = await instantiate(wasmBytes);
+          assert.equal(engine.version().trim(), `colorful ${build.version}`);
           const ir = JSON.parse(engine.ir("The pilot signalled the ship."));
           const sentences = Array.isArray(ir.structure)
             ? ir.structure.filter((n) => n.kind === "SENTENCE")

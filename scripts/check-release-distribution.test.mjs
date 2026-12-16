@@ -293,7 +293,11 @@ function validSnapshot() {
               name: "Request playground deployment",
               if: DRY_RUN_GUARD,
               env: { GH_TOKEN: "${{ github.token }}" },
-              run: 'gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=playground-release -f "client_payload[run_id]=$GITHUB_RUN_ID"',
+              run: [
+                'if ! gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=playground-release -f "client_payload[run_id]=$GITHUB_RUN_ID"; then',
+                '  echo "::warning::Pages notification failed. After this release succeeds, run gh workflow run pages.yml --ref main."',
+                'fi',
+              ].join("\n"),
             },
           ],
         },

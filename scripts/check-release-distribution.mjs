@@ -653,7 +653,11 @@ function validateReleaseJob(job) {
   const signal = requiredStep(steps, "Request playground deployment", context);
   if (
     signal.env?.GH_TOKEN !== "${{ github.token }}" ||
-    signal.run?.trim() !== 'gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=playground-release -f "client_payload[run_id]=$GITHUB_RUN_ID"'
+    signal.run?.trim() !== [
+      'if ! gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=playground-release -f "client_payload[run_id]=$GITHUB_RUN_ID"; then',
+      '  echo "::warning::Pages notification failed. After this release succeeds, run gh workflow run pages.yml --ref main."',
+      'fi',
+    ].join("\n")
   ) {
     throw new Error(`${context} must dispatch Pages with the publishing run ID`);
   }

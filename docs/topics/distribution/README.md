@@ -63,7 +63,7 @@ npm --prefix playground ci
 npm --prefix playground run build
 ```
 
-The [public playground](https://flyingrobots.github.io/colorful-language/) follows stable GitHub Releases. The [build manifest](https://flyingrobots.github.io/colorful-language/build.json) identifies the deployed commit. Release builds also name the tag and version. Changes on `main` can appear locally before they reach the public site.
+The [public playground](https://flyingrobots.github.io/colorful-language/) follows stable GitHub Releases. The [build manifest](https://flyingrobots.github.io/colorful-language/build.json) identifies the deployed commit. Release builds also name the tag and version. After the engine loads, **Install & About** offers that engine version's script, Cargo packages and release link. Changes on `main` can appear locally before they reach the public site.
 
 Run `npm --prefix playground run test:browser` against the build with Chrome or Chromium installed. See `crates/colorful-wasm/examples/browser/index.html` for the minimal zero-build integration example and the [release runbook](../../RELEASING.md#playground-deployment) for deployment checks and recovery.
 

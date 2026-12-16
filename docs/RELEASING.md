@@ -556,7 +556,7 @@ The crates.io publish step is rerun-safe for already-published crate versions: i
 
 After the public VSIX check, the tag job sends the publishing run ID to [Pages](../.github/workflows/pages.yml) with a [repository dispatch](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). The Pages workflow runs on `main` for the protected environment. It waits for that release run to succeed and builds the latest published stable tag at its verified commit. Pushes to `main` leave the site alone.
 
-Record both workflow links. Compare the live `ref`, `version` and `commit` with the tag and its peeled commit. The Pages smoke test also loads the deployed WASM and analyzes a sentence.
+Record both workflow links. Compare the live `ref`, `version` and `commit` with the tag and its peeled commit. The Pages smoke test also checks the deployed WASM version and analyzes a sentence.
 
 ```bash
 gh run list --workflow pages.yml --limit 3
@@ -565,7 +565,7 @@ git rev-parse --verify "refs/tags/$(gh release view --json tagName --jq .tagName
 curl -fsSL https://flyingrobots.github.io/colorful-language/build.json
 ```
 
-If deployment fails, confirm that the latest stable release has a successful tag run and correct the reported failure. The following command redeploys that release publicly. It cannot select another version or deploy unreleased code.
+If the final notification fails, the release remains successful with a warning. Check for an existing Pages run first. If none started or deployment failed, confirm the latest stable release has a successful tag run and correct any reported deployment failure. The following command redeploys that release publicly. It cannot select another version or deploy unreleased code.
 
 ```bash
 gh workflow run pages.yml --ref main
