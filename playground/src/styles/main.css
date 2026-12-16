@@ -82,3 +82,8 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.toolbar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted-foreground) var(--background);
+}
