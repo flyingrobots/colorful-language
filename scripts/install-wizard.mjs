@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Interactive Charmbracelet-style Bijou install wizard for colorful-language.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -60,18 +60,6 @@ function rainbowWord(word) {
   return Array.from(word)
     .map((ch, idx) => `${RAINBOW_ANSI[idx % RAINBOW_ANSI.length]}${ch}`)
     .join('') + POS_COLOR.reset;
-}
-
-function rainbowColorfulMentions(text, useColor) {
-  if (!useColor) return text;
-  // Split around ANSI CSI escapes so escape sequences are never altered.
-  return text
-    .split(/(\x1b\[[0-9;]*m)/g)
-    .map((part) => {
-      if (part.startsWith('\x1b[')) return part;
-      return part.replace(/\bcolorful\b/gi, (word) => rainbowWord(word));
-    })
-    .join('');
 }
 
 function colorProse(text, useColor) {
@@ -135,23 +123,7 @@ function renderKeycapLogo(useColor) {
   return lines.join('\n');
 }
 
-function colorizeOutput(text, colorfulBin, useColor) {
-  if (!useColor || !text) return text;
-  if (colorfulBin && existsSync(colorfulBin)) {
-    const res = spawnSync(colorfulBin, [], {
-      input: text,
-      encoding: 'utf8',
-      env: { ...process.env, CLICOLOR_FORCE: '1' },
-    });
-    if (res.status === 0 && typeof res.stdout === 'string' && res.stdout.length > 0) {
-      return rainbowColorfulMentions(res.stdout, useColor);
-    }
-  }
-  return colorProse(text, useColor);
-}
-
-async function runTargetInstall({ installSh, opts, target, colorfulBin, useColor }) {
-  const { spawn } = await import('node:child_process');
+function runTargetInstall({ installSh, opts, target, useColor }) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(
       'bash',
@@ -170,15 +142,10 @@ async function runTargetInstall({ installSh, opts, target, colorfulBin, useColor
       },
     );
 
-    const writeColored = (chunk, isErr) => {
-      const str = chunk.toString('utf8');
-      const colored = colorizeOutput(str, colorfulBin, useColor);
-      if (isErr) process.stderr.write(colored);
-      else process.stdout.write(colored);
-    };
-
-    child.stdout.on('data', (chunk) => writeColored(chunk, false));
-    child.stderr.on('data', (chunk) => writeColored(chunk, true));
+    // Even a verification failure needs colored output. Never run the binary
+    // under installation to render these messages.
+    child.stdout.setEncoding('utf8').on('data', text => process.stdout.write(colorProse(text, useColor)));
+    child.stderr.setEncoding('utf8').on('data', text => process.stderr.write(colorProse(text, useColor)));
     // Only the shell's dedicated result channel counts. CLI output can contain
     // arbitrary text and may be colorized or split across several chunks.
     let result = '';
@@ -538,7 +505,6 @@ async function main() {
     );
   }
 
-  const colorfulBin = join(opts.binDir, 'colorful');
   // The shell always installs or reuses both binaries, even when a user
   // selects only editor targets.
   const results = selected.includes('cli') ? [] : ['CLI + LSP binaries available'];
@@ -551,7 +517,6 @@ async function main() {
       installSh,
       opts,
       target,
-      colorfulBin,
       useColor,
     });
 

@@ -39,7 +39,7 @@ export PATH="$HOME/.colorful-language/bin:$PATH"
 
 ## Editor setup
 
-The installer records the version and SHA-256 hashes of both installed binaries in `.colorful-version` when a verifier is available. It reuses a pair only if both files are still executable and the record matches. A changed file or a version-only record triggers reinstallation. For a directory or symbolic link at a destination, choose a different `--bin-dir`.
+The installer records the version and SHA-256 hashes of both installed binaries in `.colorful-version` when a verifier is available. It reuses a pair only if both files are still executable and the record matches. A changed file or a version-only record triggers reinstallation. The wizard colors its own messages without running either binary. For a directory or symbolic link at a binary destination, choose a different `--bin-dir`.
 
 The [interactive installer](../../../scripts/install.sh) installs or reuses `colorful` and `colorful-lsp`. It checks each native archive, VSIX and Zed source archive against its release `.sha256` file before using it. The checksum must match the downloaded bytes and the exact filename. Missing checksums, failed verification and editor command failures stop setup with a nonzero exit status.
 

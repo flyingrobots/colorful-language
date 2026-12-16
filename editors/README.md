@@ -21,6 +21,8 @@ The installer verifies each release download with `sha256sum` or `shasum`. If a 
 
 _Table 1. A successful run can leave a manual installation or configuration step._
 
+The installer checks that the saved VSIX is a regular file with the same bytes as the download. It also checks that the staged Zed manifest matches the one in the current archive. If setup reports a directory or symbolic link at the VSIX path, or a link in the Zed source tree, inspect the conflicting item and move it aside before trying again.
+
 Make sure your editor can find `colorful-lsp` on `PATH`, then open a Plain Text or Markdown file to check highlighting.
 
 You can also install `colorful-lsp` directly from crates.io, a [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) archive or a local checkout.

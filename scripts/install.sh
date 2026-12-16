@@ -223,12 +223,21 @@ install_vsix() {
     printf '%s extension installed.\n' "$label"
     report_result installed
   else
-    local dest_dir="$HOME"
+    local dest_dir="$HOME" dest
     if [[ -d "$HOME/Downloads" ]]; then
       dest_dir="$HOME/Downloads"
     fi
-    cp "$WORK_DIR/$vsix" "$dest_dir/$vsix"
-    printf '%s CLI unavailable. %s VSIX saved for manual installation at %s/%s.\n' "$cli_cmd" "$label" "$dest_dir" "$vsix"
+    dest="$dest_dir/$vsix"
+    if [[ -L "$dest" || (-e "$dest" && ! -f "$dest") ]]; then
+      printf 'Expected a regular file at the VSIX destination %s.\n' "$dest" >&2
+      return 1
+    fi
+    cp "$WORK_DIR/$vsix" "$dest"
+    if [[ -L "$dest" || ! -f "$dest" ]] || ! cmp -s "$WORK_DIR/$vsix" "$dest"; then
+      printf 'Could not verify the saved VSIX at %s.\n' "$dest" >&2
+      return 1
+    fi
+    printf '%s CLI unavailable. %s VSIX saved for manual installation at %s.\n' "$cli_cmd" "$label" "$dest"
     printf 'Choose Extensions -> Install from VSIX... and select that file.\n'
     report_result saved
   fi
@@ -236,10 +245,32 @@ install_vsix() {
 
 install_zed() {
   local archive="colorful-language-${TAG}-zed-source.tar.gz"
-  local dest="${XDG_DATA_HOME:-"$HOME/.local/share"}/colorful-language/zed-${TAG}"
+  local parent="${XDG_DATA_HOME:-"$HOME/.local/share"}/colorful-language"
+  local dest="$parent/zed-${TAG}" source special
   download_release_asset "$archive"
+  if [[ -L "$parent" || -L "$dest" || (-e "$dest" && ! -d "$dest") ]]; then
+    printf 'Expected a directory without symbolic links at %s.\n' "$dest" >&2
+    return 1
+  fi
+  # Inspect the current archive separately. A previous installation may have
+  # left a manifest in the destination even if this archive lacks one.
+  source="$(mktemp -d "$WORK_DIR/zed.XXXXXXXX")"
+  tar -xzf "$WORK_DIR/$archive" -C "$source" --strip-components=1
+  if [[ ! -f "$source/extension.toml" || ! -s "$source/extension.toml" ]]; then
+    printf 'Missing Zed extension.toml in %s.\n' "$archive" >&2
+    return 1
+  fi
   mkdir -p "$dest"
-  tar -xzf "$WORK_DIR/$archive" -C "$dest" --strip-components=1
+  special="$(find "$source" "$dest" ! -type d ! -type f -print -quit)"
+  if [[ -n "$special" ]]; then
+    printf 'Expected only directories and regular files in the Zed source tree. Check %s.\n' "$special" >&2
+    return 1
+  fi
+  cp -R "$source/." "$dest/"
+  if ! cmp -s "$source/extension.toml" "$dest/extension.toml"; then
+    printf 'Could not verify the Zed manifest in %s.\n' "$dest" >&2
+    return 1
+  fi
   cat <<EOF
 
 Zed source staged at:
@@ -369,7 +400,7 @@ prepare_wizard() {
   local cache_dir script_dir="" ref digest=""
   # Keep this pin in sync with scripts/install-wizard.mjs. The downloaded
   # installer test exercises this pairing without trusting a second shell.
-  local wizard_sha256="0f3500e48b9e3f62be66846aeef57c1ebfded7835ad86a8a6bc1610c4df743b6"
+  local wizard_sha256="b90766c17b77106b81d16bf6ade67d7e90ec660ea15b876878a64a499abf8ced"
   cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
   mkdir -p "$cache_dir" || return 1
   WIZARD_DIR="$(mktemp -d "$cache_dir/run.XXXXXXXX")" || return 1
