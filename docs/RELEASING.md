@@ -193,6 +193,8 @@ Colorful uses SemVer. Because the project is still pre-1.0, breaking public API 
 - Use MAJOR only once the project reaches a stable 1.x line and makes a breaking change across that line.
 - Use prerelease versions only when maintainers intentionally want artifacts without stable guarantees. Prerelease artifacts must not be treated as the stable release.
 
+The [installer](topics/distribution/README.md) discovers the latest stable release at run time. Keep its offline fixture versions fixed when bumping the workspace. When rehearsing local assets, set `COLORFUL_BASE_URL` and pass `--version X.Y.Z` with a fresh `--bin-dir` for each build. Reusing a directory can reuse the earlier binaries when the version is unchanged.
+
 ## Editor adapter versioning
 
 The Cargo workspace, VS Code extension manifest and lockfile, Zed extension manifest, standalone Zed crate and lockfile, and the workspace crate entries in `fuzz/Cargo.lock` share the release version. A release-preparation version update changes them as one reviewed set; the drift check names `fuzz/Cargo.lock`, the crate, and both versions when one is stale. Dependabot cannot resync `fuzz/Cargo.lock` (`.github/dependabot.yml` limits `/fuzz` to `libfuzzer-sys`), so regenerate it by hand during the version bump.

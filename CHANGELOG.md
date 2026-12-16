@@ -22,6 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The updated installer selects the latest stable release on each run. Use `--print-version` to check the selection or `--version` to pin it ([#505](https://github.com/flyingrobots/colorful-language/issues/505)).
+
 - The Homebrew formula generator now declares `Apache-2.0`, matching the CLI and language server. The published v0.4.3 formula still carries the incorrect `MIT` label ([#495](https://github.com/flyingrobots/colorful-language/issues/495)).
 
 - **Adjacent quoted sentence segmentation (`colorful-parse`).** `ProseParser` no longer absorbs an immediately adjacent opening quotation mark after a sentence-ending closing quote (`“One.”“Two.”`, `"One.""Two."`), while preserving nested straight closers (`"'Hi.'"`) and German-style low-opening quotations (`„Hi.“`) (#475).

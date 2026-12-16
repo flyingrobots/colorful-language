@@ -2,12 +2,10 @@
 
 Colorful colors English prose by part of speech in your editor. Every integration drives **one engine** — the `colorful-lsp` language server — so the analysis is identical everywhere; each editor just needs a thin adapter pointing its LSP client at the server for `plaintext`/`markdown` buffers.
 
-Use the [installer](../README.md#installation) from the repository root to set up `colorful` and `colorful-lsp`. It replaces earlier binaries in `~/.local/bin` by default. Use `--bin-dir` to select a separate destination.
+Use the [installer](../README.md#installation) from the repository root to set up `colorful` and `colorful-lsp`. It selects the latest stable release once for all targets. Pass `--version v0.4.3` to select a specific release. It replaces earlier binaries in `~/.local/bin` by default. Use `--bin-dir` to select a separate destination.
 
 ```bash
-release_url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' \
-  https://github.com/flyingrobots/colorful-language/releases/latest) &&
-  bash scripts/install.sh --version "${release_url##*/}"
+bash scripts/install.sh
 ```
 
 _Listing 1. Select editor targets in the wizard or choose one from the numbered menu._

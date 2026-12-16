@@ -200,24 +200,20 @@ See the [Releases](https://github.com/flyingrobots/colorful-language/releases) p
 
 ## Installation
 
+The installer selects the [latest stable release](https://github.com/flyingrobots/colorful-language/releases/latest) each time you run it. Run `bash scripts/install.sh --print-version` to check the version before installing. To pin a release, pass `--version v0.4.3` or set `COLORFUL_VERSION=0.4.3`. The flag takes precedence.
+
 The interactive installer writes `colorful` and `colorful-lsp` to `~/.local/bin` by default, replacing earlier versions there. Choose a different directory with `--bin-dir` to keep an existing installation. Run it from the repository root after reviewing [the installer](scripts/install.sh).
 
-The script defaults to the version in its source, which can be ahead of the public downloads. Both examples read the [latest published release](https://github.com/flyingrobots/colorful-language/releases/latest) from GitHub and pass its tag to the installer. To select a specific version, replace `"${release_url##*/}"` with a published tag such as `v0.4.3`.
-
 ```bash
-release_url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' \
-  https://github.com/flyingrobots/colorful-language/releases/latest) &&
-  bash scripts/install.sh --version "${release_url##*/}"
+bash scripts/install.sh
 ```
 
 _Listing 1. Select one or more targets in the wizard or one target in the numbered menu._
 
-For a standalone copy, save the [installer from main](https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) as `install.sh` in an empty directory and review it before running the next command. To skip the menu, use `--editor` with `cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime` or `kate`.
+If you saved an installer from v0.4.3 or earlier, replace it once to enable automatic release selection. For a standalone copy, save the [installer from main](https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) as `install.sh` in an empty directory and review it before running `bash install.sh`. To skip the menu, use `--editor` with `cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime` or `kate`.
 
 ```bash
-release_url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' \
-  https://github.com/flyingrobots/colorful-language/releases/latest) &&
-  bash install.sh --editor vscode --version "${release_url##*/}"
+bash install.sh --editor vscode
 ```
 
 _Listing 2. The standalone installer uses `code` to install the VSIX or saves it for manual installation._
