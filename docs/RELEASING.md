@@ -543,9 +543,9 @@ Three native jobs build `colorful` and `colorful-lsp` on the reviewed host and t
 
 Each job packages both binaries with `README.md`, `LICENSE`, `NOTICE`, and `CHANGELOG.md`, writes a SHA-256 sidecar, and publishes GitHub/Sigstore provenance for the archive. The release job downloads those exact archives instead of rebuilding them for the GitHub Release.
 
-After download, the release job runs `scripts/generate-homebrew-formula.mjs` against the Linux x86-64 and Apple Silicon archives. The generator requires canonical archive and sidecar names, streams both archives to verify their SHA-256 values, emits deterministic `colorful.rb` bytes, and checks syntax with workflow-pinned Ruby 3.4.10. The formula installs `colorful` and `colorful-lsp` together, tests `colorful --version`, and checks that the server is executable without inventing a `colorful-lsp --version` interface. The workflow attests the formula and attaches it to the GitHub Release.
+After download, the release job runs `scripts/generate-homebrew-formula.mjs` against the Linux x86-64 and Apple Silicon archives. The generator requires canonical archive and sidecar names, streams both archives to verify their SHA-256 values, and emits deterministic `colorful.rb` bytes. The workflow checks syntax with Ruby 3.4.10. The formula installs `colorful` and `colorful-lsp` together, tests `colorful --version`, and checks that the server is executable without inventing a `colorful-lsp --version` interface. The workflow attests the formula and attaches it to the GitHub Release.
 
-The generated formula is not a public tap. `.continuum/release.yml` records the current authority as a GitHub Release asset and leaves the tap unset. Issue #37 owns any future tap, clean-machine `brew install`, upgrade, and rollback proof; do not add a Homebrew install claim until that public evidence exists.
+The release gate compares the generated license with the workspace and both packaged crates. See [Homebrew install verification](#homebrew-install-verification) for the separate public channel checks.
 
 The release job runs the packaged editor smoke once. That smoke builds, clean-installs, and exercises one exact VSIX, then stages and compiles the Zed source. The workflow attaches the smoke witness's exact VSIX and the Zed source archive plus checksums to the GitHub Release, publishes provenance for both, and downloads the public VSIX to prove byte equality. It does not require a marketplace account or build a second editor artifact.
 
@@ -641,6 +641,17 @@ Record evidence in `docs/goalposts/vX.Y.Z/verification.md`:
 - clean-machine editor activation and observational timing;
 - rollback rehearsal against the previous compatible set;
 - known omissions or follow-up issues.
+
+### Homebrew install verification
+
+[Issue #37](https://github.com/flyingrobots/colorful-language/issues/37) tracks the public channel. These are operator checks for a reviewed tap once one exists. The release profile currently names only a GitHub Release asset. Record formula checks separately from installation results.
+
+1. Verify the formula and both native archives against the release tag using the [post-publication checks](#post-publication-verification). Compare each formula URL and SHA-256 with the corresponding archive. Check that the formula license agrees with `Cargo.toml` and the packaged `LICENSE`. The published v0.4.3 formula fails this check. Leave that asset intact and use a corrected release for the installation trial.
+2. Use a disposable, clean Homebrew machine on each supported platform. Start with neither executable on `PATH`. Set `FORMULA` to the [fully qualified formula name](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap#direct-installation-recommended) from the reviewed tap. Run `brew install "${FORMULA:?}"` and [`brew test "${FORMULA:?}"`](https://docs.brew.sh/Formula-Cookbook#add-a-test-to-the-formula). The test checks the CLI version and server executable bit. Check that `command -v colorful` and `command -v colorful-lsp` select the Homebrew installation. Compare `colorful --version` and the server’s `initialize` result at `serverInfo.version` with the release. Check that editor settings and extensions stayed unchanged.
+3. For an upgrade trial, snapshot a disposable machine running the previous verified pair. Run `brew update`, inspect `brew upgrade --dry-run "${FORMULA:?}"`, then run `brew upgrade "${FORMULA:?}"`. Repeat the formula test, paths and version checks against the new release.
+4. For rollback, retain the results outside the disposable machine first. Restoring its snapshot discards all changes since the snapshot. Restore it, then verify both paths and both previous versions again.
+
+Record the tap revision, release URLs, checksums, platform, commands, resolved paths and results for each trial. A successful syntax check alone leaves clean installation, upgrade and rollback unverified.
 
 ## Failure handling
 
