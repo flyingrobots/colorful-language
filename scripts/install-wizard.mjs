@@ -81,7 +81,8 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--version' && argv[i + 1]) {
+    if (arg === '--version') {
+      if (!argv[i + 1]) throw new Error('--version requires X.Y.Z.');
       opts.version = argv[++i];
     } else if (arg === '--bin-dir' && argv[i + 1]) {
       opts.binDir = argv[++i];

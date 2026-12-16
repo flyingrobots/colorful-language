@@ -450,7 +450,7 @@ prepare_wizard() {
   local cache_dir script_dir="" ref digest=""
   # Keep this pin in sync with scripts/install-wizard.mjs. The downloaded
   # installer test exercises this pairing without trusting a second shell.
-  local wizard_sha256="9164e4ebd3bc92d7dae4c1fe45d1da8ae7d31ff6906f812e00332b923eb176ed"
+  local wizard_sha256="2a394e609be0d06341f4e5e9c2f874e848fc0497810b7ca51a785f47d8ffdd7c"
   cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
   mkdir -p "$cache_dir" || return 1
   WIZARD_DIR="$(mktemp -d "$cache_dir/run.XXXXXXXX")" || return 1
