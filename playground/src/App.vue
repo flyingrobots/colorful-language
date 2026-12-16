@@ -459,7 +459,7 @@ const themeOptions: Array<{ value: ThemePreference; label: string }> = [
       <main class="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-0 lg:overflow-hidden">
         <!-- Left Pane: Write -->
         <section data-gsap="pane" aria-label="Write" class="flex flex-col border-b lg:border-b-0 lg:border-r border-border min-h-0 lg:overflow-hidden">
-          <div class="shrink-0 h-11 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto">
+          <div class="no-scrollbar shrink-0 h-11 border-b border-border px-4 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto">
             <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Curated examples">
               <Tooltip v-for="example in CURATED_EXAMPLES" :key="example.id">
                 <TooltipTrigger as-child>
