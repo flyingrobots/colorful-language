@@ -3194,5 +3194,75 @@ mod tests {
         assert!(annotator
             .annotate_syntactic_roles(empty, &empty_tree)
             .is_empty());
+
+        // Same-delimiter nested curly quotes + non-clause-initial mention before linking verb.
+        let same_nested = "A quick “a “b” c” is rare.";
+        let q1 = same_nested.find('“').unwrap();
+        let q2 = same_nested[q1 + 3..].find('“').unwrap() + q1 + 3;
+        let q3 = same_nested.find('”').unwrap();
+        let q4 = same_nested[q3 + 3..].find('”').unwrap() + q3 + 3;
+        let same_nested_tree = make_tree(
+            same_nested,
+            vec![
+                (0, 1, true),
+                (2, 7, true),
+                (q1, q1 + 3, false),
+                (q1 + 3, q1 + 4, true),
+                (q2, q2 + 3, false),
+                (q2 + 3, q2 + 4, true),
+                (q3, q3 + 3, false),
+                (q3 + 4, q3 + 5, true),
+                (q4, q4 + 3, false),
+                (q4 + 4, q4 + 6, true),
+                (q4 + 7, q4 + 11, true),
+                (same_nested.len() - 1, same_nested.len(), false),
+            ],
+        );
+        let same_nested_roles = annotator.annotate_syntactic_roles(same_nested, &same_nested_tree);
+        assert_eq!(same_nested_roles.len(), 2);
+        assert_eq!(same_nested_roles[0].roles, vec![SyntacticRole::Mention]);
+        assert_eq!(same_nested_roles[1].roles, vec![SyntacticRole::Mention]);
+
+        // Imperative-exclamation guard branches: period, non-verb ambiguous, unknown word.
+        let non_bang = "Run. Fast! Xyzzy!";
+        let non_bang_tree = Tree::document(vec![
+            Node::Sentence {
+                span: Span::new(0, 4),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(0, 3),
+                    },
+                    Node::Punct {
+                        span: Span::new(3, 4),
+                    },
+                ],
+            },
+            Node::Sentence {
+                span: Span::new(5, 10),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(5, 9),
+                    },
+                    Node::Punct {
+                        span: Span::new(9, 10),
+                    },
+                ],
+            },
+            Node::Sentence {
+                span: Span::new(11, 17),
+                parts: vec![
+                    Node::Word {
+                        span: Span::new(11, 16),
+                    },
+                    Node::Punct {
+                        span: Span::new(16, 17),
+                    },
+                ],
+            },
+        ]);
+        let non_bang_tokens = annotator.annotate(non_bang, &non_bang_tree);
+        assert_eq!(non_bang_tokens[0].class, PosClass::Content);
+        assert_eq!(non_bang_tokens[2].class, PosClass::Content);
+        assert_eq!(non_bang_tokens[4].class, PosClass::Content);
     }
 }

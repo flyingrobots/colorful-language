@@ -333,5 +333,13 @@ mod tests {
             json,
             "[{\"byteRange\":{\"startUtf8\":0,\"endUtf8\":15},\"roles\":[\"SUBJECT\",\"MENTION\"]},{\"byteRange\":{\"startUtf8\":27,\"endUtf8\":37},\"roles\":[\"UTTERANCE\"]}]"
         );
+        assert_eq!(
+            syntactic_roles_output(b"\xff", b"hi").unwrap_err(),
+            Failure::InvalidUtf8
+        );
+        assert_eq!(
+            syntactic_roles_output(b"stdin", b"\xff").unwrap_err(),
+            Failure::InvalidUtf8
+        );
     }
 }
