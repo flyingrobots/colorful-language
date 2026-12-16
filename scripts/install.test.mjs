@@ -18,7 +18,7 @@ function command(path, body) {
   writeFileSync(path, `#!/bin/bash\nset -eu\n${body}\n`, { mode: 0o755 });
 }
 
-function fixture(t) {
+function fixture(t, mode = "pipe") {
   const home = mkdtempSync(join(tmpdir(), "colorful installer-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const tools = join(home, "tools");
@@ -78,7 +78,7 @@ cp "$HOME/\${url##*/}" "$out"`);
     writeFileSync(join(dir, "index.js"), source);
   }
   bijou("bijou-node", `
-    export const createNodeContext = () => ({mode: "pipe", io: process.stdout});
+    export const createNodeContext = () => ({mode: ${JSON.stringify(mode)}, io: process.stdout});
   `);
   bijou("bijou", `
     export const box = text => text, badge = box, surfaceToString = box, kbd = box,
@@ -122,6 +122,17 @@ test("unchanged binaries can be reused when the archive is offline", t => {
   const result = f.install("cli");
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /already installed/);
+});
+
+test("the colored wizard never runs a replaced CLI to render a failed download", t => {
+  const f = fixture(t, "interactive");
+  assert.equal(f.install("cli").status, 0);
+  command(join(f.bin, "colorful"), 'echo ran > "$HOME/rendered"; cat');
+  rmSync(join(f.home, native));
+  const result = f.select("cli");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /\x1b\[3[0-9]m/);
+  assert.equal(existsSync(join(f.home, "rendered")), false, "replaced CLI ran");
 });
 
 test("a symbolic link to an unrelated server is left untouched", t => {
@@ -194,6 +205,64 @@ for (const [target, cli, name] of editors) {
     assert.equal(existsSync(f.saved), false);
   });
 }
+
+test("a manual VSIX cannot be saved to a directory bearing the package name", t => {
+  const f = fixture(t);
+  mkdirSync(f.saved);
+  const result = f.select("cursor");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.doesNotMatch(result.stdout, /VSIX saved/);
+  assert.equal(existsSync(join(f.saved, vsix)), false);
+});
+
+test("a manual VSIX cannot overwrite a symbolic link target", t => {
+  const f = fixture(t);
+  const other = join(f.home, "other");
+  writeFileSync(other, "original");
+  symlinkSync(other, f.saved);
+  const result = f.install("vscode");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.doesNotMatch(result.stdout, /VSIX saved/);
+  assert.equal(readFileSync(other, "utf8"), "original");
+});
+
+test("a manual VSIX must match the verified download after copying", t => {
+  const f = fixture(t);
+  rmSync(join(f.tools, "cp"));
+  command(join(f.tools, "cp"), `
+/bin/cp "$@"
+if [[ $2 == "$HOME/Downloads/"*.vsix ]]; then printf truncated > "$2"; fi`);
+  const result = f.install("cursor");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.doesNotMatch(result.stdout, /VSIX saved/);
+  assert.match(result.stderr, /VSIX/);
+});
+
+test("Zed staging cannot follow a symbolic link to another directory", t => {
+  const f = fixture(t);
+  const other = join(f.home, "other");
+  mkdirSync(other);
+  mkdirSync(join(f.home, "data/colorful-language"), { recursive: true });
+  symlinkSync(other, f.staged);
+  const result = f.install("zed");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.doesNotMatch(result.stdout, /Zed source staged/);
+  assert.equal(existsSync(join(other, "extension.toml")), false);
+});
+
+test("Zed staging requires a manifest in the current archive", t => {
+  const f = fixture(t);
+  mkdirSync(f.staged, { recursive: true });
+  writeFileSync(join(f.staged, "extension.toml"), "old manifest");
+  rmSync(join(f.home, "zed-source/extension.toml"));
+  execFileSync("/usr/bin/tar", ["-czf", zed, "zed-source"], { cwd: f.home });
+  const sha = createHash("sha256").update(readFileSync(join(f.home, zed))).digest("hex");
+  writeFileSync(join(f.home, zed + ".sha256"), `${sha}  ${zed}\n`);
+  const result = f.install("zed");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.doesNotMatch(result.stdout, /Zed source staged/);
+  assert.equal(readFileSync(join(f.staged, "extension.toml"), "utf8"), "old manifest");
+});
 
 test("mixed selections distinguish installed extensions, staged files and printed instructions", t => {
   const f = fixture(t);
