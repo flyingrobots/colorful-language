@@ -3116,7 +3116,7 @@ mod tests {
             }]
         );
 
-        // Reporting clause before quote + nested curly quotes: She said, “The ‘runs’ has four.”
+        // ADR-0008: "four" has no count unit, so only the outer report is supported.
         let nested = "She said, “The ‘runs’ has four.”";
         let oq = nested.find('“').unwrap();
         let oq_end = oq + '“'.len_utf8();
@@ -3145,16 +3145,10 @@ mod tests {
         );
         assert_eq!(
             annotator.annotate_syntactic_roles(nested, &nested_tree),
-            vec![
-                SyntacticSpan {
-                    span: Span::new(oq, cq_end),
-                    roles: vec![SyntacticRole::Utterance],
-                },
-                SyntacticSpan {
-                    span: Span::new(sq, sc_end),
-                    roles: vec![SyntacticRole::Mention],
-                },
-            ]
+            vec![SyntacticSpan {
+                span: Span::new(oq, cq_end),
+                roles: vec![SyntacticRole::Utterance],
+            }]
         );
 
         // Object mention: She erased “Go”.
