@@ -4,8 +4,8 @@
 use super::{json, LspProcess, Value};
 
 const URI: &str = "file:///hover.md";
-const QUOTES: &str =
-    include_str!("../../../colorful-lexicon/fixtures/quoted-mention-vs-utterance.txt");
+// The package witness compares this copy with the lexicon fixture.
+const QUOTES: &str = include_str!("../fixtures/quoted-mention-vs-utterance.txt");
 
 fn request(server: &mut LspProcess, method: &str, params: Value) -> Value {
     // Requests are strictly sequential, so each ID is free before reuse.
@@ -102,6 +102,45 @@ fn quoted_verbs_keep_their_class_across_readings() {
     assert_eq!(hover(&mut server, 1, 6), Value::Null); // space
     assert_eq!(hover(&mut server, 1, 99), Value::Null);
     assert_eq!(hover(&mut server, 99, 2), Value::Null);
+    shutdown(server);
+}
+
+#[test]
+fn straight_quotes_preserve_function_classes_and_numeric_roles() {
+    let mut server = LspProcess::spawn();
+    open(
+        &mut server,
+        "plaintext",
+        "She said, \"This is not for you and me.\"\n\n'42' is a numeral.",
+    );
+    assert_eq!(
+        hover(&mut server, 0, 11),
+        expected(0, 11, 15, "Determiner\nUtterance")
+    );
+    assert_eq!(
+        hover(&mut server, 0, 16),
+        expected(0, 16, 18, "Auxiliary\nUtterance")
+    );
+    assert_eq!(
+        hover(&mut server, 0, 19),
+        expected(0, 19, 22, "Negator\nUtterance")
+    );
+    assert_eq!(
+        hover(&mut server, 0, 23),
+        expected(0, 23, 26, "Preposition\nUtterance")
+    );
+    assert_eq!(
+        hover(&mut server, 0, 27),
+        expected(0, 27, 30, "Pronoun\nUtterance")
+    );
+    assert_eq!(
+        hover(&mut server, 0, 31),
+        expected(0, 31, 34, "Conjunction\nUtterance")
+    );
+    assert_eq!(
+        hover(&mut server, 2, 1),
+        expected(2, 1, 3, "Number\nSubject · Mention")
+    );
     shutdown(server);
 }
 
