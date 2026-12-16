@@ -51,6 +51,10 @@ jobs:
         run: node --test scripts/check-editor-version-policy.test.mjs
       - name: Check editor version compatibility
         run: node scripts/check-editor-version-policy.mjs
+      - name: Check offline binary and editor installation
+        run: |
+          bash scripts/test-install.sh
+          node --test scripts/install.test.mjs
       - name: Self-test release distribution policy
         run: node --test scripts/check-release-distribution.test.mjs
       - name: Check release distribution policy

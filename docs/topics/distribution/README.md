@@ -67,6 +67,16 @@ _Listing 4. Only the local CLI goes into this prefix._
 
 `scripts/install-local.sh` installs `colorful` under `$COLORFUL_HOME/bin/colorful`; when `COLORFUL_HOME` is unset, the default is `$HOME/.colorful-language`.
 
+## Editor setup
+
+Before replacing either binary from a native archive, the installer checks that both members are nonempty regular files. It then compares each installed executable with its extracted source. If the copies differ, setup fails without recording the pair. Retry the installation before using the affected binaries.
+
+The installer records the version and SHA-256 hashes of both installed binaries in `.colorful-version` when a verifier is available. It reuses a pair only if both files remain nonempty and executable and the record matches. A changed file or a version-only record triggers reinstallation. The wizard colors its own messages without running either binary. For a directory or symbolic link at a binary destination, choose a different `--bin-dir`.
+
+The [interactive installer](../../../scripts/install.sh) installs or reuses `colorful` and `colorful-lsp`. It checks each native archive, VSIX and Zed source archive against its release `.sha256` file before using it. The checksum must match the downloaded bytes and the exact filename. Missing checksums, failed verification and editor command failures stop setup with a nonzero exit status.
+
+VS Code and Cursor report an installed extension only after their editor command succeeds. If the command is absent the installer saves the VSIX for manual installation. Zed receives staged source. Other editor targets print configuration. Follow the [editor instructions](../../../editors/README.md) to finish those steps. The [installer test plan](test-plan.md#editor-installer-outcomes) records the offline checks.
+
 ## Package boundaries
 
 The workspace publishes eight crates in lock-step:

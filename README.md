@@ -93,7 +93,7 @@ The **Language Server** (`colorful-lsp`) provides live grammatical highlighting 
 - **Zed** — packaged source archive on each [GitHub Release](https://github.com/flyingrobots/colorful-language/releases) starting with `v0.4.2` (source in [`editors/zed/`](editors/zed/))
 - **Neovim**, **Helix**, **Emacs**, **Sublime**, **Kate** — copy-paste config recipes in [`editors/README.md`](editors/README.md)
 
-Use the interactive installer (`scripts/install.sh`) to install `colorful-lsp` and your editor integration in one step, or install `colorful-lsp` and configure your editor manually using [`editors/README.md`](editors/README.md). See [`docs/topics/editor-integrations/`](docs/topics/editor-integrations/) for the current integration boundary, timing witness, text-equivalent visual demo, evidence, and theme caveats.
+The [installer](#installation) sets up `colorful` and `colorful-lsp`. It can install the VS Code or Cursor extension, save a package for manual installation, stage Zed source or print configuration. Follow the [editor setup instructions](editors/README.md) for the remaining steps. See the [editor integration reference](docs/topics/editor-integrations/) for timing, a text-equivalent visual demo and theme caveats.
 
 ---
 
@@ -200,17 +200,23 @@ See the [Releases](https://github.com/flyingrobots/colorful-language/releases) p
 
 ## Installation
 
-**Interactive installer (CLI + LSP + Editors):**
+The interactive installer writes `colorful` and `colorful-lsp` to `~/.local/bin` by default, replacing earlier versions there. Choose a different directory with `--bin-dir` to keep an existing installation. Run it from the repository root after reviewing [the installer](scripts/install.sh).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash
+bash scripts/install.sh
 ```
 
-Or pick an editor non-interactively (`cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime`, `kate`):
+_Listing 1. Select one or more targets in the wizard or one target in the numbered menu._
+
+For a standalone copy, save the [installer from main](https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) as `install.sh` in an empty directory and review it before running `bash install.sh`. To skip the menu, use `--editor` with `cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime` or `kate`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh | bash -s -- --editor vscode --version 0.4.3
+bash install.sh --editor vscode --version 0.4.3
 ```
+
+_Listing 2. The standalone installer uses `code` to install the VSIX or saves it for manual installation._
+
+Each release download needs a matching SHA-256 checksum. After setup, check `colorful --version` and finish any [manual editor steps](editors/README.md).
 
 **Cargo (crates.io):**
 

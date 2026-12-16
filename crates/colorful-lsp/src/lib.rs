@@ -20,9 +20,11 @@ use colorful_core::{
 };
 use ropey::Rope;
 use tower_lsp::lsp_types::{
-    Diagnostic, DiagnosticSeverity, NumberOrString, Position, Range, SemanticToken,
+    Diagnostic, DiagnosticSeverity, Hover, NumberOrString, Position, Range, SemanticToken,
     SemanticTokenType,
 };
+
+mod hover;
 
 /// The source format that determines which document regions contain prose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,24 +178,31 @@ fn utf16_len(s: &str) -> u32 {
 
 /// The transport-ready products derived from one parse and classification.
 ///
-/// A document generation owns one value of this type. The server publishes its
-/// diagnostics and answers semantic-token requests from the same cached value,
-/// so the two surfaces cannot observe different classifications for one
-/// generation.
+/// Each document generation owns the cached diagnostics, semantic tokens and
+/// hover ranges for exactly one source snapshot.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DocumentAnalysis {
     semantic_tokens: Vec<SemanticToken>,
     diagnostics: Vec<Diagnostic>,
+    hover: hover::Index,
 }
 
 impl DocumentAnalysis {
-    /// Assemble one analysis from its semantic-token and diagnostic products.
+    /// Assemble products without a source snapshot. Hover is unavailable.
     #[must_use]
     pub fn new(semantic_tokens: Vec<SemanticToken>, diagnostics: Vec<Diagnostic>) -> Self {
         Self {
             semantic_tokens,
             diagnostics,
+            hover: hover::Index::default(),
         }
+    }
+
+    /// Return the lexical class and supported quotation roles at a UTF-16
+    /// position. Positions outside a word or number have no hover.
+    #[must_use]
+    pub fn hover(&self, position: Position) -> Option<Hover> {
+        self.hover.at(position)
     }
 
     /// Degrade an invalid adapter classification into one stable diagnostic.
@@ -249,10 +258,10 @@ impl DocumentAnalysis {
     }
 }
 
-/// Parse and classify `text` once, then derive both LSP output surfaces.
+/// Parse and classify `text` once, then derive all LSP output surfaces.
 ///
 /// The returned value is suitable for generation-keyed caching by the server.
-/// Neither diagnostics nor semantic tokens reparses or reclassifies the source.
+/// Looking up hovers, diagnostics or semantic tokens requires no reanalysis.
 ///
 /// # Errors
 ///
@@ -316,31 +325,24 @@ where
     }
 
     let classification = ValidatedClassification::from_ports(analysis_text, parser, annotator)?;
-    if shares_storage {
-        let semantic_tokens = semantic_tokens_from(source_text, classification.tokens());
-        let findings = analyzer.analyze(
-            analysis_text,
-            classification.tree(),
-            classification.tokens(),
-        );
-        let diagnostics = diagnostics_from(source_text, findings);
-        return Ok(DocumentAnalysis::new(semantic_tokens, diagnostics));
+    let tokens = classification.tokens();
+    let tree = classification.tree();
+    if !shares_storage {
+        colorful_core::validate_classification(source_text, tree, tokens)?;
     }
 
-    ValidatedClassification::new(
-        source_text,
-        classification.tree().clone(),
-        classification.tokens().to_vec(),
-    )
-    .map(|source_projection| {
-        let semantic_tokens = semantic_tokens_from(source_text, source_projection.tokens());
-        let findings = analyzer.analyze(
-            analysis_text,
-            classification.tree(),
-            classification.tokens(),
-        );
-        let diagnostics = diagnostics_from(source_text, findings);
-        DocumentAnalysis::new(semantic_tokens, diagnostics)
+    // Quotation cues must see exactly the same masked prose as classification.
+    // Skip the pairing index altogether on documents without quote marks.
+    let spans = if tokens.iter().any(|token| token.class == PosClass::Quote) {
+        annotator.annotate_syntactic_roles(analysis_text, tree)
+    } else {
+        Vec::new()
+    };
+    let index = LineIndex::new(source_text);
+    Ok(DocumentAnalysis {
+        semantic_tokens: semantic_tokens_from(&index, tokens),
+        diagnostics: diagnostics_from(source_text, analyzer.analyze(analysis_text, tree, tokens)),
+        hover: hover::Index::build(&index, tokens, &spans),
     })
 }
 
@@ -425,12 +427,13 @@ where
     A: Annotator,
 {
     let classification = ValidatedClassification::from_ports(text, parser, annotator)?;
-    Ok(semantic_tokens_from(text, classification.tokens()))
+    Ok(semantic_tokens_from(
+        &LineIndex::new(text),
+        classification.tokens(),
+    ))
 }
 
-fn semantic_tokens_from(text: &str, tokens: &[Token]) -> Vec<SemanticToken> {
-    let index = LineIndex::new(text);
-
+fn semantic_tokens_from(index: &LineIndex<'_>, tokens: &[Token]) -> Vec<SemanticToken> {
     let mut data = Vec::new();
     let mut prev_line = 0u32;
     let mut prev_start = 0u32;
@@ -439,7 +442,7 @@ fn semantic_tokens_from(text: &str, tokens: &[Token]) -> Vec<SemanticToken> {
             continue;
         };
         let (line, start) = index.position(token.span.start);
-        let length = utf16_len(&text[token.span.start..token.span.end]);
+        let length = utf16_len(token.span.slice(index.text));
         let delta_line = line - prev_line;
         let delta_start = if delta_line == 0 {
             start - prev_start

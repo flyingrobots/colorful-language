@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- In Plain Text and Markdown, hover over a word or number to see its lexical class and any supported quotation roles. `colorful-lsp` reads the same document version used for highlighting and diagnostics. Edits queued after a close and reopen apply to the reopened document ([#492](https://github.com/flyingrobots/colorful-language/issues/492)).
+
 - The playground shows supported quotation roles on words and numbers. The optional `Annotator::annotate_syntactic_roles` pass leaves the lexical IR intact. The contextual word rules separately recognize an unresolved verb candidate in an exact quoted `Run!` ([#474](https://github.com/flyingrobots/colorful-language/issues/474)).
 
 - **Regular verb conjugation lookup (`colorful-lexicon`).** `SeedOpenClassLexicon` now resolves regular English verb inflections (`-s`, `-es`, `-ies`, `-ed`, `-d`, `-ied`, doubled-consonant `-ed`/`-ing`, and silent-`e` drop `-ed`/`-ing`) from known base verb stems in `OPEN_CLASS_WORDS`, plus missing literary verbs (`admire`, `animate`, `caress`, `embrace`, `submit`, `twinkle`) and ambiguous `mark` (`marked`/`marking` resolve as `Verb` while `mark`/`marks` remain context-disambiguated) (#480).
@@ -17,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The Homebrew formula generator now declares `Apache-2.0`, matching the CLI and language server. The published v0.4.3 formula still carries the incorrect `MIT` label ([#495](https://github.com/flyingrobots/colorful-language/issues/495)).
 
 - **Adjacent quoted sentence segmentation (`colorful-parse`).** `ProseParser` no longer absorbs an immediately adjacent opening quotation mark after a sentence-ending closing quote (`“One.”“Two.”`, `"One.""Two."`), while preserving nested straight closers (`"'Hi.'"`) and German-style low-opening quotations (`„Hi.“`) (#475).
+
+- The installer now distinguishes installed VS Code and Cursor extensions from saved VSIX files, staged Zed source and printed editor configuration. It rejects release downloads without matching SHA-256 checksums ([#493](https://github.com/flyingrobots/colorful-language/issues/493)).
 
 ### Changed
 

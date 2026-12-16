@@ -189,6 +189,7 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
   <!-- roadmap-primary: delivered #141 -->
 - **Delivered package evidence:** one scripted LSP transcript now covers Plain Text and Markdown; a bundled VSIX clean-installs in pinned VS Code and becomes the sole future GitHub Release VSIX; and the isolated Zed source builds to Wasm [#136](https://github.com/flyingrobots/colorful-language/issues/136).
   <!-- roadmap-primary: delivered #136 -->
+- The installer verifies release downloads and reports which editor steps still require manual setup [#493](https://github.com/flyingrobots/colorful-language/issues/493).
 - **Delivered pre-publication Markdown correctness:** suppress diagnostics and semantic roles inside reviewed Markdown non-prose regions through one coordinate-preserving adapter shared by the CLI and LSP [#241](https://github.com/flyingrobots/colorful-language/issues/241).
   <!-- roadmap-primary: delivered #241 -->
 - **Delivered publication machinery:** the tag workflow now encodes native Linux x86-64, Apple Silicon, and Windows x86-64 archives, checksums, provenance, one smoke-tested GitHub Release VSIX, licensed Zed source packaging, and an observational first-highlight witness without requiring marketplace credentials ([#245](https://github.com/flyingrobots/colorful-language/issues/245) and [#154](https://github.com/flyingrobots/colorful-language/issues/154)). The `v0.4.0` tag was never published; the `v0.4.1` tag and public verification belong to the `[release] v0.4.1` train that the v0.4.1 packet opens after merge, succeeding [#283](https://github.com/flyingrobots/colorful-language/issues/283); external editor-registry listings are optional follow-up channels.
@@ -234,6 +235,7 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
   <!-- roadmap-primary: delivered #461 #462 #463 #468 #470 -->
 - The public playground follows the latest successful stable release. Its build manifest records the release tag, version and commit [#494](https://github.com/flyingrobots/colorful-language/issues/494).
 - The playground displays bounded [quotation roles](docs/topics/open-class-pos/README.md#quoted-spans) alongside lexical classifications [#474](https://github.com/flyingrobots/colorful-language/issues/474).
+- [Editor hover](docs/topics/editor-integrations/README.md#hover) shows the same supported quotation roles alongside lexical classes in Plain Text and Markdown [#492](https://github.com/flyingrobots/colorful-language/issues/492).
 - **Follow-up slices toward #175 (parked):** first-use study [#464](https://github.com/flyingrobots/colorful-language/issues/464), and `colorful-wasm` lint diagnostics export [#465](https://github.com/flyingrobots/colorful-language/issues/465).
   <!-- roadmap-primary: parked #464 #465 -->
 
