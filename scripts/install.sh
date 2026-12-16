@@ -40,6 +40,13 @@ validate_editor_choice() {
   esac
 }
 
+# Match the canonical stable components accepted by scripts/pages-release.mjs.
+stable_version() {
+  local component='(0|[1-9][0-9]*)'
+  local pattern="^${component}[.]${component}[.]${component}$"
+  [[ "$1" =~ $pattern ]]
+}
+
 # Follow the public release pointer once, before creating files or starting the
 # wizard. Match the complete destination so a redirect cannot select a foreign tag.
 latest_version() {
@@ -49,7 +56,7 @@ latest_version() {
     -w '%{http_code} %{url_effective}' "$releases/latest")" &&
     [[ "$response" == "200 $releases/tag/v"* ]]; then
     version="${response#"200 $releases/tag/v"}"
-    if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    if stable_version "$version"; then
       printf '%s\n' "$version"
       return 0
     fi
@@ -102,7 +109,7 @@ parse_options() {
   TAG="v${VERSION#v}"
   VER="${VERSION#v}"
   BASE_URL="${COLORFUL_BASE_URL:-"https://github.com/${REPO}/releases/download/${TAG}"}"
-  if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  if ! stable_version "$VER"; then
     printf 'Expected a stable release version X.Y.Z.\n' >&2
     return 2
   fi
@@ -432,7 +439,7 @@ install_target() {
 # A piped installer has no file to pass back to the wizard. Serialize just
 # these definitions so child targets use this installer, even for old tags.
 write_target_script() {
-  declare -f usage latest_version parse_options validate_editor_choice detect_target \
+  declare -f usage stable_version latest_version parse_options validate_editor_choice detect_target \
     sha256 download_release_asset binary_receipt install_binaries install_vsix install_zed \
     print_neovim print_helix print_emacs print_sublime print_kate \
     report_result install_target || return 1
@@ -443,7 +450,7 @@ prepare_wizard() {
   local cache_dir script_dir="" ref digest=""
   # Keep this pin in sync with scripts/install-wizard.mjs. The downloaded
   # installer test exercises this pairing without trusting a second shell.
-  local wizard_sha256="c279c145734b7a1eae34db063720dd32928808c5fc780b9048c90891ae746289"
+  local wizard_sha256="9164e4ebd3bc92d7dae4c1fe45d1da8ae7d31ff6906f812e00332b923eb176ed"
   cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
   mkdir -p "$cache_dir" || return 1
   WIZARD_DIR="$(mktemp -d "$cache_dir/run.XXXXXXXX")" || return 1
@@ -456,6 +463,8 @@ prepare_wizard() {
     cp "$script_dir/install-wizard.mjs" "$WIZARD_DIR/install-wizard.mjs" || return 1
     digest="$(sha256 "$WIZARD_DIR/install-wizard.mjs")" || return 1
   else
+    # A mirror can run offline. Fall back to the built-in numbered menu.
+    [[ -z "${COLORFUL_BASE_URL:-}" ]] || return 1
     # The release tag may predate this wizard. Use only the pinned bytes.
     for ref in "$TAG" main; do
       if curl -fsSL --connect-timeout 15 --max-time 60 \
@@ -474,6 +483,7 @@ prepare_wizard() {
   write_target_script >"$WIZARD_DIR/install.sh" || return 1
 
   if [[ ! -d "$cache_dir/node_modules/@flyingrobots/bijou-node" ]]; then
+    [[ -z "${COLORFUL_BASE_URL:-}" ]] || return 1
     printf 'Preparing interactive installer...\n' >&2
     if [[ ! -f "$cache_dir/package.json" ]]; then
       printf '{"name":"colorful-installer","private":true,"type":"module"}\n' >"$cache_dir/package.json" || return 1

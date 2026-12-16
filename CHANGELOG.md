@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Saved installers now select the latest stable release on each run. Use `--print-version` to check the selection or `--version` to pin it ([#505](https://github.com/flyingrobots/colorful-language/issues/505)).
+- The updated installer selects the latest stable release on each run. Use `--print-version` to check the selection or `--version` to pin it ([#505](https://github.com/flyingrobots/colorful-language/issues/505)).
 
 - The Homebrew formula generator now declares `Apache-2.0`, matching the CLI and language server. The published v0.4.3 formula still carries the incorrect `MIT` label ([#495](https://github.com/flyingrobots/colorful-language/issues/495)).
 

@@ -383,7 +383,7 @@ async function main() {
     }).trim();
   }
   opts.version = opts.version.replace(/^v/, '');
-  if (!/^\d+\.\d+\.\d+$/.test(opts.version)) {
+  if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(opts.version)) {
     throw new Error('Invalid installer version. Use --version X.Y.Z.');
   }
 

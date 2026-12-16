@@ -2,6 +2,9 @@
 # Deterministic offline test suite for scripts/install.sh.
 set -euo pipefail
 
+# The unpinned fixture must select its own release even in a configured shell.
+unset COLORFUL_VERSION COLORFUL_REPO
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "${TMP:?}"' EXIT

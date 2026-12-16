@@ -210,7 +210,7 @@ bash scripts/install.sh
 
 _Listing 1. Select one or more targets in the wizard or one target in the numbered menu._
 
-For a standalone copy, save the [installer from main](https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) as `install.sh` in an empty directory and review it before running `bash install.sh`. To skip the menu, use `--editor` with `cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime` or `kate`.
+If you saved an installer from v0.4.3 or earlier, replace it once to enable automatic release selection. For a standalone copy, save the [installer from main](https://raw.githubusercontent.com/flyingrobots/colorful-language/main/scripts/install.sh) as `install.sh` in an empty directory and review it before running `bash install.sh`. To skip the menu, use `--editor` with `cli`, `vscode`, `cursor`, `zed`, `neovim`, `helix`, `emacs`, `sublime` or `kate`.
 
 ```bash
 bash install.sh --editor vscode
