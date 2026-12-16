@@ -12,8 +12,8 @@ The current release path is:
 release branch -> PR -> merge to main -> final preflight -> release dry run
 -> manual annotated tag -> tag workflow
 -> final read-only admission -> native/editor build and attestation
--> crates.io + editor publication
--> GitHub Release -> Zed registry PR -> public verification -> retrospective
+-> crates.io publication -> GitHub Release with editor packages
+-> public VSIX verification -> Pages request -> public verification -> retrospective
 ```
 
 There is no autotag workflow yet. Manual tagging is the current supported path, but it must run final preflight and must not bypass failed gates.
