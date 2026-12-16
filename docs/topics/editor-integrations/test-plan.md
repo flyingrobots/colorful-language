@@ -72,6 +72,8 @@ Verification for editor adapters and the `colorful-lsp` surface.
 
 ## Zed clean-profile manual oracle
 
+Before adding registry instructions to the installation guide, link the accepted entry in [Zed's extension inventory](https://github.com/zed-industries/extensions/blob/main/extensions.toml) and install the listed version by name in a fresh profile. Repeat the document and removal checks below with the matching server. Record the listing URL, version and result. This optional registry check remains pending.
+
 Zed exposes an interactive **Install Dev Extension** action but no supported headless install command. The portable gate therefore stages the exact registry-source inventory in `target/editor-smoke/zed-source`, validates its identity and accepted license, and builds its Wasm in isolation. Use this manual oracle for the remaining editor-host surface.
 
 > [!WARNING]
