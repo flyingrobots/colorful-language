@@ -150,6 +150,47 @@ test("a symbolic link to an unrelated server is left untouched", t => {
 });
 
 for (const binary of ["colorful", "colorful-lsp"]) {
+  for (const kind of ["empty", "symlink"]) {
+    test(`native archive rejects ${kind} ${binary} before replacing either binary`, t => {
+      const f = fixture(t);
+      const folder = native.slice(0, -7);
+      const member = join(f.home, folder, binary);
+      if (kind === "empty") {
+        writeFileSync(member, "");
+      } else {
+        rmSync(member);
+        symlinkSync(binary === "colorful" ? "colorful-lsp" : "colorful", member);
+      }
+      execFileSync("/usr/bin/tar", ["-czf", native, folder], { cwd: f.home });
+      const sha = createHash("sha256").update(readFileSync(join(f.home, native))).digest("hex");
+      writeFileSync(join(f.home, native + ".sha256"), `${sha}  ${native}\n`);
+      writeFileSync(join(f.bin, "colorful"), "old CLI", { mode: 0o755 });
+      writeFileSync(join(f.bin, "colorful-lsp"), "old LSP", { mode: 0o755 });
+
+      const result = f.install("cli");
+      assert.notEqual(result.status, 0, result.stdout);
+      assert.doesNotMatch(result.stdout, /Installed colorful/);
+      assert.equal(readFileSync(join(f.bin, "colorful"), "utf8"), "old CLI");
+      assert.equal(readFileSync(join(f.bin, "colorful-lsp"), "utf8"), "old LSP");
+      assert.equal(existsSync(join(f.bin, ".colorful-version")), false);
+    });
+  }
+
+  test(`native archive cannot certify a damaged ${binary} copy`, t => {
+    const f = fixture(t);
+    rmSync(join(f.tools, "install"));
+    command(join(f.tools, "install"), `/usr/bin/install "$@"\nprintf truncated > "$HOME/bin/${binary}"`);
+    const result = f.install("cli");
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.doesNotMatch(result.stdout, /Installed colorful/);
+    assert.equal(existsSync(join(f.bin, ".colorful-version")), false);
+
+    rmSync(join(f.home, native));
+    const offline = f.install("cli");
+    assert.notEqual(offline.status, 0, offline.stdout);
+    assert.doesNotMatch(offline.stdout, /already installed/);
+  });
+
   test(`a replaced ${binary} invalidates the installed pair`, t => {
     const f = fixture(t);
     assert.equal(f.install("cli").status, 0);
