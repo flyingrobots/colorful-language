@@ -40,6 +40,7 @@ const TAG_ONLY_STEPS = Object.freeze({
     "Publish to crates.io",
     "Create GitHub Release",
     "Verify GitHub Release VSIX",
+    "Request playground deployment",
   ]),
 });
 const RELEASE_TAG_ENV = "${{ needs.validate-release.outputs.release-tag }}";
@@ -287,6 +288,12 @@ function validSnapshot() {
                 smokeVsix("GITHUB_REF_NAME") +
                 "node scripts/verify-editor-publication.mjs " +
                 '--vsix "$vsix" --version "$version"',
+            },
+            {
+              name: "Request playground deployment",
+              if: DRY_RUN_GUARD,
+              env: { GH_TOKEN: "${{ github.token }}" },
+              run: 'gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=playground-release -f "client_payload[run_id]=$GITHUB_RUN_ID"',
             },
           ],
         },
@@ -632,6 +639,7 @@ test("binds native dispatch and release side effects to the reviewed topology", 
     "Publish to crates.io",
     "Create GitHub Release",
     "Verify GitHub Release VSIX",
+    "Request playground deployment",
   ];
   for (let index = 0; index < reviewedOrder.length - 1; index += 1) {
     const snapshot = validSnapshot();
