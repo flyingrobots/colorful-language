@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
+
+import { parse as parseToml } from "smol-toml";
 
 import {
   generateHomebrewFormula,
@@ -25,7 +27,7 @@ const expectedFormula = `class Colorful < Formula
   desc "Deterministic English structure coloring and prose linting"
   homepage "https://github.com/flyingrobots/colorful-language"
   version "0.4.0"
-  license "MIT"
+  license "Apache-2.0"
 
   on_macos do
     on_arm do
@@ -86,6 +88,27 @@ async function withReleaseArchives(action) {
   } finally {
     await rm(distDir, { force: true, recursive: true });
   }
+}
+
+for (const crate of ["colorful-cli", "colorful-lsp"]) {
+  test(`declares the workspace license shipped by ${crate}`, async () => {
+    const manifest = new URL(`../crates/${crate}/Cargo.toml`, import.meta.url);
+    const root = new URL("../Cargo.toml", import.meta.url);
+    const { workspace } = parseToml(await readFile(root, "utf8"));
+    const { license } = parseToml(await readFile(manifest, "utf8")).package;
+    const formula = await withReleaseArchives((distDir) =>
+      generateHomebrewFormula({ distDir, version }),
+    );
+
+    const expected = workspace.package.license;
+    const packageLicense = license?.workspace === true ? expected : license;
+    const declarations = Array.from(
+      formula.matchAll(/^\s*license "([^"]+)"$/gmu),
+      (match) => match[1],
+    );
+    assert.equal(packageLicense, expected);
+    assert.deepEqual(declarations, [expected]);
+  });
 }
 
 test("renders exact synchronized Homebrew formula bytes", () => {
