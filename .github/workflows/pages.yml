@@ -1,9 +1,8 @@
 name: Deploy Playground to GitHub Pages
 
 on:
-  push:
-    branches:
-      - main
+  repository_dispatch:
+    types: [playground-release]
   workflow_dispatch:
 
 permissions:
@@ -14,12 +13,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  select:
+    name: Verify the published release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # Inspect the latest stable release and local tags.
+      actions: read # Confirm the publishing run succeeded.
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      commit: ${{ steps.release.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".node-version"
+          package-manager-cache: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pages-release.mjs
+
   build:
+    needs: select
     name: Build playground & WASM
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.select.outputs.commit }}
           persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # master
@@ -44,15 +70,16 @@ jobs:
 
       - name: Write build.json deployment identity
         env:
-          BUILD_SHA: ${{ github.sha }}
-          BUILD_REF: ${{ github.ref_name }}
+          RELEASE_SHA: ${{ needs.select.outputs.commit }}
+          RELEASE_TAG: ${{ needs.select.outputs.tag }}
           BUILD_RUN_ID: ${{ github.run_id }}
         run: |
           node -e '
             const fs = require("node:fs");
             const payload = {
-              commit: process.env.BUILD_SHA,
-              ref: process.env.BUILD_REF,
+              commit: process.env.RELEASE_SHA,
+              ref: process.env.RELEASE_TAG,
+              version: process.env.RELEASE_TAG.slice(1),
               runId: process.env.BUILD_RUN_ID,
               builtAt: new Date().toISOString(),
             };
@@ -67,9 +94,10 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: build
+    needs: [select, build]
     runs-on: ubuntu-latest
     permissions:
+      contents: read # Reject a superseded release or moved tag before deployment.
       pages: write # Deploy static site artifact to GitHub Pages.
       id-token: write # OIDC token for GitHub Pages deployment.
     outputs:
@@ -78,16 +106,31 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Confirm the release is still current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.select.outputs.commit }}
+          RELEASE_TAG: ${{ needs.select.outputs.tag }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          latest=$(gh api "$repo/releases/latest" --jq .tag_name)
+          commit=$(gh api "$repo/commits/refs/tags/$RELEASE_TAG" --jq .sha)
+          if [[ "$latest" != "$RELEASE_TAG" || "$commit" != "$RELEASE_SHA" ]]; then
+            echo "::error::The release changed while the playground was building."
+            exit 1
+          fi
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   verify:
     name: Post-deploy smoke test
-    needs: deploy
+    needs: [select, deploy]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.select.outputs.commit }}
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -96,7 +139,8 @@ jobs:
 
       - name: Verify live build.json and WASM analysis
         env:
-          EXPECTED_SHA: ${{ github.sha }}
+          RELEASE_SHA: ${{ needs.select.outputs.commit }}
+          RELEASE_TAG: ${{ needs.select.outputs.tag }}
           PAGE_URL: ${{ needs.deploy.outputs.page_url || 'https://flyingrobots.github.io/colorful-language/' }}
         run: |
           node --input-type=module <<'EOF'
@@ -107,7 +151,9 @@ jobs:
           const buildRes = await fetch(`${base}build.json`);
           assert.equal(buildRes.status, 200, `build.json HTTP ${buildRes.status}`);
           const build = await buildRes.json();
-          assert.equal(build.commit, process.env.EXPECTED_SHA, `expected ${process.env.EXPECTED_SHA}, got ${build.commit}`);
+          assert.equal(build.commit, process.env.RELEASE_SHA);
+          assert.equal(build.ref, process.env.RELEASE_TAG);
+          assert.equal(build.version, process.env.RELEASE_TAG.slice(1));
 
           const htmlRes = await fetch(base);
           assert.equal(htmlRes.status, 200, `index.html HTTP ${htmlRes.status}`);
@@ -116,6 +162,7 @@ jobs:
           assert.equal(wasmRes.status, 200, `colorful_wasm.wasm HTTP ${wasmRes.status}`);
           const wasmBytes = new Uint8Array(await wasmRes.arrayBuffer());
           const engine = await instantiate(wasmBytes);
+          assert.equal(engine.version().trim(), `colorful ${build.version}`);
           const ir = JSON.parse(engine.ir("The pilot signalled the ship."));
           const sentences = Array.isArray(ir.structure)
             ? ir.structure.filter((n) => n.kind === "SENTENCE")

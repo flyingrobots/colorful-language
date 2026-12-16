@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'rm -rf -- "${TMP:?}"' EXIT
 
 bash -n "$ROOT/scripts/install.sh"
 bash "$ROOT/scripts/install.sh" --help | grep -Fq "Interactive single-entry installer"
@@ -37,9 +37,9 @@ chmod +x "$TMP/archive-src/colorful" "$TMP/archive-src/colorful-lsp"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 case "${OS}:${ARCH}" in
-  Darwin:arm64|Darwin:aarch64) TARGET="aarch64-apple-darwin" ;;
-  Linux:x86_64|Linux:amd64)    TARGET="x86_64-unknown-linux-gnu" ;;
-  *)                           TARGET="" ;;
+  Darwin:arm64 | Darwin:aarch64) TARGET="aarch64-apple-darwin" ;;
+  Linux:x86_64 | Linux:amd64) TARGET="x86_64-unknown-linux-gnu" ;;
+  *) TARGET="" ;;
 esac
 
 if [[ -n "$TARGET" ]]; then
@@ -48,6 +48,16 @@ if [[ -n "$TARGET" ]]; then
 fi
 printf 'fake-vsix' >"$MOCK_DIST/colorful-language-0.4.2.vsix"
 printf 'fake-vsix' >"$MOCK_DIST/colorful-language-0.4.3.vsix"
+(
+  cd "$MOCK_DIST"
+  for asset in colorful-language-*; do
+    if command -v sha256sum >/dev/null; then
+      sha256sum "$asset" >"$asset.sha256"
+    else
+      shasum -a 256 "$asset" >"$asset.sha256"
+    fi
+  done
+)
 
 cat <<EOF >"$MOCK_BIN/curl"
 #!/usr/bin/env bash
@@ -76,7 +86,7 @@ chmod +x "$MOCK_BIN/curl" "$MOCK_BIN/code"
 
 if [[ -n "$TARGET" ]]; then
   INSTALL_BIN="$TMP/installed/bin"
-  PATH="$MOCK_BIN:/usr/bin:/bin" \
+  HOME="$TMP" PATH="$MOCK_BIN:/usr/bin:/bin" \
     COLORFUL_BASE_URL="https://example.invalid/v0.4.2" \
     bash "$ROOT/scripts/install.sh" --version 0.4.2 --bin-dir "$INSTALL_BIN" --editor vscode
 
@@ -85,7 +95,7 @@ if [[ -n "$TARGET" ]]; then
   grep -Fq -- "--install-extension" "$TMP/code-invoked"
 
   # Interactive menu choice 5 -> Neovim (0.9+) via shell fallback
-  OUTPUT="$(printf '5\n' | COLORFUL_NO_BIJOU=1 PATH="$INSTALL_BIN:$MOCK_BIN:/usr/bin:/bin" \
+  OUTPUT="$(printf '5\n' | HOME="$TMP" COLORFUL_NO_BIJOU=1 PATH="$INSTALL_BIN:$MOCK_BIN:/usr/bin:/bin" \
     COLORFUL_BASE_URL="https://example.invalid/v0.4.2" \
     bash "$ROOT/scripts/install.sh" --version 0.4.2 --bin-dir "$INSTALL_BIN")"
   grep -Fq "Where do you want to install this thing?" <<<"$OUTPUT"
@@ -93,7 +103,7 @@ if [[ -n "$TARGET" ]]; then
 
   # No --version override defaults to 0.4.3
   DEFAULT_BIN="$TMP/default-installed/bin"
-  PATH="$MOCK_BIN:/usr/bin:/bin" \
+  HOME="$TMP" PATH="$MOCK_BIN:/usr/bin:/bin" \
     COLORFUL_BASE_URL="https://example.invalid/v0.4.3" \
     bash "$ROOT/scripts/install.sh" --bin-dir "$DEFAULT_BIN" --editor cli
   [[ -x "$DEFAULT_BIN/colorful" ]]

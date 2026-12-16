@@ -132,6 +132,7 @@ const TAG_ONLY_STEPS = Object.freeze({
     "Publish to crates.io",
     "Create GitHub Release",
     "Verify GitHub Release VSIX",
+    "Request playground deployment",
   ]),
 });
 const CREDENTIAL_REFERENCE = /secrets\.|github\.token/u;
@@ -181,6 +182,7 @@ const REVIEWED_RELEASE_STEP_ORDER = Object.freeze([
   "Publish to crates.io",
   "Create GitHub Release",
   "Verify GitHub Release VSIX",
+  "Request playground deployment",
 ]);
 const REVIEWED_HOMEBREW_COMMANDS = Object.freeze([
   "set -euo pipefail",
@@ -646,6 +648,18 @@ function validateReleaseJob(job) {
     throw new Error(
       `${context} must verify the public GitHub Release VSIX against the smoke witness`,
     );
+  }
+
+  const signal = requiredStep(steps, "Request playground deployment", context);
+  if (
+    signal.env?.GH_TOKEN !== "${{ github.token }}" ||
+    signal.run?.trim() !== [
+      'if ! gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=playground-release -f "client_payload[run_id]=$GITHUB_RUN_ID"; then',
+      '  echo "::warning::Pages notification failed. After this release succeeds, run gh workflow run pages.yml --ref main."',
+      'fi',
+    ].join("\n")
+  ) {
+    throw new Error(`${context} must dispatch Pages with the publishing run ID`);
   }
 
   const release = requiredStep(steps, "Create GitHub Release", context);

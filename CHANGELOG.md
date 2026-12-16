@@ -16,9 +16,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The Homebrew formula generator now declares `Apache-2.0`, matching the CLI and language server. The published v0.4.3 formula still carries the incorrect `MIT` label ([#495](https://github.com/flyingrobots/colorful-language/issues/495)).
+
 - **Adjacent quoted sentence segmentation (`colorful-parse`).** `ProseParser` no longer absorbs an immediately adjacent opening quotation mark after a sentence-ending closing quote (`“One.”“Two.”`, `"One.""Two."`), while preserving nested straight closers (`"'Hi.'"`) and German-style low-opening quotations (`„Hi.“`) (#475).
 
+- The installer now distinguishes installed VS Code and Cursor extensions from saved VSIX files, staged Zed source and printed editor configuration. It rejects release downloads without matching SHA-256 checksums ([#493](https://github.com/flyingrobots/colorful-language/issues/493)).
+
 ### Changed
+
+- The public playground now deploys after a successful stable release. Its `build.json` records the tag, version and commit. Merging into `main` leaves the site unchanged ([#494](https://github.com/flyingrobots/colorful-language/issues/494)).
 
 - **Coverage floor carried forward from 0.4.0.** The versioned coverage policy in `.github/coverage-policy.json` is unchanged across the release boundary: exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded for 0.4.0, under the same conservative 92% workspace line floor and the same CLI, LSP, and optional Vale process-transport floors. This entry records the baseline in force for work in progress; it is not a new measurement, and the figure moves only when `.github/coverage-policy.json` is updated through review.
 

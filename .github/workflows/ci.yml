@@ -51,10 +51,16 @@ jobs:
         run: node --test scripts/check-editor-version-policy.test.mjs
       - name: Check editor version compatibility
         run: node scripts/check-editor-version-policy.mjs
+      - name: Check offline binary and editor installation
+        run: |
+          bash scripts/test-install.sh
+          node --test scripts/install.test.mjs
       - name: Self-test release distribution policy
         run: node --test scripts/check-release-distribution.test.mjs
       - name: Check release distribution policy
         run: node scripts/check-release-distribution.mjs
+      - name: Check playground deployment and release identity
+        run: node --test scripts/pages-release.test.mjs
       - name: Self-test Homebrew formula generation
         run: node --test scripts/generate-homebrew-formula.test.mjs
       - name: Self-test editor publication verification

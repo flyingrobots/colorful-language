@@ -4,7 +4,7 @@ name: Release
 # admission, the native builds, packaging, and the checks on the assembled
 # artifact set, and skips every step guarded by
 # `github.event_name == 'push'`: attestation, crates.io publication, GitHub
-# Release creation, and the public VSIX check. See docs/RELEASING.md.
+# Release creation, the public VSIX check and the Pages request. See docs/RELEASING.md.
 on:
   push:
     tags:
@@ -393,17 +393,23 @@ jobs:
 
           ### Interactive installer (CLI + LSP + editors)
 
-          Installs \`colorful\` + \`colorful-lsp\` and configures your editor (**VS Code**, **Cursor**, **Zed**, **Neovim**, **Helix**, **Emacs**, **Sublime**, or **Kate**):
+          Save the [installer for ${GITHUB_REF_NAME}](https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh) as \`install.sh\` in an empty directory and review it before running. It replaces \`colorful\` and \`colorful-lsp\` in \`~/.local/bin\` by default. Choose a different destination with \`--bin-dir\`. Release downloads require matching SHA-256 checksums.
 
           \`\`\`bash
-          bash <(curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh) --version "${GITHUB_REF_NAME#v}"
+          bash install.sh --version "${version}"
           \`\`\`
 
-          Or specify an editor directly (e.g., \`cli\`, \`vscode\`, \`cursor\`, \`zed\`, \`neovim\`, \`helix\`, \`emacs\`, \`sublime\`, \`kate\`):
+          _Listing 1. Choose targets in the interactive installer._
+
+          To skip the menu, choose \`cli\`, \`vscode\`, \`cursor\`, \`zed\`, \`neovim\`, \`helix\`, \`emacs\`, \`sublime\` or \`kate\` with \`--editor\`.
 
           \`\`\`bash
-          curl -fsSL https://raw.githubusercontent.com/flyingrobots/colorful-language/${GITHUB_REF_NAME}/scripts/install.sh | bash -s -- --editor vscode --version "${GITHUB_REF_NAME#v}"
+          bash install.sh --editor vscode --version "${version}"
           \`\`\`
+
+          _Listing 2. Request the VS Code extension along with the binaries._
+
+          For VS Code and Cursor, the installer runs \`code\` or \`cursor\` when available. If the command is missing, choose **Install from VSIX...** and select the saved file. For Zed, choose **Install Dev Extension** and select the staged source directory. For Neovim, Helix, Emacs, Sublime Text and Kate, apply the printed configuration yourself.
 
           ### Cargo (crates.io)
 
@@ -413,9 +419,9 @@ jobs:
 
           ### Editor packages in this release
 
-          - **VS Code / Cursor:** download \`colorful-language-${version}.vsix\` below and run \`code --install-extension colorful-language-${version}.vsix\` (or \`cursor --install-extension ...\`).
+          - **VS Code / Cursor:** download \`colorful-language-${version}.vsix\` below and run \`code --install-extension colorful-language-${version}.vsix\` or \`cursor --install-extension colorful-language-${version}.vsix\`.
           - **Zed:** download \`colorful-language-${GITHUB_REF_NAME}-zed-source.tar.gz\`, extract it, and install as a dev extension in Zed (\`zed: install dev extension\`).
-          - **Neovim, Helix, Emacs, Sublime, Kate:** install \`colorful-lsp\` and copy the LSP config from [\`editors/README.md\`](https://github.com/flyingrobots/colorful-language/blob/${GITHUB_REF_NAME}/editors/README.md) (or run \`scripts/install.sh --editor <name>\`).
+          - **Neovim, Helix, Emacs, Sublime, Kate:** install \`colorful-lsp\` and follow the [editor configuration instructions](https://github.com/flyingrobots/colorful-language/blob/${GITHUB_REF_NAME}/editors/README.md).
 
           ---
           EOF
@@ -445,3 +451,12 @@ jobs:
           node scripts/verify-editor-publication.mjs \
             --vsix "$vsix" \
             --version "$version"
+
+      - name: Request playground deployment
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=playground-release -f "client_payload[run_id]=$GITHUB_RUN_ID"; then
+            echo "::warning::Pages notification failed. After this release succeeds, run gh workflow run pages.yml --ref main."
+          fi
