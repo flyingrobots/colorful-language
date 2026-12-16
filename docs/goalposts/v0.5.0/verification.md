@@ -6,9 +6,9 @@ This record separates checks on a candidate from evidence that requires a public
 
 - Target version: `0.5.0`
 - Previous public tag: `v0.4.3`
-- Release phase: pre-publication.
+- Release phase: tagged.
 - Release preparation: [#503](https://github.com/flyingrobots/colorful-language/issues/503)
-- Annotated `v0.5.0` tag: unavailable.
+- Annotated `v0.5.0` tag: available.
 
 ## Pre-publication evidence
 
@@ -16,11 +16,11 @@ This record separates checks on a candidate from evidence that requires a public
 | --- | --- | --- |
 | Scope | `git log --first-parent v0.4.3..origin/main` | Reconciled against `d38ea1d366a97257e2777bd9ee51696b6a681199` on 2026-12-16. The 16 merged changes correspond to the must-ship rows in the [packet](release.md#scoped-slices). |
 | Versions | `bash scripts/release-profile-check.sh` and `node scripts/check-editor-version-policy.mjs` | Eight synchronized version sources and the same-minor server policy passed in rehearsal. |
-| Package admission | `bash scripts/release-prep.sh` | Passed on `0acba48` before the installer update on 2026-12-16, including all eight packaged crates and 80 validator mutations with no survivors. |
+| Package admission | `bash scripts/release-prep.sh` | Passed on `acd32d1` and again during final preflight. All eight packaged crates passed. Tests caught 63 validator mutations. The other 17 could not compile. |
 | Publication rehearsal | `cargo publish --dry-run -p colorful-core --locked` | Cargo verified the crate and aborted the upload as requested. Dependent packages use the local package witness until their dependencies exist on crates.io. |
-| Pull request | Required CI and review | Check the review and CI on the release PR linked from [#503](https://github.com/flyingrobots/colorful-language/issues/503). |
-| Final preflight | `bash scripts/release-preflight.sh v0.5.0` | Requires the merged candidate on clean, aligned main. |
-| Release workflow | Manual dry run on main | Pending on that exact commit. No publication authorized. |
+| Pull request | Required CI and review | [Release preparation](https://github.com/flyingrobots/colorful-language/pull/504) merged at `f2b5a1c`. [EXTERNAL] [#490](https://github.com/flyingrobots/colorful-language/pull/490) by @app/dependabot then updated the VS Code bundle to `semver` 7.8.6. [CI](https://github.com/flyingrobots/colorful-language/actions/runs/49861721124) and [Security](https://github.com/flyingrobots/colorful-language/actions/runs/49861721084) passed on the merge. |
+| Final preflight | `bash scripts/release-preflight.sh v0.5.0` | Passed on clean `main` at `ca4a812` on 2026-12-16. |
+| Release workflow | Manual dry run on main | All five jobs passed in [run 49862959607](https://github.com/flyingrobots/colorful-language/actions/runs/49862959607) at `ca4a812`. |
 
 _Table 1. Release gates in execution order._
 
