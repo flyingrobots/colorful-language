@@ -153,20 +153,21 @@ pub(super) fn refine_run(source: &str, tree: &Tree, tokens: &mut [Token]) {
     }
     let index = Index::build(source, tree);
     for pair in &index.pairs {
-        let [word, punctuation] = &index.leaves[pair.open + 1..pair.close] else {
+        let Some([open, word, punctuation, close]) = index.leaves.get(pair.open..=pair.close)
+        else {
             continue;
         };
-        let Some(token) = tokens.get_mut(pair.open + 1) else {
+        let Some(token) = pair.open.checked_add(1).and_then(|i| tokens.get_mut(i)) else {
             continue;
         };
         // Custom parsers can leave gaps. Verify the selected word and both edges.
         if token.class == PosClass::Content
             && word.cue.word
             && token.span == word.span
-            && word.span.start == index.leaves[pair.open].span.end
+            && word.span.start == open.span.end
             && word.span.end == punctuation.span.start
             && punctuation.bang
-            && punctuation.span.end == index.leaves[pair.close].span.start
+            && punctuation.span.end == close.span.start
             && word.span.slice(source).eq_ignore_ascii_case("run")
         {
             token.class = PosClass::Open(OpenClassKind::Verb);
