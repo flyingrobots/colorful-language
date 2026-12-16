@@ -43,8 +43,9 @@ Colorful currently uses:
 ```text
 release branch -> PR -> merge to main -> final preflight -> release dry run
 -> manual annotated tag -> tag workflow
--> native/editor build and attestation -> crates.io + editor publication
--> GitHub Release -> Zed registry PR -> public verification -> retrospective
+-> native/editor build and attestation -> crates.io publication
+-> GitHub Release with editor packages -> public VSIX verification
+-> Pages request -> public verification -> retrospective
 ```
 
 There is no autotag workflow yet. Manual tagging is the normal path for now, but it must not bypass failed gates. The tag must point at the reviewed `main` commit that passed release prep.
