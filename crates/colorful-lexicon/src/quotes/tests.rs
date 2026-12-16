@@ -1,11 +1,36 @@
 //! White-box checks for evidence and operation counts that public labels discard.
 use super::*;
-use colorful_core::{Parser, SyntacticRole::*};
-use colorful_parse::ProseParser;
+use colorful_core::{Node, Span, SyntacticRole::*};
 use decision::{Kind, Need, Outcome, Value};
 
+// The white-box fixtures use ASCII words and individual punctuation marks.
+// Parser integration lives in colorful-parse/tests/quoted_spans.rs.
+fn fixture_tree(source: &str) -> Tree {
+    let mut parts = Vec::new();
+    let mut chars = source.char_indices().peekable();
+    while let Some((start, c)) = chars.next() {
+        if c.is_whitespace() {
+            continue;
+        }
+        let word = c.is_ascii_alphabetic();
+        if word {
+            while chars.next_if(|(_, ch)| ch.is_ascii_alphabetic()).is_some() {}
+        }
+        let span = Span::new(start, chars.peek().map_or(source.len(), |&(i, _)| i));
+        parts.push(if word {
+            Node::Word { span }
+        } else {
+            Node::Punct { span }
+        });
+    }
+    Tree::document(vec![Node::Sentence {
+        span: Span::new(0, source.len()),
+        parts,
+    }])
+}
+
 fn analyze(source: &str, width: usize) -> Analysis {
-    Analysis::new(source, &ProseParser.parse(source), width)
+    Analysis::new(source, &fixture_tree(source), width)
 }
 
 fn first(analysis: &Analysis) -> &(View, Decision) {
@@ -133,7 +158,7 @@ fn eligibility_and_mate_identity_precede_display() {
     assert!(analysis.groups[0].is_none());
     assert!(analysis.groups[1].as_ref().unwrap().1.evidence.is_empty());
     assert!(analysis.spans().is_empty());
-    let index = Index::build("“a” “b”", &ProseParser.parse("“a” “b”"));
+    let index = Index::build("“a” “b”", &fixture_tree("“a” “b”"));
     assert_eq!(
         index.verified_span(0, 2),
         Some(colorful_core::Span::new(0, 7))
@@ -188,7 +213,6 @@ fn scaling_obeys_group_and_index_budgets() {
 
 #[test]
 fn malformed_or_non_document_trees_cannot_publish_spans() {
-    use colorful_core::{Node, Span, Tree};
     let source = "“a”";
     for parts in [
         vec![Node::Word {

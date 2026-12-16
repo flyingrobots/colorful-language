@@ -232,7 +232,6 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
 - **Delivered slice toward #175:** static WASM playground UI (`playground/`) using Vite, Vue, TypeScript, and `colorful.ir()` in a Web Worker [#461](https://github.com/flyingrobots/colorful-language/issues/461), plus Playwright headless browser conformance suite [#462](https://github.com/flyingrobots/colorful-language/issues/462), GitHub Pages deployment with `build.json` identity [#463](https://github.com/flyingrobots/colorful-language/issues/463), and expanded `colorful-lexicon` open-class coverage with deterministic morphology fallback [#468](https://github.com/flyingrobots/colorful-language/issues/468). Release `v0.4.3` prepared in [#470](https://github.com/flyingrobots/colorful-language/issues/470).
   <!-- roadmap-primary: delivered #461 #462 #463 #468 #470 -->
 - The playground displays bounded [quotation roles](docs/topics/open-class-pos/README.md#quoted-spans) alongside lexical classifications [#474](https://github.com/flyingrobots/colorful-language/issues/474).
-  <!-- roadmap-primary: delivered #474 -->
 - **Follow-up slices toward #175 (parked):** first-use study [#464](https://github.com/flyingrobots/colorful-language/issues/464), and `colorful-wasm` lint diagnostics export [#465](https://github.com/flyingrobots/colorful-language/issues/465).
   <!-- roadmap-primary: parked #464 #465 -->
 
