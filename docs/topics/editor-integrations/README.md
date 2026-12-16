@@ -90,7 +90,9 @@ Themes that do not style the custom token types distinctly may still need explic
 
 In a client that supports `textDocument/hover`, hover over a word or number to see its lexical class. When the surrounding prose supports [quotation roles](../open-class-pos/README.md#quoted-spans), a second line lists them. In `“Signalled” is orange.`, the hover over `Signalled` reads `Verb` followed by `Subject · Mention`. In `“Run!” shouted the guard.`, the hover over `Run` reads `Verb` followed by `Utterance`. Nested quotations contribute labels from the outside in, with each label shown once.
 
-The server advertises `hoverProvider` and returns plain text with the token’s half-open UTF-16 range. Punctuation, quotation marks, whitespace and excluded Markdown regions have no hover. The server returns `null` when the document is closed, exceeds the 5 MiB analysis limit or has no accepted analysis yet. A newer edit clears the old hover immediately. Older or repeated versions leave the current result intact.
+The server advertises `hoverProvider` and returns plain text with the token’s half-open UTF-16 range. Punctuation, quotation marks, whitespace and excluded Markdown regions have no hover. The server returns `null` when the document is closed, exceeds the 5 MiB analysis limit or has no accepted analysis yet.
+
+Hover also returns `null` while the server publishes diagnostics for that document. This keeps a queued edit or close from exposing the previous reading. A newer edit clears the old hover until the new analysis is ready. Older or repeated versions leave the current result intact.
 
 ## Boundaries
 

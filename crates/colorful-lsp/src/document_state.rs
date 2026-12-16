@@ -289,9 +289,10 @@ impl DocumentStore {
     }
 
     pub(crate) fn hover(&self, uri: &Url, position: Position) -> Option<Hover> {
-        // A position belongs to one snapshot. Edits clear the cache before
-        // scheduling work, so never carry a cursor over to a later generation.
         let state = self.documents.get(uri)?;
+        // A publisher can expose the cache while an edit or close waits.
+        // Never overtake that waiter or block with the map entry borrowed.
+        let _publication_guard = state.publication_gate.try_lock().ok()?;
         state.cached.as_ref()?.analysis.hover(position)
     }
 
