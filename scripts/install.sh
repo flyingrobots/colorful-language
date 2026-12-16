@@ -1,33 +1,34 @@
 #!/usr/bin/env bash
 # Interactive installer for colorful-language CLI, LSP, and editor integrations.
-set -euo pipefail
-
-REPO="${COLORFUL_REPO:-flyingrobots/colorful-language}"
-VERSION="${COLORFUL_VERSION:-0.4.3}"
-BIN_DIR="${COLORFUL_BIN_DIR:-"$HOME/.local/bin"}"
-EDITOR_CHOICE=""
+# Requires Bash 3.2+, curl, tar, cmp and sha256sum or shasum for release files.
+# Every target installs the binaries. A successful manual handoff exits zero.
+# Clean up private downloads on exit, retaining only the stated destinations.
 
 usage() {
   cat <<EOF
 Usage: install.sh [--version X.Y.Z] [--bin-dir DIR] [--editor CHOICE] [--help]
 
 Interactive single-entry installer for colorful-language.
-Choices for --editor:
+Every choice installs colorful and colorful-lsp. Choices for --editor:
   cli       Install colorful + colorful-lsp binaries only
-  vscode    Install colorful-lsp + VS Code extension (.vsix)
-  cursor    Install colorful-lsp + Cursor extension (.vsix)
-  zed       Install colorful-lsp + Zed dev extension source
+  vscode    Install via code or save the VSIX for manual installation
+  cursor    Install via cursor or save the VSIX for manual installation
+  zed       Stage Zed source for Install Dev Extension
   neovim    Install colorful-lsp + print Neovim (0.9+) Lua config
   helix     Install colorful-lsp + print Helix languages.toml config
   emacs     Install colorful-lsp + print Emacs Eglot config
   sublime   Install colorful-lsp + print Sublime Text LSP config
   kate      Install colorful-lsp + print Kate LSP config
+Defaults: COLORFUL_VERSION (0.4.3), COLORFUL_BIN_DIR (~/.local/bin).
+Set COLORFUL_NO_BIJOU=1 for the numbered menu. COLORFUL_REPO and
+COLORFUL_BASE_URL override the repository and release download URL.
+Downloads require matching .sha256 files. Setup errors exit nonzero.
 EOF
 }
 
 validate_editor_choice() {
   case "$1" in
-    cli|vscode|cursor|zed|neovim|helix|emacs|sublime|kate) return 0 ;;
+    cli | vscode | cursor | zed | neovim | helix | emacs | sublime | kate) return 0 ;;
     *)
       printf 'Unknown --editor choice: %s\n' "$1" >&2
       usage >&2
@@ -36,120 +37,127 @@ validate_editor_choice() {
   esac
 }
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --version)
-      VERSION="${2:?--version requires X.Y.Z}"
-      shift 2
-      ;;
-    --bin-dir)
-      BIN_DIR="${2:?--bin-dir requires DIR}"
-      shift 2
-      ;;
-    --editor)
-      EDITOR_CHOICE="${2:?--editor requires a choice}"
-      validate_editor_choice "$EDITOR_CHOICE"
-      shift 2
-      ;;
-    -h|--help)
-      usage
-      exit 0
-      ;;
-    *)
-      printf 'Unknown option: %s\n' "$1" >&2
-      usage >&2
-      exit 2
-      ;;
-  esac
-done
+parse_options() {
+  REPO="${COLORFUL_REPO:-flyingrobots/colorful-language}"
+  VERSION="${COLORFUL_VERSION:-0.4.3}"
+  BIN_DIR="${COLORFUL_BIN_DIR:-"$HOME/.local/bin"}"
+  EDITOR_CHOICE=""
 
-TAG="v${VERSION#v}"
-VER="${VERSION#v}"
-BASE_URL="${COLORFUL_BASE_URL:-"https://github.com/${REPO}/releases/download/${TAG}"}"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --version)
+        VERSION="${2:?--version requires X.Y.Z}"
+        shift 2
+        ;;
+      --bin-dir)
+        BIN_DIR="${2:?--bin-dir requires DIR}"
+        shift 2
+        ;;
+      --editor)
+        EDITOR_CHOICE="${2:?--editor requires a choice}"
+        validate_editor_choice "$EDITOR_CHOICE"
+        shift 2
+        ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      *)
+        printf 'Unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+    esac
+  done
+
+  TAG="v${VERSION#v}"
+  VER="${VERSION#v}"
+  BASE_URL="${COLORFUL_BASE_URL:-"https://github.com/${REPO}/releases/download/${TAG}"}"
+  if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'Expected a stable release version X.Y.Z.\n' >&2
+    return 2
+  fi
+}
 
 detect_target() {
   local os arch
   os="$(uname -s)"
   arch="$(uname -m)"
   case "${os}:${arch}" in
-    Darwin:arm64|Darwin:aarch64) printf 'aarch64-apple-darwin' ;;
-    Linux:x86_64|Linux:amd64)    printf 'x86_64-unknown-linux-gnu' ;;
-    *)                           printf '' ;;
+    Darwin:arm64 | Darwin:aarch64) printf 'aarch64-apple-darwin' ;;
+    Linux:x86_64 | Linux:amd64) printf 'x86_64-unknown-linux-gnu' ;;
+    *) printf '' ;;
   esac
 }
 
-binary_matches_version() {
-  local bin="$1"
-  local candidate=""
-  if [[ -x "${BIN_DIR}/${bin}" ]]; then
-    candidate="${BIN_DIR}/${bin}"
-  elif command -v "$bin" >/dev/null 2>&1; then
-    candidate="$(command -v "$bin")"
-  else
-    return 1
+# The wizard owns fd 3. Keep this private result separate from human output.
+report_result() {
+  if [[ "${COLORFUL_WIZARD_RESULT:-}" == 1 ]]; then
+    printf '%s\n' "$1" >&3
   fi
-  [[ "$("$candidate" --version 2>/dev/null || true)" == *"${VER}"* ]]
 }
 
-verify_sha256() {
-  local file="$1"
-  local sha_url="${2}.sha256"
-  local expected actual
-  local sha_file="${file}.sha256"
-  if ! curl -fsSL --connect-timeout 15 --max-time 60 "$sha_url" -o "$sha_file" 2>/dev/null; then
-    return 0
-  fi
-  expected="$(awk '{print $1}' "$sha_file")"
-  if [[ -z "$expected" ]]; then
-    return 0
-  fi
+sha256() {
+  local digest
   if command -v sha256sum >/dev/null 2>&1; then
-    actual="$(sha256sum "$file" | awk '{print $1}')"
+    digest="$(sha256sum <"$1")" || return 1
   elif command -v shasum >/dev/null 2>&1; then
-    actual="$(shasum -a 256 "$file" | awk '{print $1}')"
+    digest="$(shasum -a 256 <"$1")" || return 1
   else
-    return 0
-  fi
-  if [[ "$actual" != "$expected" ]]; then
-    printf 'SHA-256 mismatch for %s:\n  expected: %s\n  actual:   %s\n' "$file" "$expected" "$actual" >&2
+    printf 'SHA-256 verification requires sha256sum or shasum.\n' >&2
     return 1
   fi
-  printf 'Verified SHA-256 (%s)\n' "${actual:0:12}..."
+  digest="${digest%% *}"
+  [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || return 1
+  printf '%s' "$digest"
+}
+
+download_release_asset() {
+  local name="$1" file="$WORK_DIR/$1" url="$BASE_URL/$1" digest
+  printf 'Downloading %s...\n' "$url"
+  curl -fsSL --connect-timeout 15 --max-time 120 "$url" -o "$file" || return 1
+  if ! curl -fsSL --connect-timeout 15 --max-time 60 --max-filesize 4096 \
+    "$url.sha256" -o "$file.sha256"; then
+    printf 'Could not download the SHA-256 checksum for %s.\n' "$name" >&2
+    return 1
+  fi
+  # Compare the complete release record, including filename and final newline.
+  if ! digest="$(sha256 "$file")" ||
+    ! printf '%s  %s\n' "$digest" "$name" | cmp -s - "$file.sha256"; then
+    printf 'Invalid or mismatched SHA-256 checksum for %s.\n' "$name" >&2
+    return 1
+  fi
+  printf 'Verified SHA-256 (%s...)\n' "${digest:0:12}"
 }
 
 install_binaries() {
-  if binary_matches_version colorful \
-    && [[ -x "${BIN_DIR}/colorful-lsp" ]] \
-    && [[ -f "${BIN_DIR}/.colorful-version" ]] \
-    && [[ "$(cat "${BIN_DIR}/.colorful-version" 2>/dev/null || true)" == "$VER" ]]; then
-    printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "${BIN_DIR}/colorful"
+  local target archive source cargo_root bin_name current
+  if [[ -x "$BIN_DIR/colorful" && -x "$BIN_DIR/colorful-lsp" ]] &&
+    [[ -f "$BIN_DIR/.colorful-version" ]] &&
+    [[ "$(<"$BIN_DIR/.colorful-version")" == "$VER" ]] &&
+    current="$("$BIN_DIR/colorful" --version 2>/dev/null)" &&
+    [[ "$current" == "colorful $VER" ]]; then
+    printf 'colorful and colorful-lsp %s are already installed (%s).\n' "$VER" "$BIN_DIR/colorful"
     return 0
   fi
 
-  local target archive tmp installed_count=0
   target="$(detect_target)"
   mkdir -p "$BIN_DIR"
 
   if [[ -n "$target" ]]; then
     archive="colorful-language-${TAG}-${target}.tar.gz"
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' RETURN
-    printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
-    curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" -o "${tmp}/${archive}"
-    verify_sha256 "${tmp}/${archive}" "${BASE_URL}/${archive}"
-    tar -xzf "${tmp}/${archive}" -C "$tmp"
-    while IFS= read -r -d '' bin_path; do
-      install -m 0755 "$bin_path" "$BIN_DIR/"
-      installed_count=$((installed_count + 1))
-    done < <(find "$tmp" -type f \( -name colorful -o -name colorful-lsp \) -print0)
-    if (( installed_count < 2 )); then
-      printf 'Expected both colorful and colorful-lsp in %s (found %d)\n' "$archive" "$installed_count" >&2
+    download_release_asset "$archive"
+    tar -xzf "$WORK_DIR/$archive" -C "$WORK_DIR"
+    source="$WORK_DIR/${archive%.tar.gz}"
+    if [[ ! -d "$source" ]]; then
+      source="$WORK_DIR"
+    fi
+    if [[ ! -f "$source/colorful" || ! -f "$source/colorful-lsp" ]]; then
+      printf 'Expected both colorful and colorful-lsp in %s.\n' "$archive" >&2
       return 1
     fi
-    printf '%s\n' "$VER" > "${BIN_DIR}/.colorful-version"
-    printf 'Installed colorful and colorful-lsp to %s\n' "$BIN_DIR"
+    install -m 0755 "$source/colorful" "$source/colorful-lsp" "$BIN_DIR/"
   elif command -v cargo >/dev/null 2>&1; then
-    local cargo_root
     if [[ "$BIN_DIR" == */bin ]]; then
       cargo_root="${BIN_DIR%/bin}"
       [[ -n "$cargo_root" ]] || cargo_root="/"
@@ -165,56 +173,59 @@ install_binaries() {
         fi
       done
     fi
-    return 0
   else
     printf 'No prebuilt archive for %s/%s and cargo is not installed.\n' "$(uname -s)" "$(uname -m)" >&2
-    exit 1
+    return 1
   fi
+  if [[ ! -x "$BIN_DIR/colorful" || ! -x "$BIN_DIR/colorful-lsp" ]]; then
+    printf 'Expected colorful and colorful-lsp executables in %s.\n' "$BIN_DIR" >&2
+    return 1
+  fi
+  printf '%s\n' "$VER" >"$BIN_DIR/.colorful-version"
+  printf 'Installed colorful and colorful-lsp to %s\n' "$BIN_DIR"
 
   case ":${PATH}:" in
     *":${BIN_DIR}:"*) ;;
     *)
-      printf '\nAdd %s to your PATH:\n  export PATH="%s:$PATH"\n' "$BIN_DIR" "$BIN_DIR"
+      printf "\nAdd %s to your PATH:\n  export PATH=%q:\"\$PATH\"\n" "$BIN_DIR" "$BIN_DIR"
       ;;
   esac
 }
 
 install_vsix() {
-  local cli_cmd="$1"
-  local vsix="colorful-language-${VER}.vsix"
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' RETURN
-  printf 'Downloading %s...\n' "${BASE_URL}/${vsix}"
-  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${vsix}" -o "${tmp}/${vsix}"
-  verify_sha256 "${tmp}/${vsix}" "${BASE_URL}/${vsix}"
+  local cli_cmd="$1" label="$2" vsix="colorful-language-${VER}.vsix"
+  download_release_asset "$vsix"
   if command -v "$cli_cmd" >/dev/null 2>&1; then
     printf 'Installing %s via %s...\n' "$vsix" "$cli_cmd"
-    "$cli_cmd" --install-extension "${tmp}/${vsix}" </dev/null
+    local status
+    "$cli_cmd" --install-extension "$WORK_DIR/$vsix" </dev/null 3>&- || {
+      status=$?
+      printf '%s extension installation failed (exit %d).\n' "$label" "$status" >&2
+      return "$status"
+    }
+    printf '%s extension installed.\n' "$label"
+    report_result installed
   else
     local dest_dir="$HOME"
     if [[ -d "$HOME/Downloads" ]]; then
       dest_dir="$HOME/Downloads"
     fi
-    cp "${tmp}/${vsix}" "${dest_dir}/${vsix}"
-    printf '%s CLI not found on PATH. Downloaded VSIX to %s/%s — install manually via Extensions -> Install from VSIX...\n' "$cli_cmd" "$dest_dir" "$vsix"
+    cp "$WORK_DIR/$vsix" "$dest_dir/$vsix"
+    printf '%s CLI unavailable. %s VSIX saved for manual installation at %s/%s.\n' "$cli_cmd" "$label" "$dest_dir" "$vsix"
+    printf 'Choose Extensions -> Install from VSIX... and select that file.\n'
+    report_result saved
   fi
 }
 
 install_zed() {
   local archive="colorful-language-${TAG}-zed-source.tar.gz"
   local dest="${XDG_DATA_HOME:-"$HOME/.local/share"}/colorful-language/zed-${TAG}"
+  download_release_asset "$archive"
   mkdir -p "$dest"
-  printf 'Downloading %s...\n' "${BASE_URL}/${archive}"
-  local tmp_zed
-  tmp_zed="$(mktemp -d)"
-  trap 'rm -rf "$tmp_zed"' RETURN
-  curl -fsSL --connect-timeout 15 --max-time 120 "${BASE_URL}/${archive}" -o "${tmp_zed}/${archive}"
-  verify_sha256 "${tmp_zed}/${archive}" "${BASE_URL}/${archive}"
-  tar -xzf "${tmp_zed}/${archive}" -C "$dest" --strip-components=1
+  tar -xzf "$WORK_DIR/$archive" -C "$dest" --strip-components=1
   cat <<EOF
 
-Extracted Zed extension source to:
+Zed source staged at:
   ${dest}
 
 In Zed:
@@ -224,6 +235,7 @@ In Zed:
   4. Ensure semantic tokens are enabled in Zed settings.json:
      "semantic_tokens": "full"
 EOF
+  report_result staged
 }
 
 print_neovim() {
@@ -308,59 +320,80 @@ Add to Kate -> Settings -> LSP Client -> User Server Settings:
 EOF
 }
 
-run_bijou_wizard() {
-  local cache_dir wizard_script self_script
+install_target() {
+  validate_editor_choice "$EDITOR_CHOICE"
+  WORK_DIR="$(mktemp -d)"
+  trap 'rm -rf -- "${WORK_DIR:?}"' EXIT
+  install_binaries
+
+  case "$EDITOR_CHOICE" in
+    cli) report_result binaries ;;
+    vscode) install_vsix code 'VS Code' ;;
+    cursor) install_vsix cursor 'Cursor' ;;
+    zed) install_zed ;;
+    neovim | helix | emacs | sublime | kate)
+      "print_$EDITOR_CHOICE"
+      report_result config
+      ;;
+  esac
+}
+
+# A piped installer has no file to pass back to the wizard. Serialize just
+# these definitions so child targets use this installer, even for old tags.
+write_target_script() {
+  declare -f usage parse_options validate_editor_choice detect_target \
+    sha256 download_release_asset install_binaries install_vsix install_zed \
+    print_neovim print_helix print_emacs print_sublime print_kate \
+    report_result install_target || return 1
+  printf '%s\n' 'set -euo pipefail' 'parse_options "$@"' 'install_target'
+}
+
+prepare_wizard() {
+  local cache_dir script_dir="" ref digest=""
+  # Keep this pin in sync with scripts/install-wizard.mjs. The downloaded
+  # installer test exercises this pairing without trusting a second shell.
+  local wizard_sha256="0f3500e48b9e3f62be66846aeef57c1ebfded7835ad86a8a6bc1610c4df743b6"
   cache_dir="${XDG_CACHE_HOME:-"$HOME/.cache"}/colorful-language/installer"
-  mkdir -p "$cache_dir"
+  mkdir -p "$cache_dir" || return 1
+  WIZARD_DIR="$(mktemp -d "$cache_dir/run.XXXXXXXX")" || return 1
+  trap 'rm -rf -- "${WIZARD_DIR:?}"' EXIT
+
+  if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || return 1
+  fi
+  if [[ -n "$script_dir" && -f "$script_dir/install-wizard.mjs" ]]; then
+    cp "$script_dir/install-wizard.mjs" "$WIZARD_DIR/install-wizard.mjs" || return 1
+    digest="$(sha256 "$WIZARD_DIR/install-wizard.mjs")" || return 1
+  else
+    # The release tag may predate this wizard. Use only the pinned bytes.
+    for ref in "$TAG" main; do
+      if curl -fsSL --connect-timeout 15 --max-time 60 \
+        "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
+        -o "$WIZARD_DIR/install-wizard.mjs" 2>/dev/null &&
+        digest="$(sha256 "$WIZARD_DIR/install-wizard.mjs")" &&
+        [[ "$digest" == "$wizard_sha256" ]]; then
+        break
+      fi
+    done
+  fi
+  if [[ "$digest" != "$wizard_sha256" ]]; then
+    printf 'Could not verify the interactive wizard SHA-256 checksum.\n' >&2
+    return 1
+  fi
+  write_target_script >"$WIZARD_DIR/install.sh" || return 1
 
   if [[ ! -d "$cache_dir/node_modules/@flyingrobots/bijou-node" ]]; then
     printf 'Preparing interactive installer...\n' >&2
     if [[ ! -f "$cache_dir/package.json" ]]; then
-      printf '{"name":"colorful-installer","private":true,"type":"module"}\n' >"$cache_dir/package.json"
+      printf '{"name":"colorful-installer","private":true,"type":"module"}\n' >"$cache_dir/package.json" || return 1
     fi
     npm --prefix "$cache_dir" install --no-save --silent --no-audit --no-fund \
       "@flyingrobots/bijou@7.2.0" "@flyingrobots/bijou-node@7.2.0" >/dev/null 2>&1 || return 1
   fi
-
-  local script_dir=""
-  if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
-    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  fi
-
-  if [[ -n "$script_dir" && -f "$script_dir/install-wizard.mjs" ]]; then
-    cp "$script_dir/install-wizard.mjs" "$cache_dir/install-wizard.mjs"
-    wizard_script="$cache_dir/install-wizard.mjs"
-    self_script="$script_dir/$(basename "${BASH_SOURCE[0]}")"
-  else
-    local ref="$TAG"
-    if ! curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
-      -o "$cache_dir/install-wizard.mjs" 2>/dev/null; then
-      ref="main"
-      curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install-wizard.mjs" \
-        -o "$cache_dir/install-wizard.mjs" 2>/dev/null || return 1
-    fi
-    curl -fsSL "https://raw.githubusercontent.com/${REPO}/${ref}/scripts/install.sh" \
-      -o "$cache_dir/install.sh" 2>/dev/null || return 1
-    chmod +x "$cache_dir/install.sh"
-    wizard_script="$cache_dir/install-wizard.mjs"
-    self_script="$cache_dir/install.sh"
-  fi
-
-  exec node "$wizard_script" \
-    --version "$VER" \
-    --bin-dir "$BIN_DIR" \
-    --repo "$REPO" \
-    --install-sh "$self_script" </dev/tty
 }
 
-if [[ -z "$EDITOR_CHOICE" ]]; then
-  if [[ -z "${COLORFUL_NO_BIJOU:-}" ]] \
-    && command -v node >/dev/null 2>&1 \
-    && command -v npm >/dev/null 2>&1 \
-    && (: < /dev/tty) 2>/dev/null; then
-    run_bijou_wizard || printf 'Interactive wizard unavailable; falling back to numbered menu.\n' >&2
-  fi
-
+choose_target() {
+  local reply
   cat <<'EOF'
 Where do you want to install this thing?
   1) CLI + LSP only (colorful & colorful-lsp)
@@ -375,7 +408,7 @@ Where do you want to install this thing?
 EOF
   printf 'Choose [1-9]: '
   reply=""
-  if [[ -z "${BASH_SOURCE[0]:-}" ]] && (: < /dev/tty) 2>/dev/null; then
+  if [[ -z "${BASH_SOURCE[0]:-}" ]] && (: </dev/tty) 2>/dev/null; then
     read -r reply </dev/tty || true
   else
     read -r reply || true
@@ -395,19 +428,31 @@ EOF
       exit 2
       ;;
   esac
-fi
+}
 
-validate_editor_choice "$EDITOR_CHOICE"
-install_binaries
+main() {
+  set -euo pipefail
+  unset CDPATH WIZARD_DIR
+  parse_options "$@"
+  if [[ -z "$EDITOR_CHOICE" ]]; then
+    if [[ -z "${COLORFUL_NO_BIJOU:-}" ]] &&
+      command -v node >/dev/null 2>&1 &&
+      command -v npm >/dev/null 2>&1 &&
+      (: </dev/tty) 2>/dev/null; then
+      if prepare_wizard; then
+        node "$WIZARD_DIR/install-wizard.mjs" --version "$VER" \
+          --bin-dir "$BIN_DIR" --repo "$REPO" --install-sh "$WIZARD_DIR/install.sh" </dev/tty
+        return
+      fi
+      printf 'Interactive wizard unavailable. Falling back to numbered menu.\n' >&2
+      if [[ -n "${WIZARD_DIR:-}" ]]; then
+        rm -rf -- "${WIZARD_DIR:?}"
+        trap - EXIT
+      fi
+    fi
+    choose_target
+  fi
+  install_target
+}
 
-case "$EDITOR_CHOICE" in
-  cli)     ;;
-  vscode)  install_vsix code ;;
-  cursor)  install_vsix cursor ;;
-  zed)     install_zed ;;
-  neovim)  print_neovim ;;
-  helix)   print_helix ;;
-  emacs)   print_emacs ;;
-  sublime) print_sublime ;;
-  kate)    print_kate ;;
-esac
+main "$@"

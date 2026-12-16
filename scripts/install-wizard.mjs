@@ -152,7 +152,7 @@ function colorizeOutput(text, colorfulBin, useColor) {
 
 async function runTargetInstall({ installSh, opts, target, colorfulBin, useColor }) {
   const { spawn } = await import('node:child_process');
-  return new Promise((resolvePromise) => {
+  return new Promise((resolvePromise, reject) => {
     const child = spawn(
       'bash',
       [
@@ -165,8 +165,8 @@ async function runTargetInstall({ installSh, opts, target, colorfulBin, useColor
         String(target),
       ],
       {
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, COLORFUL_REPO: opts.repo },
+        stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
+        env: { ...process.env, COLORFUL_REPO: opts.repo, COLORFUL_WIZARD_RESULT: '1' },
       },
     );
 
@@ -179,8 +179,34 @@ async function runTargetInstall({ installSh, opts, target, colorfulBin, useColor
 
     child.stdout.on('data', (chunk) => writeColored(chunk, false));
     child.stderr.on('data', (chunk) => writeColored(chunk, true));
-    child.on('close', (code) => resolvePromise(code ?? 1));
+    // Only the shell's dedicated result channel counts. CLI output can contain
+    // arbitrary text and may be colorized or split across several chunks.
+    let result = '';
+    child.stdio[3].setEncoding('utf8').on('data', (chunk) => {
+      if (result.length < 64) result += chunk;
+    });
+    child.on('error', reject);
+    child.on('close', (code) => resolvePromise({ status: code ?? 1, result }));
   });
+}
+
+function describeResult({ label, value }, result) {
+  switch (value) {
+    case 'cli':
+      if (result === 'binaries\n') return 'CLI + LSP binaries available';
+      break;
+    case 'vscode':
+    case 'cursor':
+      if (result === 'installed\n') return `${label} extension installed`;
+      if (result === 'saved\n') return `${label} VSIX saved for manual installation`;
+      break;
+    case 'zed':
+      if (result === 'staged\n') return 'Zed source staged for Install Dev Extension';
+      break;
+    default:
+      if (result === 'config\n') return `${label} configuration printed`;
+  }
+  throw new Error(`Missing or invalid installer result for ${label}.`);
 }
 
 function statusBox(lines, borderHex, ctx) {
@@ -390,9 +416,9 @@ async function main() {
 
   const targetOptions = [
     { label: 'CLI + LSP', value: 'cli', description: colorProse('colorful + colorful-lsp binaries', useColor) },
-    { label: 'VS Code', value: 'vscode', description: colorProse('Install .vsix extension', useColor) },
-    { label: 'Cursor', value: 'cursor', description: colorProse('Install .vsix extension', useColor) },
-    { label: 'Zed', value: 'zed', description: colorProse('Install Zed dev extension source', useColor) },
+    { label: 'VS Code', value: 'vscode', description: colorProse('Install via code or save the VSIX', useColor) },
+    { label: 'Cursor', value: 'cursor', description: colorProse('Install via cursor or save the VSIX', useColor) },
+    { label: 'Zed', value: 'zed', description: colorProse('Stage Zed dev extension source', useColor) },
     { label: 'Neovim (0.9+)', value: 'neovim', description: colorProse('Print Lua config snippet', useColor) },
     { label: 'Helix', value: 'helix', description: colorProse('Print languages.toml snippet', useColor) },
     { label: 'Emacs (Eglot)', value: 'emacs', description: colorProse('Print Eglot config snippet', useColor) },
@@ -513,10 +539,15 @@ async function main() {
   }
 
   const colorfulBin = join(opts.binDir, 'colorful');
+  // The shell always installs or reuses both binaries, even when a user
+  // selects only editor targets.
+  const results = selected.includes('cli') ? [] : ['CLI + LSP binaries available'];
 
   for (const target of selected) {
-    ctx.io.write(`\x1b[36m▸\x1b[0m ${colorProse(`Installing ${target}…`, useColor)}\n`);
-    const status = await runTargetInstall({
+    const option = targetOptions.find((item) => item.value === target);
+    if (!option) throw new Error('Unknown installer target.');
+    ctx.io.write(`\x1b[36m▸\x1b[0m ${colorProse(`Preparing ${option.label}…`, useColor)}\n`);
+    const { status, result } = await runTargetInstall({
       installSh,
       opts,
       target,
@@ -527,20 +558,23 @@ async function main() {
     if (status !== 0) {
       ctx.io.write(
         '\n' +
-          statusBox([`Installer failed for ${target} (exit ${status}).`], '#ff5555', ctx) +
+          statusBox([`Installer failed for ${option.label} (exit ${status}).`], '#ff5555', ctx) +
           '\n',
       );
-      process.exit(status);
+      process.exitCode = status;
+      return;
     }
 
-    ctx.io.write(`\x1b[32m✔\x1b[0m ${colorProse(`${target} installed`, useColor)}\n\n`);
+    const message = describeResult(option, result);
+    results.push(message);
+    ctx.io.write(`\x1b[32m✔\x1b[0m ${colorProse(message, useColor)}\n\n`);
   }
 
   ctx.io.write(
     statusBox(
       [
-        `Colorful Language v${opts.version} is ready.`,
-        `Installed targets: ${selected.join(', ')}`,
+        `Setup results for Colorful Language v${opts.version}`,
+        ...results,
         `Run "colorful --help" to color prose in your terminal.`,
       ],
       '#97bc00',

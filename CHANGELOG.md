@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The installer now distinguishes installed VS Code and Cursor extensions from saved VSIX files, staged Zed source and printed editor configuration. It rejects release downloads without matching SHA-256 checksums ([#493](https://github.com/flyingrobots/colorful-language/issues/493)).
+
 - **Adjacent quoted sentence segmentation (`colorful-parse`).** `ProseParser` no longer absorbs an immediately adjacent opening quotation mark after a sentence-ending closing quote (`“One.”“Two.”`, `"One.""Two."`), while preserving nested straight closers (`"'Hi.'"`) and German-style low-opening quotations (`„Hi.“`) (#475).
 
 ### Changed

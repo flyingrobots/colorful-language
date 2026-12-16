@@ -37,9 +37,9 @@ chmod +x "$TMP/archive-src/colorful" "$TMP/archive-src/colorful-lsp"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 case "${OS}:${ARCH}" in
-  Darwin:arm64|Darwin:aarch64) TARGET="aarch64-apple-darwin" ;;
-  Linux:x86_64|Linux:amd64)    TARGET="x86_64-unknown-linux-gnu" ;;
-  *)                           TARGET="" ;;
+  Darwin:arm64 | Darwin:aarch64) TARGET="aarch64-apple-darwin" ;;
+  Linux:x86_64 | Linux:amd64) TARGET="x86_64-unknown-linux-gnu" ;;
+  *) TARGET="" ;;
 esac
 
 if [[ -n "$TARGET" ]]; then

@@ -183,7 +183,14 @@ for (const [target, asset] of [["cli", native], ["vscode", vsix], ["zed", zed]])
       const f = fixture(t);
       f.editor("code");
       const existing = join(f.bin, "colorful");
-      command(existing, "echo colorful 0.3.0");
+      if (target === "cli") {
+        command(existing, "echo colorful 0.3.0");
+      } else {
+        // Reach the editor download even when the verifier is unavailable.
+        command(existing, "echo colorful 0.4.3");
+        command(join(f.bin, "colorful-lsp"), "exit 0");
+        writeFileSync(join(f.bin, ".colorful-version"), "0.4.3\n");
+      }
       const working = readFileSync(existing, "utf8");
       const sidecar = join(f.home, asset + ".sha256");
       const record = readFileSync(sidecar, "utf8");
@@ -201,7 +208,7 @@ for (const [target, asset] of [["cli", native], ["vscode", vsix], ["zed", zed]])
       assert.equal(existsSync(f.editorLog), false);
       assert.equal(existsSync(f.saved), false);
       assert.equal(existsSync(f.staged), false);
-      if (target === "cli") assert.equal(readFileSync(existing, "utf8"), working);
+      assert.equal(readFileSync(existing, "utf8"), working);
     });
   }
 }
