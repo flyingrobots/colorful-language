@@ -129,6 +129,8 @@ test('a trap poisons the instance: every later call refuses with E_TRAPPED', asy
   for (const [label, call] of [
     ['ir', () => colorful.ir('doc')],
     ['irBytes', () => colorful.irBytes(new Uint8Array([0x61]))],
+    ['syntacticRoles', () => colorful.syntacticRoles('doc')],
+    ['syntacticRoles (invalid bytes)', () => colorful.syntacticRoles(Uint8Array.of(255))],
     ['version', () => colorful.version()],
     ['release', () => colorful.release()],
     ['memoryBytes', () => colorful.memoryBytes()],
@@ -164,4 +166,13 @@ test('POS-11j: an ABI v1 module without a role export still returns lexical byte
   const colorful = await instantiate(fixture());
   assert.deepEqual(colorful.syntacticRoles('doc'), []);
   assert.equal(colorful.ir('doc'), 'stdindoc');
+});
+
+test('POS-11v: legacy fallback rejects invalid bytes and the instance stays usable', async () => {
+  const colorful = await instantiate(fixture());
+  assert.throws(() => colorful.syntacticRoles(Uint8Array.of(255)), { code: 'E_INVALID_UTF8' });
+  assert.throws(() => colorful.syntacticRoles(null), { code: 'E_ARGUMENT' });
+  assert.throws(() => colorful.syntacticRoles('doc', null), { code: 'E_ARGUMENT' });
+  assert.deepEqual(colorful.syntacticRoles(Uint8Array.of(97)), []);
+  assert.equal(colorful.ir('ok'), 'stdinok');
 });

@@ -271,14 +271,30 @@ test('POS-11a: hover exposes quoted verbs and numeric roles from the worker', as
       await details.waitFor({ state: 'hidden', timeout: 4000 });
       return content;
     };
+    const checkEquivalent = async (examples) => {
+      for (const [surface, roles] of examples) {
+        const button = region.locator('button').filter({ hasText: new RegExp('^' + surface + '$') });
+        assert.ok((await button.getAttribute('aria-label')).includes(roles), surface);
+      }
+      await page.getByRole('tab', { name: /Text Equivalent/i }).click();
+      for (const [surface, roles, kind] of examples) {
+        const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: surface, exact: true }) });
+        const text = await row.innerText({ timeout: 4000 });
+        assert.ok(text.includes(roles), surface);
+        assert.match(text, kind);
+      }
+      await page.getByRole('tab', { name: /Highlighted/i }).click();
+    };
     await editor.fill(fixture);
     assert.match(await hover('Signalled', 'Subject · Mention'), /verb/i);
     assert.match(await hover('Run', 'Utterance'), /verb/i);
+    await checkEquivalent([['Signalled', 'Subject · Mention', /verb/i], ['Run', 'Utterance', /verb/i]]);
     await editor.fill('She said, “The word ‘runs’ has four letters.”');
     await hover('runs', 'Utterance · Mention');
     await hover('letters', 'Utterance');
     await editor.fill('“42” is a numeral.');
     assert.match(await hover('42', 'Subject · Mention'), /number/i);
+    await checkEquivalent([['42', 'Subject · Mention', /number/i]]);
   } finally {
     await page.close();
   }

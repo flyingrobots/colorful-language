@@ -32,7 +32,11 @@ test('POS-11j: projection agrees with exhaustive containment on small trees', ()
       const pair = (i, j, role) => span(quotes[i].byteRange.startUtf8, quotes[j].byteRange.endUtf8, role);
       const spans = Array.from({ length: depth }, (_, i) => pair(i, depth * 2 - i - 1, i % 2 ? 'MENTION' : 'UTTERANCE'));
       spans.push(pair(depth * 2, depth * 2 + 1, 'SUBJECT'));
-      const projected = projectTokens(text, analysis, spans);
+      const work = {};
+      const projected = projectTokens(text, analysis, spans, work);
+      assert.equal(work.depth, depth);
+      assert.equal(work.enters, spans.length);
+      assert.equal(work.exits, spans.length);
       for (const token of projected) {
         const { startUtf8, endUtf8 } = token.byteRange;
         assert.equal(token.surface, Buffer.from(text).subarray(startUtf8, endUtf8).toString());
@@ -92,6 +96,36 @@ test('POS-11l: each span is read a bounded number of times in a dense paragraph'
     const projected = projectTokens(text, { tokens }, spans);
     assert.ok(reads <= 2*n, n + ' spans required ' + reads + ' indexed reads');
     assert.equal(projected.filter(t => t.syntacticRoles.join() === 'Subject,Mention').length, n);
+  }
+});
+
+test('POS-11l: compiled scaling families bound token visits and frame operations', () => {
+  for (const n of [16, 32, 64, 128, 8192]) {
+    for (const [text, count, quoted] of [
+      ['“'.repeat(n), 0, []],
+      ['““””'.repeat(n), 0, []],
+      ['"a" and '.repeat(n) + '"b" are words.', n + 1, ['a', 'b']],
+      ['“Run” is a word. '.repeat(n), n, ['Run']],
+      ['“' + 'a'.repeat(n) + '” is a word.', 1, ['a'.repeat(n)]],
+    ]) {
+      const analysis = ir(text);
+      const spans = wasm.syntacticRoles(text);
+      assert.equal(spans.length, count);
+      const work = {};
+      const tokens = projectTokens(text, analysis, spans, work);
+      assert.deepEqual(work, {
+        mapped: analysis.tokens.length,
+        visited: count ? analysis.tokens.length : 0,
+        enters: count, exits: count, depth: count ? 1 : 0, labels: count ? 2 : 0,
+      });
+      let matches = 0;
+      for (const token of tokens) {
+        const member = quoted.includes(token.surface);
+        assert.deepEqual(token.syntacticRoles, member ? ['Subject', 'Mention'] : []);
+        if (member) matches++;
+      }
+      assert.equal(matches, count);
+    }
   }
 });
 

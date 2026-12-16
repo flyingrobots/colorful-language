@@ -124,6 +124,17 @@ fn candidate_sets_preserve_conflicts_and_ignore_rule_order() {
 }
 
 #[test]
+fn witnesses_retain_boundary_flags_even_when_readings_agree() {
+    let bang = analyze("She said, “Go!”", WIDTH);
+    let period = analyze("She said, “Go.”", WIDTH);
+    let (_, original) = first(&bang);
+    let (_, changed) = first(&period);
+    assert_eq!(original.roles(), [Utterance]);
+    assert_eq!(original.roles(), changed.roles());
+    assert_ne!(original.evidence, changed.evidence);
+}
+
+#[test]
 fn independent_support_survives_an_incomplete_count() {
     for (head, unit, complete) in [
         ("", "", 0),
