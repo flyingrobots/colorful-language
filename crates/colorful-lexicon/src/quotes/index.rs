@@ -97,13 +97,13 @@ fn leaves(source: &str, tree: &Tree, work: &mut Work) -> Vec<Leaf> {
     let mut end = 0;
     for sentence in sentences {
         let Node::Sentence { parts, .. } = sentence else {
-            continue;
+            return vec![];
         };
         for part in parts {
             let (span, word) = match part {
                 Node::Word { span } => (*span, true),
                 Node::Punct { span } => (*span, false),
-                _ => continue,
+                _ => return vec![],
             };
             let Some(gap) = source.get(end..span.start) else {
                 return vec![];
@@ -122,7 +122,7 @@ fn leaves(source: &str, tree: &Tree, work: &mut Work) -> Vec<Leaf> {
                 cue: Cue::new(text, word),
                 paragraph: paragraph(gap),
                 period: text.bytes().all(|b| b == b'.'),
-                bang: text == "!",
+                bang: !word && text == "!",
                 mark: if word { Mark::Ordinary } else { Mark::of(text) },
                 pair: None,
             });

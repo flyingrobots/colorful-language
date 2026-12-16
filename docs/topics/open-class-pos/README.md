@@ -70,6 +70,8 @@ The [English rules](../../design/rfc-0008-bounded-quote-annotation.md#english-cu
 
 ### Adapter contract
 
+Custom parsers must supply a document of sentences with only word and punctuation leaves. An unexpected node kind suppresses quotation roles for the entire document. For the quoted `Run!` correction, the word token must cover all three letters and touch both the opener and the exclamation mark. The exclamation mark must touch the closer.
+
 Call `Annotator::annotate_syntactic_roles(source, tree)` on the same input and parse tree as lexical annotation. The default implementation returns an empty vector. The contextual adapter emits one `SyntacticSpan` per supported pair in opener order. Each half-open UTF-8 range includes the delimiters. Roles contain `Subject` when supported, followed by at most one of `Mention` and `Utterance`.
 
 The optional WebAssembly export `colorful_syntactic_roles` returns a JSON array with `byteRange.startUtf8`, `byteRange.endUtf8` and uppercase `roles`. The loader’s `syntacticRoles(document, unitId)` returns an empty array for valid input when the export is absent. Invalid UTF-8 raises `E_INVALID_UTF8`. After a trap every call raises `E_TRAPPED`, including calls on older modules. Use the same document, unit and worker request for both results. The browser discards stale results together and ignores malformed span lists while retaining valid lexical output.
