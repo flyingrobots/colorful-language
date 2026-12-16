@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The public playground now deploys after a successful stable release. Its `build.json` records the tag, version and commit. Merging into `main` leaves the site unchanged ([#494](https://github.com/flyingrobots/colorful-language/issues/494)).
+
 - **Coverage floor carried forward from 0.4.0.** The versioned coverage policy in `.github/coverage-policy.json` is unchanged across the release boundary: exact uncovered-line ceilings ratchet the 94.00% measured baseline recorded for 0.4.0, under the same conservative 92% workspace line floor and the same CLI, LSP, and optional Vale process-transport floors. This entry records the baseline in force for work in progress; it is not a new measurement, and the figure moves only when `.github/coverage-policy.json` is updated through review.
 
 ## [0.4.3] - 2026-12-14

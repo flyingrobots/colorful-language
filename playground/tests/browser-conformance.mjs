@@ -253,6 +253,28 @@ test('DIST-11d: stale-result suppression in browser Web Worker never overwrites 
   await context.close();
 });
 
+test('REL-21e: the install dialog targets the loaded engine release', async () => {
+  const page = await browser.newPage();
+  try {
+    const { instantiate } = await import('../../crates/colorful-wasm/js/colorful-wasm.mjs');
+    const engine = await instantiate(readFileSync(join(distDir, 'colorful_wasm.wasm')));
+    const version = engine.version().trim().split(' ')[1];
+    assert.match(version, /^\d+\.\d+\.\d+$/);
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await page.locator('[aria-label="Grammatically highlighted prose"] button').first().waitFor({ timeout: 10000 });
+    await page.locator('header button[aria-haspopup="dialog"]').click({ timeout: 4000 });
+    const dialog = page.getByRole('dialog');
+    const [installer, cargo] = await dialog.locator('pre').allTextContents();
+    assert.ok(installer.includes(`/v${version}/scripts/install.sh`), installer);
+    assert.ok(installer.includes(`--version ${version}`), installer);
+    assert.ok(cargo.includes(`colorful-cli@${version} colorful-lsp@${version}`), cargo);
+    const release = dialog.locator('a[href*="/releases"]');
+    assert.equal(await release.getAttribute('href'), `https://github.com/flyingrobots/colorful-language/releases/tag/v${version}`);
+  } finally {
+    await page.close();
+  }
+});
+
 test('POS-11a: hover exposes quoted verbs and numeric roles from the worker', async () => {
   const page = await browser.newPage();
   try {
