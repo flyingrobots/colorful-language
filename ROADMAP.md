@@ -178,6 +178,9 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
 
 ### M3 — Distribution and editor proof
 
+- [#503](https://github.com/flyingrobots/colorful-language/issues/503) tracks preparation of v0.5.0, including installer verification against published and local artifacts.
+  <!-- roadmap-primary: active #503 -->
+
 **User job:** a user can install Colorful through a normal channel, verify what was installed, and reach the first useful editor result.
 
 - **Delivered foundation:** restore strict VS Code declaration checking, rationalize compatible Rust dependencies, and keep the supported VS Code dependency graph outside known high-severity advisory ranges ([#123](https://github.com/flyingrobots/colorful-language/issues/123), [#124](https://github.com/flyingrobots/colorful-language/issues/124), [#185](https://github.com/flyingrobots/colorful-language/issues/185)).
