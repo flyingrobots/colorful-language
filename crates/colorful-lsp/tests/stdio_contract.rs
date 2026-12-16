@@ -9,6 +9,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+#[path = "stdio/hover.rs"]
+mod hover;
+
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
 
 fn read_message(reader: &mut impl BufRead) -> io::Result<Option<Value>> {

@@ -235,6 +235,7 @@ Track order expresses evidence dependencies, not a ban on parallel work. The M0 
   <!-- roadmap-primary: delivered #461 #462 #463 #468 #470 -->
 - The public playground follows the latest successful stable release. Its build manifest records the release tag, version and commit [#494](https://github.com/flyingrobots/colorful-language/issues/494).
 - The playground displays bounded [quotation roles](docs/topics/open-class-pos/README.md#quoted-spans) alongside lexical classifications [#474](https://github.com/flyingrobots/colorful-language/issues/474).
+- [Editor hover](docs/topics/editor-integrations/README.md#hover) shows the same supported quotation roles alongside lexical classes in Plain Text and Markdown [#492](https://github.com/flyingrobots/colorful-language/issues/492).
 - **Follow-up slices toward #175 (parked):** first-use study [#464](https://github.com/flyingrobots/colorful-language/issues/464), and `colorful-wasm` lint diagnostics export [#465](https://github.com/flyingrobots/colorful-language/issues/465).
   <!-- roadmap-primary: parked #464 #465 -->
 

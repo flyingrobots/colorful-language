@@ -21,6 +21,12 @@ do
   fi
 done
 
+fixture=quoted-mention-vs-utterance.txt
+if ! cmp "crates/colorful-lexicon/fixtures/$fixture" "crates/colorful-lsp/tests/fixtures/$fixture"; then
+  printf 'refresh crates/colorful-lsp/tests/fixtures/%s from the lexicon fixture before packaging\n' "$fixture" >&2
+  exit 1
+fi
+
 packages=(
   colorful-core
   colorful-lexicon
@@ -33,7 +39,7 @@ packages=(
 )
 
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf -- "${work:?}"' EXIT
 
 target="$work/target"
 pkgroot="$work/packaged-workspace"
@@ -119,7 +125,7 @@ done
   for crate in "${packages[@]}"; do
     printf '"%s" = { path = "%s" }\n' "$crate" "${package_dirs[$crate]}"
   done
-} > "$pkgroot/Cargo.toml"
+} >"$pkgroot/Cargo.toml"
 
 # The packaged crates must be checked against the dependency graph the
 # repository reviewed, so the extracted workspace's lockfile has to stay

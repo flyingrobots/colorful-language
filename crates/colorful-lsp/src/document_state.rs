@@ -10,12 +10,15 @@ use colorful_lsp::{apply_change, DocumentAnalysis, DocumentFormat};
 use dashmap::DashMap;
 use ropey::Rope;
 use serde::Serialize;
-use tokio::sync::{watch, Mutex};
+use tokio::sync::watch;
 use tokio::time::Instant;
 use tower_lsp::lsp_types::{
-    Diagnostic, DiagnosticSeverity, NumberOrString, Position, Range, SemanticToken,
+    Diagnostic, DiagnosticSeverity, Hover, NumberOrString, Position, Range, SemanticToken,
     TextDocumentContentChangeEvent, Url,
 };
+
+mod publication_gate;
+use publication_gate::{PublicationGate, PublicationGates};
 
 pub(crate) const MAX_DOCUMENT_BYTES: usize = 5 * 1024 * 1024;
 
@@ -65,7 +68,7 @@ struct DocumentState {
     cached: Option<Arc<CachedAnalysis>>,
     cancellation: CancellationHandle,
     updates: watch::Sender<Option<Arc<CachedAnalysis>>>,
-    publication_gate: Arc<Mutex<()>>,
+    publication_gate: Arc<PublicationGate>,
 }
 
 struct WorkItem {
@@ -76,7 +79,7 @@ struct WorkItem {
     format: DocumentFormat,
     scheduled_at: Instant,
     cancellation: CancellationHandle,
-    publication_gate: Arc<Mutex<()>>,
+    publication_gate: Arc<PublicationGate>,
 }
 
 /// A fresh analysis that is safe to publish for one document generation.
@@ -154,6 +157,7 @@ struct DocumentMetrics {
 #[derive(Clone)]
 pub(crate) struct DocumentStore {
     documents: Arc<DashMap<Url, DocumentState>>,
+    publication_gates: PublicationGates,
     compute: AnalysisComputer,
     edit_debounce: Duration,
     max_document_bytes: usize,
@@ -168,6 +172,7 @@ impl DocumentStore {
     ) -> Self {
         Self {
             documents: Arc::new(DashMap::new()),
+            publication_gates: PublicationGates::default(),
             compute,
             edit_debounce,
             max_document_bytes,
@@ -183,14 +188,8 @@ impl DocumentStore {
         format: DocumentFormat,
         publisher: AnalysisPublisher,
     ) {
-        let previous_gate = self
-            .documents
-            .get(&uri)
-            .map(|state| Arc::clone(&state.publication_gate));
-        let _previous_publication_guard = match previous_gate {
-            Some(gate) => Some(gate.lock_owned().await),
-            None => None,
-        };
+        let publication_gate = self.publication_gates.for_uri(&uri);
+        let _publication_guard = publication_gate.lock().await;
 
         let cancellation = CancellationHandle::new();
         let (updates, _) = watch::channel(None);
@@ -202,7 +201,7 @@ impl DocumentStore {
             cached: None,
             cancellation: cancellation.clone(),
             updates,
-            publication_gate: Arc::new(Mutex::new(())),
+            publication_gate: Arc::clone(&publication_gate),
         };
         let work = WorkItem {
             uri: uri.clone(),
@@ -227,19 +226,17 @@ impl DocumentStore {
         changes: Vec<TextDocumentContentChangeEvent>,
         publisher: AnalysisPublisher,
     ) {
-        let Some(publication_gate) = self
-            .documents
-            .get(uri)
-            .map(|state| Arc::clone(&state.publication_gate))
-        else {
-            return;
-        };
+        let publication_gate = self.publication_gates.for_uri(uri);
         let _publication_guard = publication_gate.lock().await;
 
         let work = {
             let Some(mut state) = self.documents.get_mut(uri) else {
                 return;
             };
+            // Check the version against the document open at this turn.
+            if version <= state.version {
+                return;
+            }
             state.cancellation.cancel();
             for change in changes {
                 apply_change(&mut state.rope, change.range, &change.text);
@@ -268,18 +265,22 @@ impl DocumentStore {
         self.spawn_work(work, self.edit_debounce, publisher);
     }
 
-    pub(crate) async fn close(&self, uri: &Url) {
-        let Some(publication_gate) = self
-            .documents
-            .get(uri)
-            .map(|state| Arc::clone(&state.publication_gate))
-        else {
-            return;
-        };
+    pub(crate) async fn close(&self, uri: &Url, clear_diagnostics: impl Future<Output = ()>) {
+        let publication_gate = self.publication_gates.for_uri(uri);
         let _publication_guard = publication_gate.lock().await;
         if let Some((_, state)) = self.documents.remove(uri) {
             state.cancellation.cancel();
         }
+        // A reopen must not publish before the old diagnostics are cleared.
+        clear_diagnostics.await;
+    }
+
+    pub(crate) fn hover(&self, uri: &Url, position: Position) -> Option<Hover> {
+        let state = self.documents.get(uri)?;
+        // A publisher can expose the cache while an edit or close waits.
+        // Never overtake that waiter or block with the map entry borrowed.
+        let _publication_guard = state.publication_gate.try_lock().ok()?;
+        state.cached.as_ref()?.analysis.hover(position)
     }
 
     pub(crate) async fn semantic_tokens(&self, uri: &Url) -> Option<SemanticTokenSnapshot> {
@@ -462,6 +463,9 @@ fn failed_analysis() -> DocumentAnalysis {
         }],
     )
 }
+
+#[cfg(test)]
+mod hover_tests;
 
 #[cfg(test)]
 mod tests {
