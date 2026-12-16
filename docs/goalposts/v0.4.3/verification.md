@@ -6,7 +6,7 @@ This witness is append-only release evidence. A step is marked complete only aft
 
 - Target version: `0.4.3`
 - Previous public tag: `v0.4.2`
-- Release phase: verified.
+- Release phase: retrospected.
 - Release-preparation issue: [#470](https://github.com/flyingrobots/colorful-language/issues/470)
 - Annotated `v0.4.3` tag: available. Tag object `bd1be07b7897226092bae2415225b2ac226720a1` resolves to commit `e19c09f995640ade930c1277911d96efcc0aad78`.
 
@@ -47,4 +47,11 @@ Verification result: passed on 2026-12-16. Rollback result: passed on 2026-12-16
 
 ## Retrospective
 
-Evidence state: unavailable.
+Evidence state: completed.
+
+Retrospective status: completed on 2026-12-16.
+
+- Planned versus actual: The eight crates, three native archives, editor artifacts, formula and SBOMs shipped. The playground later moved ahead of this tag as changes landed on `main`. The VSIX and Zed source remained direct downloads.
+- Fallout: The public formula still names MIT. [Issue #495](https://github.com/flyingrobots/colorful-language/issues/495) corrects future generation. [Issue #494](https://github.com/flyingrobots/colorful-language/issues/494) ties the next site deployment to a verified release. Keep the current site live until that release.
+- Repeatable wins: Match attestations to the tag commit, test the local VSIX with an empty profile and reinstall the previous pair in that profile. A short profile path avoids the macOS socket limit that interrupted an initial test launch.
+- Next recommendation: Rehearse the candidate on each native runner and verify the deployed build manifest against the release after publication. Keep public tap and editor registry claims separate until those channels resolve.
