@@ -137,3 +137,34 @@ fn spanish_order() {
         }
     }
 }
+
+#[test]
+fn technical_clauses() {
+    assert_eq!(read("One test.").status, Status::Unsupported);
+    for (s,object) in [
+ ("taskalisk/taskalisk#664 provides directional matching.","directional matching"),
+ ("taskalisk/taskalisk#665 supplies the pre-start regression corpus and negative controls.","the pre-start regression corpus and negative controls"),
+ ("An expired failure log requires a fresh observation.","a fresh observation"),
+ ]{assert_eq!(labels(s,"Object"),[object]);}
+    let s = "A weak resemblance or low edge density alone never blocks a task.";
+    assert_eq!(labels(s, "Negation"), ["never blocks a task"]);
+}
+#[test]
+fn bounded_rules() {
+    use colorful_core::Span;
+    use colorful_lexicon::grammar::Rules;
+    for rules in ["", "S", "A B\nB A", "A b\nA b"] {
+        assert!(Rules::new(rules).is_none());
+    }
+    let rules = Rules::new("S S S\nS x").unwrap();
+    assert_eq!(
+        rules
+            .recognize(&[Span::new(1, 2), Span::new(0, 1)], |_, _| true)
+            .status,
+        Status::Unsupported
+    );
+    let spans: Vec<_> = (0..96).map(|i| Span::new(i, i + 1)).collect();
+    let limited = rules.recognize(&spans, |_, _| true);
+    assert_eq!(limited.status, Status::Limit);
+    assert!(limited.nodes.is_empty());
+}
