@@ -214,3 +214,5 @@ where plural nouns resemble third-person verbs.
 ### English ambiguity corpus
 
 - **POS-17** — *Oracle:* stable forests across five stress categories, with structural evidence for garden paths, nested relatives, shifts in lexical role, alternative attachments and scope. Record unsupported cases explicitly. *Evidence:* `stress_corpus`. *Status:* planned.
+
+- **POS-18** — *Oracle:* count full derivations over unique nodes, verify pending and completed paths, compare edits with fresh forests and check byte spans. Empty productions stay unsupported. Semantic role assignment stays outside the grammar. *Evidence:* `mechanics` tests and `mechanics.jsonl`. *Status:* planned.
