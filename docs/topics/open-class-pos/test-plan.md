@@ -124,3 +124,4 @@ establishes a real obligation.
 - **POS-12j** — *Requirement:* POS-12. *Oracle:* keep versioned names intact across internal periods and respect actual sentence boundaries. *Evidence:* `technical_boundaries`. *Status:* planned.
 - **POS-12k** — *Requirement:* POS-12. *Oracle:* periods end sentences at whitespace or EOF. Soft wraps and internal dots stay inside sentences. *Evidence:* `period_boundaries`. *Status:* planned.
 - **POS-12l** — *Requirement:* POS-12. *Oracle:* runs of sentence punctuation form one ending and stay outside the object. *Evidence:* `terminal_runs`. *Status:* planned.
+- **POS-12m** — *Requirement:* POS-12. *Oracle:* separate interrupted dialogue turns, retain closing quotes and keep lowercase speech tags attached. *Evidence:* `dialogue_turns`. *Status:* planned.
