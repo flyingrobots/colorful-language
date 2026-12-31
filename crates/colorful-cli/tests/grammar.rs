@@ -443,3 +443,24 @@ fn invented_verbs() {
         assert_ne!(read(s).status, Status::Parsed, "{s}");
     }
 }
+
+#[test]
+fn inflected_seed_entries() {
+    use colorful_lexicon::grammar::morphology::{analyze, Form};
+    for word in ["walks", "runs", "lived", "changed", "taken"] {
+        assert!(
+            !analyze(word).iter().any(|a| a.form == Form::Base),
+            "{word}"
+        );
+        assert_ne!(
+            read(&format!("James was about to {word}.")).status,
+            Status::Parsed
+        );
+    }
+    for word in ["walk", "run", "read", "change"] {
+        assert_eq!(
+            read(&format!("James was about to {word}.")).status,
+            Status::Parsed
+        );
+    }
+}
