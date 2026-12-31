@@ -206,3 +206,7 @@ The example does not learn or persist a dictionary. The rules cover
 ASCII words, approximate consonant doubling and a small irregular table.
 They can miss dialect variants and admit spurious guesses, especially
 where plural nouns resemble third-person verbs.
+
+### Attributive names and object relatives
+
+- **POS-16** — *Oracle:* the packed forest contains a connected reading of all eight Buffalo tokens with an omitted object relativizer, three place modifiers and two predicates. Compare ordinary explicit and implicit relatives, unchanged plurals and incomplete clauses. *Evidence:* `buffalo_reading`, `ordinary_relatives`. *Status:* planned.
