@@ -104,3 +104,16 @@ The [ratified inner reading](../../design/0008-bounded-quote-annotation.md#neste
 - Unlisted ordinary content words remain undifferentiated `Content` until a richer lexicon or broader contextual annotator covers them.
 - Packaged editor/theme evidence remains open in POS-9a.
 - Independent behavioral validation remains open in POS-10a; deterministic classification fixtures alone do not validate the user proposition.
+
+## Experimental clause grammar
+
+**POS-12** A versioned grammar consumes Colorful tokens, preserves competing
+readings and only refines highlighting after a complete bounded parse.
+The rules describe syntax. A downstream consumer decides whether the text
+establishes a real obligation.
+
+- **POS-12a** — *Requirement:* POS-12. *Oracle:* two clauses under a guard, with distinct subjects and predicate spans. *Evidence:* integration test `guard`. *Status:* planned.
+- **POS-12b** — *Requirement:* POS-12. *Oracle:* both telescope attachments survive, with shared leaves. *Evidence:* integration test `attachment`. *Status:* planned.
+- **POS-12c** — *Requirement:* POS-12. *Oracle:* preserve Unicode offsets, names and lexical ambiguity. *Evidence:* integration test `references`. *Status:* planned.
+- **POS-12d** — *Requirement:* POS-12. *Oracle:* unsupported and oversized input keeps existing colors. *Evidence:* integration test `fallback`. *Status:* planned.
+- **POS-12e** — *Requirement:* POS-12. *Oracle:* distinct scopes for negation, attribution, options and concessions. *Evidence:* integration test `operators`. *Status:* planned.
