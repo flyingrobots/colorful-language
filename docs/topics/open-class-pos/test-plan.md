@@ -122,3 +122,4 @@ establishes a real obligation.
 - **POS-12h** — *Requirement:* POS-12. *Oracle:* reject the fragment “One test.”, locate both technical objects, and preserve intervening negation. *Evidence:* `technical_clauses`. *Status:* planned.
 - **POS-12i** — *Requirement:* POS-12. *Oracle:* refused empty, cyclic and malformed grammar inputs yield no partial parse. *Evidence:* `bounded_rules`. *Status:* planned.
 - **POS-12j** — *Requirement:* POS-12. *Oracle:* keep versioned names intact across internal periods and respect actual sentence boundaries. *Evidence:* `technical_boundaries`. *Status:* planned.
+- **POS-12k** — *Requirement:* POS-12. *Oracle:* periods end sentences at whitespace or EOF. Soft wraps and internal dots stay inside sentences. *Evidence:* `period_boundaries`. *Status:* planned.
