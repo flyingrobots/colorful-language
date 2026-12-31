@@ -89,13 +89,32 @@ fn prepare(source: &str, tokens: &[Token]) -> Result<(Vec<Word>, bool), Status> 
         let is_ref = reference(span.slice(source)) || segments::artifact(span.slice(source));
         let span = if is_ref { span } else { t.span };
 
-        words.push(Word {
-            span,
-            text: span.slice(source).to_owned(),
-            class: t.class,
-            reference: is_ref,
-            forms: super::morphology::analyze(span.slice(source)),
-        });
+        // Split possessive clitics only in the grammar view. The caller's
+        // token stream and all offsets remain in the original UTF-8 source.
+        let text = span.slice(source);
+        let split = ["’s", "'s"]
+            .iter()
+            .find_map(|suffix| text.strip_suffix(suffix))
+            .filter(|stem| !stem.is_empty() && stem.chars().all(char::is_alphabetic));
+        let mut push = |span: Span| {
+            words.push(Word {
+                span,
+                text: span.slice(source).to_owned(),
+                class: t.class,
+                reference: is_ref,
+                forms: super::morphology::analyze(span.slice(source)),
+            })
+        };
+        if let Some(stem) = split {
+            let at = span.start + stem.len();
+            push(Span::new(span.start, at));
+            push(Span::new(at, span.end));
+        } else {
+            push(span);
+        }
+        if words.len() > 96 {
+            return Err(Status::Limit);
+        }
         i = if is_ref { last } else { i + 1 };
     }
     Ok((words, closed))

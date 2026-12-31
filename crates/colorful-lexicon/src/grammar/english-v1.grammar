@@ -69,3 +69,51 @@ NP name noun
 NP NP ObjectRelative
 ObjectRelative Subject transitive
 ObjectRelative that Subject transitive
+Sentence Clause semicolon Clause
+Sentence Temporal Clause
+Temporal until Clause
+NP NP ReducedRelative
+ReducedRelative participle PP
+NP Nominal
+Nominal det nominalized
+NP CoordinatedModifiers plural
+CoordinatedModifiers adjective and adjective
+ObjectRelative Subject is participle stranded
+NP NP SubjectRelative
+SubjectRelative that VP
+NP noun plural
+VP is AdjP
+AdjP adjective Infinitive
+Infinitive to infinitive
+VP modal be adjective
+NP Gerund
+Gerund progressive plural
+NP ModifiedPlural
+ModifiedPlural progressive plural
+VP perception BareComplement
+BareComplement pronoun infinitive
+Sentence CoordinatedFragment
+CoordinatedFragment WideModifier
+CoordinatedFragment LocalModifier and plural
+CoordinatedFragment CoordinatedFragment PP
+WideModifier adjective CoordinatedPlural
+CoordinatedPlural plural and plural
+LocalModifier adjective plural
+NP WideModifier
+NP LocalModifier and plural
+Sentence Clause and EllipsisClause
+EllipsisClause so aux Subject
+NP NP Extraction
+Extraction who Gap
+Gap Subject transitive
+Gap Subject reporting Gap
+Sentence modal Subject VP
+NP Possessive noun
+Possessive name clitic
+Possessive det adjective noun clitic
+NP NP Aside
+Aside dash adverb participle dash
+VP VP AdvP
+AdvP adverb
+NP plural noun noun
+NP det noun plural

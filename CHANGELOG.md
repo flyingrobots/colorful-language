@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The experimental grammar now handles object relatives, reduced relatives, possessives, unchanged plurals and competing modifier attachments.
+
 - The experimental English grammar recognizes possible inflections of unfamiliar verbs. Inspect candidate lemmas and forms with the grammar example’s `--forms` option.
 
 - Experimental opt-in clause parsing and highlighting in `colorful-lexicon`, with a `grammar` example for inspecting complete readings, unfinished alternatives, possible next terminals and source spans. Replay successive edits with `--edits` to inspect how many word columns the parser reuses.

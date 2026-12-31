@@ -9,7 +9,9 @@ use colorful_parse::ProseParser;
 fn read(s: &str) -> Forest {
     let tree = ProseParser::new().parse(s);
     let tokens = ContextualOpenClassAnnotator::default().annotate(s, &tree);
-    parse(s, &tokens)
+    let f = parse(s, &tokens);
+    mechanics::check_forest(&f, s);
+    f
 }
 fn labels<'a>(s: &'a str, label: &str) -> Vec<&'a str> {
     let f = read(s);

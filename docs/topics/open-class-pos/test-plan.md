@@ -213,6 +213,27 @@ where plural nouns resemble third-person verbs.
 
 ### English ambiguity corpus
 
-- **POS-17** — *Oracle:* stable forests across five stress categories, with structural evidence for garden paths, nested relatives, shifts in lexical role, alternative attachments and scope. Record unsupported cases explicitly. *Evidence:* `stress_corpus`. *Status:* planned.
+- **POS-17** — *Oracle:* stable forests across five stress categories, with structural evidence for garden paths, nested relatives, shifts in lexical role, alternative attachments and scope. Record unsupported cases explicitly. *Evidence:* `stress_corpus`. *Status:* implemented.
 
-- **POS-18** — *Oracle:* count full derivations over unique nodes, verify pending and completed paths, compare edits with fresh forests and check byte spans. Empty productions stay unsupported. Semantic role assignment stays outside the grammar. *Evidence:* `mechanics` tests and `mechanics.jsonl`. *Status:* planned.
+- **POS-18** — *Oracle:* count full derivations over unique nodes, verify pending and completed paths, compare edits with fresh forests and check byte spans. Empty productions stay unsupported. Semantic role assignment stays outside the grammar. *Evidence:* `mechanics` tests and `mechanics.jsonl`. *Status:* implemented.
+
+Run `cargo test --locked -p colorful-cli --test grammar`. The cases in
+`crates/colorful-cli/tests/grammar/stress.tsv` pair input with exact
+symbol and source text checks. Three recorded gaps return `Unsupported`:
+the long comparative conditional, punctuation-free repeated “that” and
+the quotation-dependent “had” sequence. Revisit their oracles when the
+grammar can analyze them. A matched span alone does not prove a preferred
+interpretation. The Buffalo test follows one connected derivation.
+
+The adjacent `mechanics.jsonl` cases count entire derivations by summing
+alternative families and multiplying child counts. One, two and three
+trailing prepositional phrases yield 2, 5 and 14 trees. These are counts
+under the pilot grammar, not general complexity bounds. The shared test
+helper checks distinct node keys, distinct child lists, UTF-8 boundaries,
+reachability and acyclicity, including nodes used by pending frames.
+
+The edit cases compare complete snapshots with fresh parses and check
+the internal structure of rebuilt suffixes after a byte shift. They do
+not require object identity across snapshots. The chicken case checks
+a single adjective phrase with an infinitive. No semantic role or
+coreference decision is part of the oracle.
