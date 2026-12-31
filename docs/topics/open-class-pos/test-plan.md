@@ -148,3 +148,8 @@ Whitespace or EOF can finish a punctuation run. Paragraph breaks can end
 interrupted dialogue. Lowercase continuations and a short list of English
 speech verbs after a single capitalized name are heuristics. A fragment
 can have the right boundaries and still return `Unsupported`.
+
+### Fragment readings
+
+- **POS-13a** — *Oracle:* complete and extendable readings coexist, partial paths preserve competing lexical roles and exclude dead productions. *Evidence:* `fragment_paths`, `complete_and_extendable`. *Status:* planned.
+- **POS-13b** — *Oracle:* a lowercase action after quoted dialogue ends at EOF, while a speech attribution stays attached. *Evidence:* `lowercase_action`. *Status:* planned.
