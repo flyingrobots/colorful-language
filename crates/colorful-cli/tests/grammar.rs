@@ -409,11 +409,17 @@ fn invented_verbs() {
         ("James was florping.", "progressive", "florping"),
         ("James had walked.", "participle", "walked"),
         ("James had taken the file.", "participle", "taken"),
+        ("The codexed repository arrived.", "modifier", "codexed"),
         ("The Codexed repository arrived.", "modifier", "Codexed"),
         ("The Codexes are ancient.", "noun", "Codexes"),
     ] {
         assert!(labels(s, role).contains(&word), "{s}");
-        if role != "noun" {
+        if role == "modifier" && word == "Codexed" {
+            assert!(labels(s, "name").contains(&word));
+            let baseline =
+                ContextualOpenClassAnnotator::default().annotate(s, &ProseParser::new().parse(s));
+            assert_eq!(tags(s)[1], baseline[1].class);
+        } else if role != "noun" {
             let at = s
                 .split_whitespace()
                 .position(|w| w.trim_end_matches('.') == word)
@@ -427,6 +433,7 @@ fn invented_verbs() {
         }
     }
     for s in [
+        "Two passages.",
         "James red.",
         "James bed.",
         "James had went.",
