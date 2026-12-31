@@ -52,6 +52,21 @@ fn main() -> io::Result<()> {
     io::stdin().read_to_string(&mut source)?;
     let tree = ProseParser::new().parse(&source);
     match mode.as_deref() {
+        Some("--profiles") => {
+            let tokens = ContextualOpenClassAnnotator::default().annotate(&source, &tree);
+            for p in colorful_lexicon::grammar::profiles(&source, &tokens) {
+                let candidates = p
+                    .candidates
+                    .iter()
+                    .map(|(span, label, origin)| json!([span.start, span.end, label, origin]))
+                    .collect::<Vec<_>>();
+                println!(
+                    "{}",
+                    json!({"start":p.span.start,"end":p.span.end,"status":format!("{:?}",p.forest.status),
+                    "tokens":p.raw_tokens,"words":p.words,"candidates":candidates,"limit":p.limit})
+                );
+            }
+        }
         Some("--forest") => {
             let tokens = ContextualOpenClassAnnotator::default().annotate(&source, &tree);
             for (span, f) in sentences(&source, &tokens) {
@@ -114,7 +129,7 @@ fn main() -> io::Result<()> {
         Some(_) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "usage: grammar [--forest|--edits|--forms]",
+                "usage: grammar [--forest|--edits|--forms|--profiles]",
             ))
         }
     }

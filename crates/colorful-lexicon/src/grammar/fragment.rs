@@ -18,6 +18,7 @@ pub struct FragmentParser {
     chart: Option<Chart<'static>>,
     words: Vec<Word>,
     reused: usize,
+    limit: Option<&'static str>,
 }
 impl FragmentParser {
     /// Number of unchanged word columns retained by the latest update.
@@ -28,10 +29,14 @@ impl FragmentParser {
 
     /// Analyze the edited fragment. The returned forest is an owned snapshot.
     pub fn update(&mut self, source: &str, tokens: &[Token]) -> Forest {
-        let (words, closed) = match prepare(source, tokens, &self.words) {
+        self.limit = None;
+        let (words, closed) = match prepare(source, tokens, &self.words, 96) {
             Ok(input) => input,
             Err(status) => {
                 *self = Self::default();
+                if status == Status::Limit {
+                    self.limit = Some(if tokens.len() > 96 { "tokens" } else { "words" });
+                }
                 return Forest::empty(status);
             }
         };
@@ -47,11 +52,12 @@ impl FragmentParser {
             words[i].candidates.contains_key(s)
         }) else {
             *self = Self::default();
+            self.limit = Some("primary_chart");
             return Forest::empty(Status::Limit);
         };
         if forest.status == Status::Unsupported {
             forest = chart
-                .recover(&words)
+                .recover(&words, &mut self.limit)
                 .unwrap_or_else(|| Forest::empty(Status::Limit));
         }
         for n in &mut forest.nodes {
@@ -67,8 +73,13 @@ impl FragmentParser {
     }
 }
 
-fn prepare(source: &str, tokens: &[Token], previous: &[Word]) -> Result<(Vec<Word>, bool), Status> {
-    if tokens.len() > 96 {
+fn prepare(
+    source: &str,
+    tokens: &[Token],
+    previous: &[Word],
+    max: usize,
+) -> Result<(Vec<Word>, bool), Status> {
+    if tokens.len() > max {
         return Err(Status::Limit);
     }
     let mut end = 0;
@@ -144,10 +155,60 @@ fn prepare(source: &str, tokens: &[Token], previous: &[Word]) -> Result<(Vec<Wor
         } else {
             push(span);
         }
-        if words.len() > 96 {
+        if words.len() > max {
             return Err(Status::Limit);
         }
         i = if is_ref { last } else { i + 1 };
     }
     Ok((words, closed))
+}
+
+/// Opt-in calibration snapshot. Over-limit candidates are a diagnostic
+/// replay only, never a request to run an oversized chart.
+pub struct Profile {
+    /// Segment byte bounds.
+    pub span: Span,
+    /// Token count before grouping references and stripping punctuation.
+    pub raw_tokens: usize,
+    /// Number of analyzed words, excluding final punctuation.
+    pub words: usize,
+    /// Offered word, terminal and lexical source triples.
+    pub candidates: Vec<(Span, &'static str, &'static str)>,
+    /// Phase that exhausted a bound, if any.
+    pub limit: Option<&'static str>,
+    /// Ordinary parser result.
+    pub forest: Forest,
+}
+
+/// Profile segments, limiting diagnostic relexing to 4096 tokens per unit.
+pub fn profiles<'a>(source: &'a str, tokens: &'a [Token]) -> impl Iterator<Item = Profile> + 'a {
+    segments::ranges(source, tokens).map(move |r| {
+        let tokens = &tokens[r];
+        let span = Span::new(tokens[0].span.start, tokens[tokens.len() - 1].span.end);
+        let mut parser = FragmentParser::default();
+        let forest = parser.update(source, tokens);
+        let words = if parser.limit.is_some() && parser.words.is_empty() {
+            prepare(source, tokens, &[], 4096)
+                .map(|(w, _)| w)
+                .unwrap_or_default()
+        } else {
+            parser.words
+        };
+        let candidates = words
+            .iter()
+            .flat_map(|w| {
+                w.candidates
+                    .iter()
+                    .map(|(&symbol, h)| (w.span, symbol, h.source))
+            })
+            .collect();
+        Profile {
+            span,
+            raw_tokens: tokens.len(),
+            words: words.len(),
+            candidates,
+            limit: parser.limit,
+            forest,
+        }
+    })
 }

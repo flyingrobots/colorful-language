@@ -16,7 +16,7 @@ pub(super) fn artifact(text: &str) -> bool {
                     .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
         })
 }
-fn ranges<'a>(s: &'a str, t: &'a [Token]) -> impl Iterator<Item = Range<usize>> + 'a {
+pub(super) fn ranges<'a>(s: &'a str, t: &'a [Token]) -> impl Iterator<Item = Range<usize>> + 'a {
     let mut end = 0;
     let valid = t.iter().all(|token| {
         let span = token.span;

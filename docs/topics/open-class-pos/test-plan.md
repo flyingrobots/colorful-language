@@ -285,3 +285,31 @@ one elliptical construction, without interpreting the possessor.
 - **POS-24** — *Oracle:* account for scanned candidates and terminal survival with exact source spans, expose the limit phase, and retain the ordinary parse result. *Evidence:* `calibration_profiles`. *Status:* planned.
 
 - **POS-25** — *Oracle:* score unique byte spans, count full packed derivations and alternative covers separately, and keep recovery gaps out of lexical counts. *Evidence:* `scripts/grammar-calibration.test.mjs`. *Status:* planned.
+
+Run `node --test scripts/grammar-calibration.test.mjs` to check the scorer.
+For local replay, build the grammar example and run
+`node scripts/grammar-calibration.mjs "$CORPUS"` from the repository root.
+The optional second argument selects the built example. The scorer
+requires the exact frozen source by SHA-256. The repository stores byte
+offsets and aggregate results only. The original segment boundaries
+must match. The example's `--profiles` mode emits pre-scan candidates
+by span, terminal and source. Segments over 96 tokens are measured
+separately up to 4096 tokens without running a larger chart.
+
+The v1 development sample includes all six inferred-only occurrences,
+40 distinct mixed texts spread across the inferred-token ratio,
+nine distinct dictionary-backed texts and 45 short partials.
+The latter were chosen by content hash from distinct single-line
+segments of 8–84 characters. One annotator labeled a preferred reading
+for clause, NP, VP and PP spans using absolute half-open UTF-8 offsets.
+Count overt subjects and complements, coordinated phrases and their
+members, and extended noun phrases with their modifiers. Treat compounds
+as units. Include imperative clauses with implicit subjects. Exclude
+outer punctuation and syntactic helper nodes.
+
+Score each unique symbol and byte interval anywhere in the retained
+forest once. Extra alternative spans count against precision. The
+sample was inspected during development. It is neither a held-out set
+nor an estimate of production accuracy. Full-corpus metrics report
+trees per complete parse, covers per partial parse, dictionary-backed
+complete parses per input segment and total limit events.

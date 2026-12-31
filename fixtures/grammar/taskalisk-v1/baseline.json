@@ -1,0 +1,28 @@
+{
+  "segments": 6479,
+  "statuses": {
+    "Unsupported": 386,
+    "Parsed": 274,
+    "Partial": 5788,
+    "Limit": 28,
+    "Prefix": 3
+  },
+  "evidence": {
+    "Mixed": 256,
+    "Dictionary": 12,
+    "Inferred": 6
+  },
+  "goldSegments": 100,
+  "counts": {
+    "tp": 278,
+    "fp": 339,
+    "fn": 209
+  },
+  "precision": 0.4505672609400324,
+  "recall": 0.5708418891170431,
+  "f1": 0.5036231884057971,
+  "meanTrees": 3.291970802919708,
+  "meanCovers": 2.868866620594333,
+  "dictionaryRate": 0.0018521376755672172,
+  "limits": 28
+}

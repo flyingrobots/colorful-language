@@ -77,7 +77,12 @@ fn cost(i: usize, chart: &Chart<'_>, memo: &mut [Option<usize>]) -> usize {
 }
 
 impl Chart<'_> {
-    pub(in crate::grammar) fn recover(&self, words: &[Word]) -> Option<Forest> {
+    pub(in crate::grammar) fn recover(
+        &self,
+        words: &[Word],
+        limit: &mut Option<&'static str>,
+    ) -> Option<Forest> {
+        *limit = Some("recovery_chart");
         let mut chart = Chart::new(self.rules);
         chart.spans.clone_from(&self.spans);
         chart.cols.push(Column::default());
@@ -102,10 +107,15 @@ impl Chart<'_> {
                 chart.nodes[id].lexical = words[start].candidates.get(label).cloned();
             }
         }
-        chart.cover()
+        *limit = Some("cover_steps");
+        let result = chart.cover(limit);
+        if result.is_some() {
+            *limit = None;
+        }
+        result
     }
 
-    fn cover(mut self) -> Option<Forest> {
+    fn cover(mut self, limit: &mut Option<&'static str>) -> Option<Forest> {
         let n = self.spans.len();
         let mut dp: Vec<Cover> = (0..=n).map(|_| Cover::default()).collect();
         let mut costs = vec![None; self.nodes.len()];
@@ -143,6 +153,7 @@ impl Chart<'_> {
                 path.reverse();
                 families.insert(path);
                 if families.len() > 256 {
+                    *limit = Some("cover_families");
                     return None;
                 }
                 continue;

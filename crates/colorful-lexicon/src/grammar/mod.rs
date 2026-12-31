@@ -119,7 +119,7 @@ pub fn parse(source: &str, tokens: &[Token]) -> Forest {
     FragmentParser::default().update(source, tokens)
 }
 mod fragment;
-pub use fragment::FragmentParser;
+pub use fragment::{profiles, FragmentParser, Profile};
 /// Optional annotation pass. Only unanimous terminal categories can change
 /// lexical colors. Preserve the original token spans, including in references.
 pub struct Grammar;
