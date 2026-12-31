@@ -1,0 +1,50 @@
+Sentence Guard
+Sentence Concession
+Sentence Compound
+Guard if Compound comma Compound
+Guard given Compound comma Compound
+Guard given that Compound comma Compound
+Guard Compound if Compound
+Concession although Compound comma Compound
+Compound Group
+Compound Alternative
+Compound Clause
+Group Clause and Compound
+Alternative Clause or Compound
+Clause Subject VP
+Subject NP
+Object NP
+VP verb
+VP verb Object
+VP verb PP
+VP VP PP
+VP modal VP
+VP Negation
+VP Speech
+VP Belief
+Negation aux not VP
+Negation never VP
+Negation cannot VP
+Speech said that Compound
+Belief believes that Compound
+NP reference
+NP name
+NP pronoun
+NP noun
+NP det noun
+NP det adjective noun
+NP det noun noun
+NP NP PP
+PP prep NP
+NP NP and NP
+NP NP or NP
+NP adjective noun
+NP adjective noun noun
+NP noun noun
+NP det adjective noun noun
+NP det adjective noun noun noun
+NP det adjective adjective noun
+NP det name noun
+NP name noun noun noun
+VP alone Negation
+NP artifact

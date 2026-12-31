@@ -112,17 +112,39 @@ readings and only refines highlighting after a complete bounded parse.
 The rules describe syntax. A downstream consumer decides whether the text
 establishes a real obligation.
 
-- **POS-12a** — *Requirement:* POS-12. *Oracle:* two clauses under a guard, with distinct subjects and predicate spans. *Evidence:* integration test `guard`. *Status:* planned.
-- **POS-12b** — *Requirement:* POS-12. *Oracle:* both telescope attachments survive, with shared leaves. *Evidence:* integration test `attachment`. *Status:* planned.
-- **POS-12c** — *Requirement:* POS-12. *Oracle:* preserve Unicode offsets, names and lexical ambiguity. *Evidence:* integration test `references`. *Status:* planned.
-- **POS-12d** — *Requirement:* POS-12. *Oracle:* unsupported and oversized input keeps existing colors. *Evidence:* integration test `fallback`. *Status:* planned.
-- **POS-12e** — *Requirement:* POS-12. *Oracle:* distinct scopes for negation, attribution, options and concessions. *Evidence:* integration test `operators`. *Status:* planned.
-- **POS-12f** — *Requirement:* POS-12. *Oracle:* one engine accepts the Spanish postnominal adjective fixture, rejects a reordered input under that grammar and returns original byte spans. *Evidence:* `spanish_order`. *Status:* planned.
-- **POS-12g** — *Requirement:* POS-12. *Oracle:* conflicting lexical readings retain the original color. *Evidence:* `disagreement_preserves_original_color`. *Status:* planned.
-- **POS-12h** — *Requirement:* POS-12. *Oracle:* reject the fragment “One test.”, locate both technical objects, and preserve intervening negation. *Evidence:* `technical_clauses`. *Status:* planned.
-- **POS-12i** — *Requirement:* POS-12. *Oracle:* refused empty, cyclic and malformed grammar inputs yield no partial parse. *Evidence:* `bounded_rules`. *Status:* planned.
-- **POS-12j** — *Requirement:* POS-12. *Oracle:* keep versioned names intact across internal periods and respect actual sentence boundaries. *Evidence:* `technical_boundaries`. *Status:* planned.
-- **POS-12k** — *Requirement:* POS-12. *Oracle:* periods end sentences at whitespace or EOF. Soft wraps and internal dots stay inside sentences. *Evidence:* `period_boundaries`. *Status:* planned.
-- **POS-12l** — *Requirement:* POS-12. *Oracle:* runs of sentence punctuation form one ending and stay outside the object. *Evidence:* `terminal_runs`. *Status:* planned.
-- **POS-12m** — *Requirement:* POS-12. *Oracle:* separate interrupted dialogue turns, retain closing quotes and keep lowercase speech tags attached. *Evidence:* `dialogue_turns`. *Status:* planned.
-- **POS-12n** — *Requirement:* POS-12. *Oracle:* distinguish capitalized actions from proper-name speech tags. *Evidence:* `dialogue_turns`. *Status:* planned.
+- **POS-12a** — *Requirement:* POS-12. *Oracle:* two clauses under a guard, with distinct subjects and predicate spans. *Evidence:* integration test `guard`. *Status:* implemented.
+- **POS-12b** — *Requirement:* POS-12. *Oracle:* both telescope attachments survive, with shared leaves. *Evidence:* integration test `attachment`. *Status:* implemented.
+- **POS-12c** — *Requirement:* POS-12. *Oracle:* preserve Unicode offsets, names and lexical ambiguity. *Evidence:* integration test `references`. *Status:* implemented.
+- **POS-12d** — *Requirement:* POS-12. *Oracle:* unsupported and oversized input keeps existing colors. *Evidence:* integration test `fallback`. *Status:* implemented.
+- **POS-12e** — *Requirement:* POS-12. *Oracle:* distinct scopes for negation, attribution, options and concessions. *Evidence:* integration test `operators`. *Status:* implemented.
+- **POS-12f** — *Requirement:* POS-12. *Oracle:* one engine accepts the Spanish postnominal adjective fixture, rejects a reordered input under that grammar and returns original byte spans. *Evidence:* `spanish_order`. *Status:* implemented.
+- **POS-12g** — *Requirement:* POS-12. *Oracle:* conflicting lexical readings retain the original color. *Evidence:* `disagreement_preserves_original_color`. *Status:* implemented.
+- **POS-12h** — *Requirement:* POS-12. *Oracle:* reject the fragment “One test.”, locate both technical objects, and preserve intervening negation. *Evidence:* `technical_clauses`. *Status:* implemented.
+- **POS-12i** — *Requirement:* POS-12. *Oracle:* refused empty, cyclic and malformed grammar inputs yield no partial parse. *Evidence:* `bounded_rules`. *Status:* implemented.
+- **POS-12j** — *Requirement:* POS-12. *Oracle:* keep versioned names intact across internal periods and respect actual sentence boundaries. *Evidence:* `technical_boundaries`. *Status:* implemented.
+- **POS-12k** — *Requirement:* POS-12. *Oracle:* periods end sentences at whitespace or EOF. Soft wraps and internal dots stay inside sentences. *Evidence:* `period_boundaries`. *Status:* implemented.
+- **POS-12l** — *Requirement:* POS-12. *Oracle:* runs of sentence punctuation form one ending and stay outside the object. *Evidence:* `terminal_runs`. *Status:* implemented.
+- **POS-12m** — *Requirement:* POS-12. *Oracle:* separate interrupted dialogue turns, retain closing quotes and keep lowercase speech tags attached. *Evidence:* `dialogue_turns`. *Status:* implemented.
+- **POS-12n** — *Requirement:* POS-12. *Oracle:* distinguish capitalized actions from proper-name speech tags. *Evidence:* `dialogue_turns`. *Status:* implemented.
+
+### Reproduce POS-12
+
+Run `cargo test --locked -p colorful-cli --test grammar` for the cases in
+`crates/colorful-cli/tests/grammar.rs`. To inspect a reading, run the example
+with a sentence on standard input. Omit `--forest` for ANSI highlighting.
+
+```sh
+printf '%s' 'A supplies the manifest!' | cargo run --locked -p colorful-cli --example grammar -- --forest
+```
+
+The example reports UTF-8 byte offsets and shared alternatives. The optional
+annotator keeps existing colors when readings disagree, the grammar lacks
+a complete reading or the parser reaches a limit. The English rules cover
+a small vocabulary. The Spanish test exercises a separate word order in the
+same chart parser. Neither test establishes dependency accuracy.
+
+The sentence tests check boundaries separately from clause recognition.
+Whitespace or EOF can finish a punctuation run. Paragraph breaks can end
+interrupted dialogue. Lowercase continuations and a short list of English
+speech verbs after a single capitalized name are heuristics. A fragment
+can have the right boundaries and still return `Unsupported`.

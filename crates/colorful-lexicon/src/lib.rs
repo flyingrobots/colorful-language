@@ -31,6 +31,7 @@ use colorful_core::{
 use colorful_core::{Token, Tree};
 use phf::phf_map;
 
+pub mod grammar;
 mod quotes;
 
 /// The closed-class word set. Each word is assigned to exactly one
