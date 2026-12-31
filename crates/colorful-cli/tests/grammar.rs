@@ -201,3 +201,17 @@ fn period_boundaries() {
         assert_eq!(units, [(first, Status::Parsed), (last, Status::Parsed)]);
     }
 }
+
+#[test]
+fn terminal_runs() {
+    for mark in ["...", "!", "?", "?!", "…", "!!", "。", "！", "？"] {
+        let part = format!("A supplies the manifest{mark}");
+        let s = format!("{part} {part}");
+        let tree = ProseParser::new().parse(&s);
+        let tokens = ContextualOpenClassAnnotator::default().annotate(&s, &tree);
+        let units: Vec<_> = colorful_lexicon::grammar::sentences(&s, &tokens)
+            .map(|(span, f)| (span.slice(&s), f.status))
+            .collect();
+        assert_eq!(units, [(part.as_str(), Status::Parsed); 2], "{mark}");
+    }
+}
