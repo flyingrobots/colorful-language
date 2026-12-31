@@ -313,3 +313,5 @@ sample was inspected during development. It is neither a held-out set
 nor an estimate of production accuracy. Full-corpus metrics report
 trees per complete parse, covers per partial parse, dictionary-backed
 complete parses per input segment and total limit events.
+
+- **POS-26** — *Oracle:* determiners retain their lexical roles in headings, and a preposition ending in “ing” cannot become a guessed progressive. *Evidence:* `function_word_controls`. *Status:* planned.
