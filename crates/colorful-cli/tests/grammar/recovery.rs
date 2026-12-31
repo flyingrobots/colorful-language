@@ -169,3 +169,31 @@ fn question_runs() {
     let s = "The dog chased ???";
     assert!(has(&read(s), s, "UnparsedSpan", "???"));
 }
+
+#[test]
+fn calibration_profiles() {
+    use colorful_lexicon::grammar::profiles;
+    for s in [
+        "The dog chased the cat.",
+        "The dog chased ??? in the park.",
+        "James florped.",
+        &"dog ".repeat(100),
+    ] {
+        let tokens =
+            ContextualOpenClassAnnotator::default().annotate(s, &ProseParser::new().parse(s));
+        let p = profiles(s, &tokens).next().unwrap();
+        assert_eq!(p.forest, read(s));
+        assert_eq!(p.raw_tokens, tokens.len());
+        assert_eq!(p.limit.is_some(), p.forest.status == Status::Limit);
+        if p.raw_tokens == 100 {
+            assert_eq!(p.words, 100);
+            assert_eq!(p.limit, Some("tokens"));
+        }
+        for n in p.forest.nodes.iter().filter(|n| n.lexical.is_some()) {
+            assert!(p
+                .candidates
+                .iter()
+                .any(|(span, label, _)| *span == n.span && *label == n.label));
+        }
+    }
+}
