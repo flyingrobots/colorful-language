@@ -279,3 +279,7 @@ known morphology. `Mixed` includes guessed readings. `Inferred` means
 all surviving terminal readings are guesses. None establish a factual
 claim. The ellipsis fixture retains two lexical readings of “Bill” under
 one elliptical construction, without interpreting the possessor.
+
+### Precision calibration
+
+- **POS-24** — *Oracle:* account for scanned candidates and terminal survival with exact source spans, expose the limit phase, and retain the ordinary parse result. *Evidence:* `calibration_profiles`. *Status:* planned.
