@@ -215,3 +215,32 @@ fn terminal_runs() {
         assert_eq!(units, [(part.as_str(), Status::Parsed); 2], "{mark}");
     }
 }
+
+#[test]
+fn dialogue_turns() {
+    for (s, expected) in [
+        (
+            "\"Look out-\"\n\n\"Not again!\"",
+            vec!["\"Look out-\"", "\"Not again!\""],
+        ),
+        (
+            "“Look out—”\n“Not again!” Next.",
+            vec!["“Look out—”", "“Not again!”", "Next."],
+        ),
+        (
+            "\"Not again!\" she said. Next.",
+            vec!["\"Not again!\" she said.", "Next."],
+        ),
+        (
+            "A well-known name. Next.",
+            vec!["A well-known name.", "Next."],
+        ),
+    ] {
+        let tree = ProseParser::new().parse(s);
+        let tokens = ContextualOpenClassAnnotator::default().annotate(s, &tree);
+        let actual: Vec<_> = colorful_lexicon::grammar::sentences(s, &tokens)
+            .map(|(span, _)| span.slice(s))
+            .collect();
+        assert_eq!(actual, expected);
+    }
+}
