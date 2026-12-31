@@ -1,0 +1,20 @@
+garden	reduced	ReducedRelative=raced past the barn|verb=fell	The horse raced past the barn fell.
+garden	nominal	Nominal=The old|verb=man	The old man the boat.
+garden	coordination	noun=complex|verb=houses|CoordinatedModifiers=married and single	The complex houses married and single soldiers and their families.
+garden	stranding	ObjectRelative=clothing is made of|verb=grows	The cotton clothing is made of grows in Mississippi.
+garden	mass	ObjectRelative=people eat|verb=accumulates	Fat people eat accumulates.
+garden	unmarked-boundary	Temporal=Until the police arrest|Subject=the drug dealers|verb=control	Until the police arrest the drug dealers control the street.
+embedding	nested	ObjectRelative=the cat the dog chased killed|ObjectRelative=the dog chased|verb=ate	The rat the cat the dog chased killed ate the malt.
+embedding	comparative	Unsupported	Anyone who feels that if so many more students whom we haven’t actually admitted are sitting in on the course than ones we have that the room had to be changed, then probably auditors will have to be excluded, is likely to agree that the curriculum needs revision.
+lexical	flies	VP=flies like an arrow|PP=like an arrow|Subject=fruit flies|VP=like a banana	Time flies like an arrow; fruit flies like a banana.
+lexical	police	ObjectRelative=police police|VP=police police	Police police police police police police.
+lexical	hyphen	Subject=Can-can can-can|VP=can can-can can-can	Can-can can-can can can-can can-can.
+lexical	unpunctuated	Unsupported	That that is is that that is not is not is that it it is.
+lexical	mention	Unsupported	James while John had had had had had had had had had had had a better effect on the teacher.
+attachment	telescope	NP=the man with the telescope|VP=saw the man	I saw the man with the telescope.
+attachment	control	AgentControl=ready to eat|PatientControl=ready to eat	The chicken is ready to eat.
+attachment	participial	Gerund=Flying planes|ModifiedPlural=Flying planes	Flying planes can be dangerous.
+attachment	perception	Object=her duck|BareComplement=her duck	We saw her duck.
+scope	distribution	WideModifier=Old men and women|LocalModifier=Old men	Old men and women.
+scope	ellipsis	EllipsisClause=so does Bill	John loves his mother and so does Bill.
+scope	extraction	Extraction=who John said Mary claimed Bill hit|Gap=Bill hit	I saw the man who John said Mary claimed Bill hit.

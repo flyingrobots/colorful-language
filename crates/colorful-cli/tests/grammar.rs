@@ -467,3 +467,6 @@ fn inflected_seed_entries() {
 
 #[path = "grammar/relatives.rs"]
 mod relatives;
+
+#[path = "grammar/stress.rs"]
+mod stress;
