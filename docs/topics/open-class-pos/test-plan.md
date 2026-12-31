@@ -117,3 +117,5 @@ establishes a real obligation.
 - **POS-12c** — *Requirement:* POS-12. *Oracle:* preserve Unicode offsets, names and lexical ambiguity. *Evidence:* integration test `references`. *Status:* planned.
 - **POS-12d** — *Requirement:* POS-12. *Oracle:* unsupported and oversized input keeps existing colors. *Evidence:* integration test `fallback`. *Status:* planned.
 - **POS-12e** — *Requirement:* POS-12. *Oracle:* distinct scopes for negation, attribution, options and concessions. *Evidence:* integration test `operators`. *Status:* planned.
+- **POS-12f** — *Requirement:* POS-12. *Oracle:* one engine accepts the Spanish postnominal adjective fixture, rejects a reordered input under that grammar and returns original byte spans. *Evidence:* `spanish_order`. *Status:* planned.
+- **POS-12g** — *Requirement:* POS-12. *Oracle:* conflicting lexical readings retain the original color. *Evidence:* `disagreement_preserves_original_color`. *Status:* planned.
