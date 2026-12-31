@@ -184,3 +184,7 @@ annotates the whole fragment again. The chart keeps the longest prefix
 whose text, spans, lexical classes and reference flags agree. It restores
 the resource budget at that boundary and rebuilds the suffix. Each result
 owns its snapshot. This exercise measures chart reuse only.
+
+### Productive English morphology
+
+- **POS-15** — *Oracle:* recover regular and irregular forms, retain tense ambiguity, and constrain invented verbs by clause position. Check short words and nonverbal controls. *Evidence:* `verb_forms`, `invented_verbs`. *Status:* planned.
