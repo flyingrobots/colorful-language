@@ -94,6 +94,7 @@ fn prepare(source: &str, tokens: &[Token]) -> Result<(Vec<Word>, bool), Status> 
             text: span.slice(source).to_owned(),
             class: t.class,
             reference: is_ref,
+            forms: super::morphology::analyze(span.slice(source)),
         });
         i = if is_ref { last } else { i + 1 };
     }

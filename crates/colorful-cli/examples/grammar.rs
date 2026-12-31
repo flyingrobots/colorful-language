@@ -10,6 +10,22 @@ use std::io::{self, BufRead, Read};
 
 fn main() -> io::Result<()> {
     let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("--forms") {
+        for line in io::stdin().lock().lines() {
+            for word in line?.split_whitespace() {
+                let forms = colorful_lexicon::grammar::morphology::analyze(word)
+                    .into_iter()
+                    .map(|a| {
+                        json!({
+                            "lemma": a.lemma, "form": format!("{:?}",a.form), "guessed": a.guessed
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                println!("{}", json!({"word":word,"forms":forms}));
+            }
+        }
+        return Ok(());
+    }
     if mode.as_deref() == Some("--edits") {
         let mut parser = FragmentParser::default();
         let annotator = ContextualOpenClassAnnotator::default();
@@ -86,7 +102,7 @@ fn main() -> io::Result<()> {
         Some(_) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "usage: grammar [--forest|--edits]",
+                "usage: grammar [--forest|--edits|--forms]",
             ))
         }
     }

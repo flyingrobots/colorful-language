@@ -187,6 +187,22 @@ owns its snapshot. This exercise measures chart reuse only.
 
 ### Productive English morphology
 
-- **POS-15** — *Oracle:* recover regular and irregular forms, retain tense ambiguity, and constrain invented verbs by clause position. Check short words and nonverbal controls. *Evidence:* `verb_forms`, `invented_verbs`. *Status:* planned.
-- **POS-15b** — *Oracle:* preserve the name reading of capitalized modifiers and reject quantity fragments as clauses. *Evidence:* `invented_verbs`. *Status:* planned.
-- **POS-15c** — *Oracle:* dictionary entries for conjugated verbs do not license spurious infinitives. *Evidence:* `inflected_seed_entries`. *Status:* planned.
+- **POS-15** — *Oracle:* recover regular and irregular forms, retain tense ambiguity, and constrain invented verbs by clause position. Check short words and nonverbal controls. *Evidence:* `verb_forms`, `invented_verbs`. *Status:* implemented.
+- **POS-15b** — *Oracle:* preserve the name reading of capitalized modifiers and reject quantity fragments as clauses. *Evidence:* `invented_verbs`. *Status:* implemented.
+- **POS-15c** — *Oracle:* dictionary entries for conjugated verbs do not license spurious infinitives. *Evidence:* `inflected_seed_entries`. *Status:* implemented.
+
+Inspect spelling evidence independently of clause recognition.
+
+```sh
+printf '%s\n' 'Codexed running studied taken walked' |
+  cargo run --locked -p colorful-cli --example grammar -- --forms
+```
+
+The optional English grammar tests candidate stems by inflecting them
+back to the observed spelling. Unknown candidates carry `guessed: true`.
+For example, both `codex` and `codexe` yield `codexed`. Both past tense
+and participle readings survive until the grammar constrains their role.
+The example does not learn or persist a dictionary. The rules cover
+ASCII words, approximate consonant doubling and a small irregular table.
+They can miss dialect variants and admit spurious guesses, especially
+where plural nouns resemble third-person verbs.

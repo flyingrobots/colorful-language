@@ -2,6 +2,8 @@
 //! Uppercase symbols in the grammar name productions. Lowercase symbols
 //! are lexical categories or literals. Each rule consumes at least one word.
 mod chart;
+pub mod morphology;
+use morphology::Form;
 mod segments;
 use super::ContextualOpenClassAnnotator;
 pub use chart::Rules;
@@ -80,8 +82,12 @@ struct Word {
     text: String,
     class: PosClass,
     reference: bool,
+    forms: Vec<morphology::Analysis>,
 }
 impl Word {
+    fn has(&self, form: Form) -> bool {
+        self.forms.iter().any(|a| a.form == form)
+    }
     fn matches(&self, s: &str) -> bool {
         if self.reference {
             return if self.text.contains('#') {
@@ -95,15 +101,25 @@ impl Word {
         match s {
             "reference" | "artifact" => false,
             "comma" => w == ",",
-            "progressive" => matches!(w, "running" | "walking"),
-            "participle" => matches!(w, "seen" | "built"),
-            "infinitive" => matches!(w, "run" | "walk" | "leave"),
+            "progressive" => self.has(Form::Progressive),
+            "participle" => self.has(Form::Participle),
+            "modifier" => self.has(Form::Participle) && w.ends_with("ed"),
+            "infinitive" => self.has(Form::Base),
             "name" if w == "james" => true,
             "name" => {
                 self.text.chars().next().is_some_and(char::is_uppercase)
                     && !matches!(
                         w,
                         "one"
+                            | "two"
+                            | "three"
+                            | "four"
+                            | "five"
+                            | "six"
+                            | "seven"
+                            | "eight"
+                            | "nine"
+                            | "ten"
                             | "i"
                             | "it"
                             | "she"
@@ -142,7 +158,13 @@ impl Word {
                 "with" | "from" | "through" | "in" | "on" | "before" | "after"
             ),
             "verb" if matches!(w, "was" | "about" | "to") => false,
-            "verb" if w == "ran" => true,
+            "verb" if self.has(Form::Past) || self.has(Form::Third) => true,
+            "verb"
+                if !self.has(Form::Base)
+                    && (self.has(Form::Participle) || self.has(Form::Progressive)) =>
+            {
+                false
+            }
             "verb" => {
                 self.class == PosClass::Open(Kind::Verb)
                     || matches!(
@@ -177,7 +199,12 @@ impl Word {
                             | "use"
                     )
             }
-            "noun" if w == "house" => true,
+            "noun"
+                if matches!(w, "house" | "repository")
+                    || self.has(Form::Third) && w.ends_with("es") =>
+            {
+                true
+            }
             "noun" => {
                 self.class == PosClass::Open(Kind::Noun)
                     || matches!(
@@ -240,7 +267,7 @@ impl Word {
                     )
             }
 
-            "adjective" if w == "happy" => true,
+            "adjective" if matches!(w, "happy" | "entire" | "ancient") => true,
             "adjective" => {
                 self.class == PosClass::Open(Kind::Adjective)
                     || matches!(
@@ -330,7 +357,7 @@ fn refine(source: &str, tokens: &mut [Token]) {
             "verb" | "was" | "infinitive" | "participle" | "progressive" => {
                 PosClass::Open(Kind::Verb)
             }
-            "adjective" => PosClass::Open(Kind::Adjective),
+            "adjective" | "modifier" => PosClass::Open(Kind::Adjective),
             _ => token.class,
         }
     }
