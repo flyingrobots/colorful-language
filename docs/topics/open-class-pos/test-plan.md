@@ -121,3 +121,4 @@ establishes a real obligation.
 - **POS-12g** — *Requirement:* POS-12. *Oracle:* conflicting lexical readings retain the original color. *Evidence:* `disagreement_preserves_original_color`. *Status:* planned.
 - **POS-12h** — *Requirement:* POS-12. *Oracle:* reject the fragment “One test.”, locate both technical objects, and preserve intervening negation. *Evidence:* `technical_clauses`. *Status:* planned.
 - **POS-12i** — *Requirement:* POS-12. *Oracle:* refused empty, cyclic and malformed grammar inputs yield no partial parse. *Evidence:* `bounded_rules`. *Status:* planned.
+- **POS-12j** — *Requirement:* POS-12. *Oracle:* keep versioned names intact across internal periods and respect actual sentence boundaries. *Evidence:* `technical_boundaries`. *Status:* planned.
