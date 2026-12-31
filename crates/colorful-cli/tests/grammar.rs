@@ -366,3 +366,73 @@ fn incremental_edits() {
     update(&"A and ".repeat(200));
     assert_eq!(update("James was"), 0);
 }
+
+#[test]
+fn verb_forms() {
+    use colorful_lexicon::grammar::morphology::{analyze, inflect, Form::*};
+    for (lemma, form, surface) in [
+        ("codex", Past, "codexed"),
+        ("codex", Participle, "codexed"),
+        ("codex", Third, "codexes"),
+        ("codex", Progressive, "codexing"),
+        ("study", Past, "studied"),
+        ("love", Progressive, "loving"),
+        ("stop", Past, "stopped"),
+        ("lie", Progressive, "lying"),
+        ("run", Past, "ran"),
+        ("see", Participle, "seen"),
+        ("take", Participle, "taken"),
+        ("go", Past, "went"),
+    ] {
+        assert_eq!(inflect(lemma, form).as_deref(), Some(surface));
+        assert!(
+            analyze(surface)
+                .iter()
+                .any(|a| a.lemma == lemma && a.form == form),
+            "{surface}"
+        );
+    }
+    for word in ["red", "bed", "seed", "repo#133", "123ed", "thing"] {
+        assert!(!analyze(word).iter().any(|a| a.guessed), "{word}");
+    }
+    assert!(analyze("Codexed")
+        .iter()
+        .any(|a| a.guessed && a.lemma == "codex"));
+}
+
+#[test]
+fn invented_verbs() {
+    for (s, role, word) in [
+        ("James Codexed the entire repository.", "verb", "Codexed"),
+        ("James florped the file.", "verb", "florped"),
+        ("James was Codexed.", "participle", "Codexed"),
+        ("James was florping.", "progressive", "florping"),
+        ("James had walked.", "participle", "walked"),
+        ("James had taken the file.", "participle", "taken"),
+        ("The Codexed repository arrived.", "modifier", "Codexed"),
+        ("The Codexes are ancient.", "noun", "Codexes"),
+    ] {
+        assert!(labels(s, role).contains(&word), "{s}");
+        if role != "noun" {
+            let at = s
+                .split_whitespace()
+                .position(|w| w.trim_end_matches('.') == word)
+                .unwrap();
+            let kind = if role == "modifier" {
+                K::Adjective
+            } else {
+                K::Verb
+            };
+            assert_eq!(tags(s)[at], PosClass::Open(kind), "{s}");
+        }
+    }
+    for s in [
+        "James red.",
+        "James bed.",
+        "James had went.",
+        "James taken.",
+        "James was ran.",
+    ] {
+        assert_ne!(read(s).status, Status::Parsed, "{s}");
+    }
+}
