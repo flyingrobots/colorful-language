@@ -212,3 +212,31 @@ fn function_word_controls() {
     assert!(has(&f, s, "prep", "during"));
     assert!(!has(&f, s, "progressive", "during"));
 }
+
+#[test]
+fn agreement_controls() {
+    for s in ["The dog run.", "The schema change."] {
+        assert_ne!(read(s).status, Status::Parsed, "{s}");
+    }
+    let mut parser = FragmentParser::default();
+    for s in [
+        "The dog runs.",
+        "The dogs run.",
+        "The police run.",
+        "The dog ran.",
+        "The dog can run.",
+        "The old man the boat.",
+        "The schema changes.",
+        "The dog read the book.",
+        "The dog run.",
+        "The men run.",
+    ] {
+        let tokens =
+            ContextualOpenClassAnnotator::default().annotate(s, &ProseParser::new().parse(s));
+        let f = parser.update(s, &tokens);
+        assert_eq!(f, read(s), "{s}");
+        if s != "The dog run." {
+            assert_eq!(f.status, Status::Parsed, "{s}");
+        }
+    }
+}
