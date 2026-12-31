@@ -168,3 +168,21 @@ fn bounded_rules() {
     assert_eq!(limited.status, Status::Limit);
     assert!(limited.nodes.is_empty());
 }
+
+#[test]
+fn technical_boundaries() {
+    let s="## Prerequisites\n\n- taskalisk/taskalisk#710 supplies taskalisk.observatory-impact/1.\n- repo#4 supplies the manifest.";
+    let tree = ProseParser::new().parse(s);
+    let tokens = ContextualOpenClassAnnotator::default().annotate(s, &tree);
+    let objects: Vec<_> = colorful_lexicon::grammar::sentences(s, &tokens)
+        .flat_map(|(_, f)| f.nodes)
+        .filter(|n| n.label == "Object")
+        .map(|n| n.span.slice(s))
+        .collect();
+    assert_eq!(objects, ["taskalisk.observatory-impact/1", "the manifest"]);
+    let tagged = Grammar.annotate(s, &tree);
+    assert!(tagged
+        .iter()
+        .filter(|t| t.span.slice(s) == "supplies")
+        .all(|t| t.class == PosClass::Open(K::Verb)));
+}
