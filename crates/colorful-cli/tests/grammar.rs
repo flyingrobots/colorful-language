@@ -219,6 +219,12 @@ fn terminal_runs() {
 #[test]
 fn dialogue_turns() {
     for (s, expected) in [
+        ("“Not again!” She ran.", vec!["“Not again!”", "She ran."]),
+        ("“Not again!” James said.", vec!["“Not again!” James said."]),
+        (
+            "“Not again!” James ran.",
+            vec!["“Not again!”", "James ran."],
+        ),
         (
             "\"Look out-\"\n\n\"Not again!\"",
             vec!["\"Look out-\"", "\"Not again!\""],
