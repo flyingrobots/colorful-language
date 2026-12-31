@@ -47,6 +47,9 @@ fn islands() {
     for bad in [
         "%island noun 10\nS noun",
         "%island Missing 1\nS noun",
+        "%island S 0\nS noun",
+        "%island S -1\nS noun",
+        "%island S 1\n%island S 2\nS noun",
         "%island S xyz\nS noun",
     ] {
         assert!(Rules::new(bad).is_none());
@@ -72,7 +75,10 @@ fn islands() {
     let s = "The dog chased ??? blork.";
     assert!(has(&read(s), s, "UnparsedSpan", "??? blork"));
     let s = "The dog chased ??? blorked snarps.";
-    assert!(has(&read(s), s, "VP", "blorked snarps"));
+    let tied = read(s);
+    assert!(has(&tied, s, "VP", "blorked snarps"));
+    assert!(has(&tied, s, "NP", "blorked snarps"));
+    assert_eq!(tied.nodes[tied.root.unwrap()].alternatives.len(), 2);
     assert_eq!(read("The dog chased blork.").status, Status::Parsed);
 }
 
@@ -98,4 +104,68 @@ fn reversible() {
             assert!(has(&f, s, "VP", "flies like an arrow"));
         }
     }
+}
+
+// Fixed seed keeps CI failures reproducible. Byte positions can hit a
+// continuation byte. Only apply valid UTF-8 replacements to Rust strings.
+#[test]
+fn edit_lifecycle() {
+    let mut seed = 0x5eed_19ab_u32;
+    let mut pick = |n: usize| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed as usize) % n
+    };
+    let mut inputs: Vec<String> = include_str!("stress.tsv")
+        .lines()
+        .map(|line| line.split('\t').next_back().unwrap().to_owned())
+        .collect();
+    inputs.extend(include_str!("mechanics.jsonl").lines().map(|line| {
+        serde_json::from_str::<serde_json::Value>(line).unwrap()["input"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    }));
+    inputs.push("James was about to".into());
+    let mut split_bytes = 0;
+    for mut s in inputs {
+        let mut parser = FragmentParser::default();
+        for step in 0..13 {
+            if step > 0 {
+                let byte = pick(s.len() + 1);
+                let mut start = byte;
+                while !s.is_char_boundary(start) {
+                    start -= 1;
+                }
+                split_bytes += usize::from(start != byte);
+                let mut end = if step % 3 == 1 {
+                    start
+                } else {
+                    (byte + 1 + pick(8)).min(s.len())
+                };
+                while !s.is_char_boundary(end) {
+                    end += 1;
+                }
+                let parts = [" ??? ", "ø", " the ", "咖啡", "’s", ".", " blorked ", "—"];
+                let replacement = if step % 3 == 2 {
+                    ""
+                } else {
+                    parts[pick(parts.len())]
+                };
+                s.replace_range(start..end, replacement);
+            }
+            let tokens =
+                ContextualOpenClassAnnotator::default().annotate(&s, &ProseParser::new().parse(&s));
+            assert_eq!(parser.update(&s, &tokens), read(&s), "step {step} {s}");
+        }
+    }
+    assert!(split_bytes > 0);
+}
+
+#[test]
+fn question_runs() {
+    let s = "What??? He ran.";
+    let tokens = ContextualOpenClassAnnotator::default().annotate(s, &ProseParser::new().parse(s));
+    assert_eq!(sentences(s, &tokens).count(), 2);
+    let s = "The dog chased ???";
+    assert!(has(&read(s), s, "UnparsedSpan", "???"));
 }

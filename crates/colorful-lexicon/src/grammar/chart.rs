@@ -1,6 +1,7 @@
 //! Earley recognition for non-nullable productions. Each complete symbol and
 //! token interval is interned once. Adding another family to an existing node
 //! requires no new completions because its parents already share the node.
+mod recovery;
 use super::{Forest, Pending, Reading, Status};
 use colorful_core::Span;
 use std::collections::{BTreeMap, BTreeSet};
@@ -91,6 +92,7 @@ impl<'a> Chart<'a> {
         *self.ids.entry(key).or_insert_with(|| {
             let id = self.nodes.len();
             self.nodes.push(Reading {
+                lexical: None,
                 label,
                 span: Span::new(self.spans[start].start, self.spans[end - 1].end),
                 alternatives: vec![],
@@ -119,7 +121,9 @@ impl<'a> Chart<'a> {
     // Complete a column before scanning the next word. No node in
     // a checkpoint can then refer to a later (possibly edited) column.
     fn close(&mut self, end: usize) -> Option<()> {
-        let mut k = 0;
+        self.close_from(end, 0)
+    }
+    fn close_from(&mut self, end: usize, mut k: usize) -> Option<()> {
         while let Some(item) = self.cols[end].items.get(k).cloned() {
             k += 1;
             match item.next(self.rules) {
@@ -155,21 +159,25 @@ impl<'a> Chart<'a> {
         self.budget = budget;
         self.steps = steps;
         for end in keep..spans.len() {
-            self.cols.push(Column::default());
-            for k in 0..self.cols[end].items.len() {
-                let item = &self.cols[end].items[k];
-                let Some(s) = item.next(self.rules) else {
-                    continue;
-                };
-                if !self.rules.heads.contains(s) && matches(end, s) {
-                    let item = item.clone();
-                    let id = self.intern((s, end, end + 1));
-                    self.add(end + 1, item.advance(id))?;
-                }
-            }
-            self.close(end + 1)?;
+            self.scan(end, &matches)?;
         }
         self.snapshot(open)
+    }
+    fn scan(&mut self, end: usize, matches: impl Fn(usize, &str) -> bool) -> Option<()> {
+        self.cols.push(Column::default());
+        for k in 0..self.cols[end].items.len() {
+            let item = &self.cols[end].items[k];
+            let Some(s) = item.next(self.rules) else {
+                continue;
+            };
+            if !self.rules.heads.contains(s) && matches(end, s) {
+                let item = item.clone();
+                let id = self.intern((s, end, end + 1));
+                self.add(end + 1, item.advance(id))?;
+            }
+        }
+        self.close(end + 1)?;
+        Some(())
     }
     fn snapshot(&self, open: bool) -> Option<Forest> {
         let mut steps = self.steps;
@@ -275,18 +283,30 @@ fn prune(
 pub struct Rules {
     productions: Vec<Rule>,
     heads: BTreeSet<Symbol>,
+    pub(super) terminals: BTreeSet<Symbol>,
+    islands: BTreeMap<Symbol, u16>,
 }
 impl Rules {
     /// Compile whitespace-separated productions, one per line. Refuse empty
     /// right-hand sides, duplicate productions and unary cycles.
     #[must_use]
     pub fn new(source: &'static str) -> Option<Self> {
+        let mut islands = BTreeMap::new();
         let mut productions = Vec::new();
         let mut heads = BTreeSet::new();
         let mut seen = BTreeSet::new();
         for line in source.lines().filter(|l| !l.trim().is_empty()) {
             let mut fields = line.split_whitespace();
             let head = fields.next()?;
+            if head == "%island" {
+                let name = fields.next()?;
+                let weight = fields.next()?.parse::<u16>().ok()?;
+                if weight == 0 || fields.next().is_some() || islands.insert(name, weight).is_some()
+                {
+                    return None;
+                }
+                continue;
+            }
             let tail: Vec<_> = fields.collect();
             if tail.is_empty()
                 || tail.len() > 16
@@ -344,7 +364,20 @@ impl Rules {
         });
         let first = productions.iter().position(|r| r.head == start)?;
         productions.swap(0, first);
-        Some(Self { productions, heads })
+        if islands.keys().any(|s| !productive.contains(s)) {
+            return None;
+        }
+        let terminals = productions
+            .iter()
+            .flat_map(|r| r.tail.iter().copied())
+            .filter(|s| !heads.contains(s))
+            .collect();
+        Some(Self {
+            productions,
+            heads,
+            terminals,
+            islands,
+        })
     }
     /// Parse ordered source spans with caller-supplied lexical candidates.
     /// No English tokenization or vocabulary is required.

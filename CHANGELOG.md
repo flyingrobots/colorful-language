@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Inspect unknown-word guesses, lexical sources and recovered fragments with the experimental grammar example. Its edit replay reports transitions between partial and complete parses.
+
 - The experimental grammar now handles object relatives, reduced relatives, possessives, unchanged plurals and competing modifier attachments.
 
 - The experimental English grammar recognizes possible inflections of unfamiliar verbs. Inspect candidate lemmas and forms with the grammar example’s `--forms` option.

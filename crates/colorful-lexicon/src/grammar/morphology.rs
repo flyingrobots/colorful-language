@@ -19,7 +19,7 @@ pub enum Form {
 use Form::{Base, Participle, Past, Progressive, Third};
 
 /// A possible analysis, independent of its syntactic role.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Analysis {
     /// Lowercase spelling.
     pub lemma: String,
@@ -297,8 +297,8 @@ pub(super) fn invariant_noun(word: &str) -> bool {
 pub(super) fn plural(word: &str) -> bool {
     invariant_noun(word)
         || [
-            "soldier", "family", "dealer", "fly", "plane", "relative", "ship", "bus", "driver",
-            "book", "buffalo", "dog", "cat", "bird",
+            "fox", "soldier", "family", "dealer", "fly", "plane", "relative", "ship", "bus",
+            "driver", "book", "buffalo", "dog", "cat", "bird",
         ]
         .iter()
         .any(|stem| inflect(stem, Third).as_deref() == Some(word))

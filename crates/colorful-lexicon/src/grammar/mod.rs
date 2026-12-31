@@ -2,6 +2,8 @@
 //! Uppercase symbols in the grammar name productions. Lowercase symbols
 //! are lexical categories or literals. Each rule consumes at least one word.
 mod chart;
+mod evidence;
+pub use evidence::LexicalHypothesis;
 pub mod morphology;
 use morphology::Form;
 mod segments;
@@ -23,12 +25,16 @@ pub enum Status {
     Prefix,
     /// No supported reading.
     Unsupported,
+    /// A synthetic fragment containing recovered islands.
+    Partial,
     /// A resource bound stopped analysis.
     Limit,
 }
 /// Shared packed node. Terminals have no alternatives.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reading {
+    /// Source of a scanned terminal.
+    pub lexical: Option<LexicalHypothesis>,
     /// Grammar symbol.
     pub label: &'static str,
     /// Absolute UTF-8 offsets, excluding final punctuation.
@@ -56,7 +62,7 @@ pub struct Pending {
 pub struct Forest {
     /// Whether a complete parse was found.
     pub status: Status,
-    /// Index of the Sentence node, when parsed.
+    /// Index of the Sentence or synthetic Fragment root.
     pub root: Option<usize>,
     /// Reachable nodes only.
     pub nodes: Vec<Reading>,
@@ -76,13 +82,14 @@ impl Forest {
         }
     }
 }
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 struct Word {
     span: Span,
     text: String,
     class: PosClass,
     reference: bool,
     forms: Vec<morphology::Analysis>,
+    candidates: std::collections::BTreeMap<&'static str, LexicalHypothesis>,
 }
 mod lexical;
 // Treat a qualified issue reference as a single noun phrase without
@@ -143,17 +150,10 @@ fn refine(source: &str, tokens: &mut [Token]) {
             .iter()
             .filter(|n| n.span == token.span && n.alternatives.is_empty());
         let Some(node) = labels.next() else { continue };
-        let role = |label: &str| match label {
-            "name" => PosClass::ProperNoun,
-            "noun" | "plural" => PosClass::Open(Kind::Noun),
-            "verb" | "transitive" | "was" | "infinitive" | "participle" | "progressive" => {
-                PosClass::Open(Kind::Verb)
-            }
-            "adjective" | "modifier" => PosClass::Open(Kind::Adjective),
-            _ => token.class,
+        let Some(proposed) = node.lexical.as_ref().map(|h| h.class) else {
+            continue;
         };
-        let proposed = role(node.label);
-        if labels.all(|n| role(n.label) == proposed) {
+        if labels.all(|n| n.lexical.as_ref().is_some_and(|h| h.class == proposed)) {
             token.class = proposed;
         }
     }

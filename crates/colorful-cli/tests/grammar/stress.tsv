@@ -5,12 +5,12 @@ garden	stranding	ObjectRelative=clothing is made of|verb=grows	The cotton clothi
 garden	mass	ObjectRelative=people eat|verb=accumulates	Fat people eat accumulates.
 garden	unmarked-boundary	Temporal=Until the police arrest|Subject=the drug dealers|verb=control	Until the police arrest the drug dealers control the street.
 embedding	nested	ObjectRelative=the cat the dog chased killed|ObjectRelative=the dog chased|verb=ate	The rat the cat the dog chased killed ate the malt.
-embedding	comparative	Unsupported	Anyone who feels that if so many more students whom we haven’t actually admitted are sitting in on the course than ones we have that the room had to be changed, then probably auditors will have to be excluded, is likely to agree that the curriculum needs revision.
+embedding	comparative	Partial	Anyone who feels that if so many more students whom we haven’t actually admitted are sitting in on the course than ones we have that the room had to be changed, then probably auditors will have to be excluded, is likely to agree that the curriculum needs revision.
 lexical	flies	VP=flies like an arrow|PP=like an arrow|Subject=fruit flies|VP=like a banana	Time flies like an arrow; fruit flies like a banana.
 lexical	police	ObjectRelative=police police|VP=police police	Police police police police police police.
 lexical	hyphen	Subject=Can-can can-can|VP=can can-can can-can	Can-can can-can can can-can can-can.
-lexical	unpunctuated	Unsupported	That that is is that that is not is not is that it it is.
-lexical	mention	Unsupported	James while John had had had had had had had had had had had a better effect on the teacher.
+lexical	unpunctuated	Partial	That that is is that that is not is not is that it it is.
+lexical	mention	Partial	James while John had had had had had had had had had had had a better effect on the teacher.
 attachment	telescope	NP=the man with the telescope|VP=saw the man	I saw the man with the telescope.
 attachment	control	Infinitive=to eat	The chicken is ready to eat.
 attachment	participial	Gerund=Flying planes|ModifiedPlural=Flying planes	Flying planes can be dangerous.

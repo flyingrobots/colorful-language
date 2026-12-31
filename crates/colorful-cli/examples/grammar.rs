@@ -1,7 +1,7 @@
 //! Render optional clause-aware ANSI highlighting, or print packed readings.
 use colorful_core::{Annotator, Parser};
 use colorful_lexicon::{
-    grammar::{sentences, FragmentParser, Grammar, VERSION},
+    grammar::{sentences, FragmentParser, Grammar, Status, VERSION},
     ContextualOpenClassAnnotator,
 };
 use colorful_parse::ProseParser;
@@ -27,6 +27,7 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
     if mode.as_deref() == Some("--edits") {
+        let mut previous = None;
         let mut parser = FragmentParser::default();
         let annotator = ContextualOpenClassAnnotator::default();
         for line in io::stdin().lock().lines() {
@@ -38,9 +39,12 @@ fn main() -> io::Result<()> {
                 json!({
                     "grammar": VERSION, "status": format!("{:?}", f.status),
                     "reused_words": parser.reused_words(), "expected": f.expected,
-                    "complete": f.root.is_some(), "pending_frames": f.pending.len()
+                    "complete": f.status==Status::Parsed, "previous_status": previous,
+                    "lexical_evidence": f.lexical_evidence(),
+                    "cover_recomputed": f.status==Status::Partial, "pending_frames": f.pending.len()
                 })
             );
+            previous = Some(format!("{:?}", f.status));
         }
         return Ok(());
     }
@@ -57,7 +61,12 @@ fn main() -> io::Result<()> {
                     .map(|n| {
                         json!({
                             "symbol": n.label, "start": n.span.start, "end": n.span.end,
-                            "children": n.alternatives
+                            "children": n.alternatives,
+                            "lexical_source": n.lexical.as_ref().map(|h|h.source),
+                            "lexical_rule": n.lexical.as_ref().map(|h|h.rule),
+                            "class": n.lexical.as_ref().map(|h|format!("{:?}",h.class)),
+                            "lemmas": n.lexical.as_ref().map(|h|&h.lemmas),
+                            "synthetic": matches!(n.label,"Fragment"|"UnparsedSpan")
                         })
                     })
                     .collect::<Vec<_>>();
@@ -76,7 +85,10 @@ fn main() -> io::Result<()> {
                     json!({
                         "grammar": VERSION, "status": format!("{:?}", f.status),
                         "start": span.start, "end": span.end, "root": f.root, "nodes": nodes,
-                        "expected": f.expected, "pending": pending
+                        "expected": f.expected, "pending": pending,
+                        "complete_root": f.root.filter(|_|f.status==Status::Parsed),
+                        "lexical_evidence": f.lexical_evidence(),
+                        "extendable": !f.expected.is_empty()
                     })
                 );
             }

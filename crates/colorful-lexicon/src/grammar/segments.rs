@@ -34,7 +34,9 @@ fn ranges<'a>(s: &'a str, t: &'a [Token]) -> impl Iterator<Item = Range<usize>> 
                 let Some(next) = t.get(cursor) else { break };
                 let tail = &s[span.end..];
                 let gap = &s[span.end..next.span.start];
-                let punctuation = terminal(span.slice(s)) && tail.starts_with(char::is_whitespace);
+                let punctuation = terminal(span.slice(s))
+                    && tail.starts_with(char::is_whitespace)
+                    && !placeholder(&s[..span.end]);
                 let block = gap.contains(['\n', '\r'])
                     && (gap.replace("\r\n", "\n").matches(['\n', '\r']).count() > 1
                         || matches!(next.span.slice(s), "-" | "#"));
@@ -117,4 +119,11 @@ fn named_speech_tag(after: &str) -> bool {
             "said" | "asked" | "replied" | "shouted" | "cried" | "whispered" | "yelled"
         )
     })
+}
+
+/// Detached triple question marks represent a missing piece of prose.
+pub(super) fn placeholder(before: &str) -> bool {
+    before
+        .strip_suffix("???")
+        .is_some_and(|p| p.is_empty() || p.ends_with(char::is_whitespace))
 }

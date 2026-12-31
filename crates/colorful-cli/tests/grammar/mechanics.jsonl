@@ -6,6 +6,6 @@
 {"name":"visiting","input":"Visiting relatives can be boring.","trees":2,"nodes":[["Gerund","Visiting relatives"],["ModifiedPlural","Visiting relatives"]]}
 {"name":"horse","input":"The horse raced past the barn fell.","trees":1,"nodes":[["ReducedRelative","raced past the barn"],["PP","past the barn"]]}
 {"name":"chicken","input":"The chicken is ready to eat.","trees":1,"nodes":[["Infinitive","to eat"]]}
-{"name":"ellipsis","input":"John loves his mother and so does Bill.","trees":1,"nodes":[["NP","his mother"],["EllipsisClause","so does Bill"]]}
+{"name":"ellipsis","input":"John loves his mother and so does Bill.","trees":2,"nodes":[["NP","his mother"],["EllipsisClause","so does Bill"]]}
 {"name":"one-pp","input":"I saw the man with the telescope.","trees":2,"nodes":[["NP","the man"],["PP","with the telescope"]]}
 {"name":"two-pp","input":"I saw the man in the park with the telescope.","trees":5,"nodes":[["NP","the man"],["PP","in the park"]]}

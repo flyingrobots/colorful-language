@@ -117,3 +117,13 @@ VP VP AdvP
 AdvP adverb
 NP plural noun noun
 NP det noun plural
+%island Clause 80
+%island VP 80
+%island NP 80
+%island PP 80
+%island AdjP 60
+%island AdvP 60
+%island Infinitive 60
+NP adjective adjective plural
+NP adjective plural
+NP det adjective plural

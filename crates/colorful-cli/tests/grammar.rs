@@ -142,7 +142,7 @@ fn spanish_order() {
 
 #[test]
 fn technical_clauses() {
-    assert_eq!(read("One test.").status, Status::Unsupported);
+    assert_eq!(read("One test.").status, Status::Partial);
     for (s,object) in [
  ("taskalisk/taskalisk#664 provides directional matching.","directional matching"),
  ("taskalisk/taskalisk#665 supplies the pre-start regression corpus and negative controls.","the pre-start regression corpus and negative controls"),
@@ -275,7 +275,7 @@ fn complete_and_extendable() {
             "{end}"
         );
     }
-    assert_eq!(read("James was about to.").status, Status::Unsupported);
+    assert_eq!(read("James was about to.").status, Status::Partial);
 }
 
 #[test]

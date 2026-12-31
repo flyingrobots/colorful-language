@@ -13,10 +13,10 @@ fn stress_corpus() {
         assert!(cases.insert((group, case)));
         let f = read(text);
         assert_eq!(f, read(text), "{case}");
-        if oracle == "Unsupported" {
+        if oracle == "Partial" {
             assert_eq!(
                 f.status,
-                Status::Unsupported,
+                Status::Partial,
                 "review newly supported case {case}"
             );
             continue;

@@ -219,7 +219,7 @@ where plural nouns resemble third-person verbs.
 
 Run `cargo test --locked -p colorful-cli --test grammar`. The cases in
 `crates/colorful-cli/tests/grammar/stress.tsv` pair input with exact
-symbol and source text checks. Three recorded gaps return `Unsupported`:
+symbol and source text checks. Three recorded gaps now return `Partial`:
 the long comparative conditional, punctuation-free repeated “that” and
 the quotation-dependent “had” sequence. Revisit their oracles when the
 grammar can analyze them. A matched span alone does not prove a preferred
@@ -243,4 +243,39 @@ coreference decision is part of the oracle.
 - **POS-19–21** — *Oracle:* ambiguous dictionary roles, unknown suffixes and default candidates survive on source-aligned leaves with provenance. Closed-class guesses are forbidden. *Evidence:* `evidence`.
 - **POS-22–23** — *Oracle:* recover a bounded cover with explicit gaps and retain equal covers. Assert fresh forest equivalence across edits, protected fast paths and grammar validation. *Evidence:* `islands`, `reversible`.
 
-*Status:* planned.
+*Status:* implemented.
+
+Run `cargo test --locked -p colorful-cli --test grammar`. The recovery tests
+include `question_runs` and `edit_lifecycle`. A fixed seed generates 12
+insertions, replacements or deletions per input. The test samples byte
+positions and expands edits to valid UTF-8 boundaries. Every snapshot,
+including the original, must match a fresh parse and pass the forest
+checks. This covers 32 inputs and 416 snapshots.
+
+```sh
+printf '%s\n' 'The dog chased ??? ??? in the park.' |
+  cargo run --locked -p colorful-cli --example grammar -- --forest
+```
+
+A detached `???` represents a gap. Attached punctuation still terminates
+a sentence. A failed normal parse starts a separate bounded chart at
+scan stalls. Each `%island` declaration names a productive nonterminal
+and a positive integer weight. Among discovered constituents the cover
+maximizes token coverage, minimizes inferred tokens and island count,
+then prefers the longest constituent and highest total weight. The cost
+of a constituent uses its least speculative derivation. The forest retains
+all readings within it. One guessed word cannot form its own island.
+
+A `Partial` root is a synthetic `Fragment` whose families list ordered
+islands and `UnparsedSpan` gaps. More than 256 tied families returns
+`Limit`. No eligible island gives `Unsupported`. The optional highlighter
+retains its baseline colors on partial input. Replacing a gap can restore
+a complete sentence without retaining the previous recovery chart.
+
+Check `complete_root` before treating a root as a sentence. Lexical
+evidence summarizes all retained terminal candidates, excluding gaps.
+`Dictionary` includes grammar vocabulary, recognized identifiers and
+known morphology. `Mixed` includes guessed readings. `Inferred` means
+all surviving terminal readings are guesses. None establish a factual
+claim. The ellipsis fixture retains two lexical readings of “Bill” under
+one elliptical construction, without interpreting the possessor.
