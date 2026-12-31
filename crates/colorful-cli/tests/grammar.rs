@@ -470,3 +470,6 @@ mod relatives;
 
 #[path = "grammar/stress.rs"]
 mod stress;
+
+#[path = "grammar/mechanics.rs"]
+mod mechanics;

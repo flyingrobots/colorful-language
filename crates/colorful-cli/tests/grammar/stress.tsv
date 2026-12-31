@@ -12,7 +12,7 @@ lexical	hyphen	Subject=Can-can can-can|VP=can can-can can-can	Can-can can-can ca
 lexical	unpunctuated	Unsupported	That that is is that that is not is not is that it it is.
 lexical	mention	Unsupported	James while John had had had had had had had had had had had a better effect on the teacher.
 attachment	telescope	NP=the man with the telescope|VP=saw the man	I saw the man with the telescope.
-attachment	control	AgentControl=ready to eat|PatientControl=ready to eat	The chicken is ready to eat.
+attachment	control	Infinitive=to eat	The chicken is ready to eat.
 attachment	participial	Gerund=Flying planes|ModifiedPlural=Flying planes	Flying planes can be dangerous.
 attachment	perception	Object=her duck|BareComplement=her duck	We saw her duck.
 scope	distribution	WideModifier=Old men and women|LocalModifier=Old men	Old men and women.

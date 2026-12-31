@@ -1,0 +1,9 @@
+{"name":"cascade","input":"I saw the man in the park with the telescope on the hill.","trees":14,"nodes":[["NP","the man"],["NP","the park"],["PP","on the hill"]]}
+{"name":"scope","input":"Young men and women with children from Seattle.","nodes":[["WideModifier","Young men and women"],["LocalModifier","Young men"],["PP","with children from Seattle"],["PP","from Seattle"]]}
+{"name":"modal","input":"Will Will will Will's will?","nodes":[["modal","Will"],["name","Will"],["verb","will"],["Possessive","Will's"],["noun","will"]]}
+{"name":"ships","input":"Ships ship shipping ships.","nodes":[["Subject","Ships"],["Object","shipping ships"],["Subject","Ships ship shipping"],["VP","ships"]]}
+{"name":"utf8","input":"The naïve café’s façade—once admired—fell.","nodes":[["noun","café"],["clitic","’s"],["noun","façade"],["Aside","—once admired—"]]}
+{"name":"visiting","input":"Visiting relatives can be boring.","trees":2,"nodes":[["Gerund","Visiting relatives"],["ModifiedPlural","Visiting relatives"]]}
+{"name":"horse","input":"The horse raced past the barn fell.","trees":1,"nodes":[["ReducedRelative","raced past the barn"],["PP","past the barn"]]}
+{"name":"chicken","input":"The chicken is ready to eat.","trees":1,"nodes":[["Infinitive","to eat"]]}
+{"name":"ellipsis","input":"John loves his mother and so does Bill.","trees":1,"nodes":[["NP","his mother"],["EllipsisClause","so does Bill"]]}
