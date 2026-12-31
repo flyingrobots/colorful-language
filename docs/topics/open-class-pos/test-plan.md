@@ -189,3 +189,4 @@ owns its snapshot. This exercise measures chart reuse only.
 
 - **POS-15** — *Oracle:* recover regular and irregular forms, retain tense ambiguity, and constrain invented verbs by clause position. Check short words and nonverbal controls. *Evidence:* `verb_forms`, `invented_verbs`. *Status:* planned.
 - **POS-15b** — *Oracle:* preserve the name reading of capitalized modifiers and reject quantity fragments as clauses. *Evidence:* `invented_verbs`. *Status:* planned.
+- **POS-15c** — *Oracle:* dictionary entries for conjugated verbs do not license spurious infinitives. *Evidence:* `inflected_seed_entries`. *Status:* planned.
