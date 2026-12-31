@@ -250,3 +250,61 @@ fn dialogue_turns() {
         assert_eq!(actual, expected);
     }
 }
+
+#[test]
+fn complete_and_extendable() {
+    let f = read("James was");
+    assert_eq!(f.status, Status::Parsed);
+    for label in ["Ellipsis", "Existential"] {
+        assert!(f.nodes.iter().any(|n| n.label == label));
+    }
+    for next in ["adjective", "progressive", "participle", "prep", "about"] {
+        assert!(f.expected.contains(&next), "{next}");
+    }
+    assert!(read("james was.").expected.is_empty());
+    let unfinished = read("james was about to");
+    assert_eq!(unfinished.status, Status::Prefix);
+    assert_eq!(unfinished.expected, ["infinitive"]);
+    assert_eq!(tags("james was about to")[0], PosClass::ProperNoun);
+    for end in ["happy", "running", "seen", "in the house", "about to run"] {
+        assert_eq!(
+            read(&format!("James was {end}")).status,
+            Status::Parsed,
+            "{end}"
+        );
+    }
+    assert_eq!(read("James was about to.").status, Status::Unsupported);
+}
+
+#[test]
+fn fragment_paths() {
+    use colorful_lexicon::grammar::Rules;
+    let r = Rules::new("S a\nS A x\nS B y\nS bad Dead\nDead z Dead\nA a\nB b").unwrap();
+    let f = r.recognize(&[colorful_core::Span::new(0, 1)], |_, _| true);
+    assert!(f.root.is_some());
+    assert_eq!(f.expected, ["x", "y"]);
+    for role in ["a", "b"] {
+        assert!(f.nodes.iter().any(|n| n.label == role));
+    }
+    assert!(!f.nodes.iter().any(|n| n.label == "bad"));
+    assert!(f
+        .pending
+        .iter()
+        .all(|p| p.children.iter().all(|&i| i < f.nodes.len())));
+    assert!(r.recognize(&[], |_, _| false).expected.contains(&"b"));
+}
+
+#[test]
+fn lowercase_action() {
+    for (last, count) in [("james ran", 2), ("james said", 1)] {
+        let s = format!("\"Not again!\" {last}");
+        let tokens =
+            ContextualOpenClassAnnotator::default().annotate(&s, &ProseParser::new().parse(&s));
+        let units: Vec<_> = colorful_lexicon::grammar::sentences(&s, &tokens).collect();
+        assert_eq!(units.len(), count);
+        if count == 2 {
+            assert_eq!(units[1].0.slice(&s), last);
+            assert_eq!(units[1].1.status, Status::Parsed);
+        }
+    }
+}
