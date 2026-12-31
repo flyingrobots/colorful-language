@@ -210,3 +210,7 @@ where plural nouns resemble third-person verbs.
 ### Attributive names and object relatives
 
 - **POS-16** — *Oracle:* the packed forest contains a connected reading of all eight Buffalo tokens with an omitted object relativizer, three place modifiers and two predicates. Compare ordinary explicit and implicit relatives, unchanged plurals and incomplete clauses. *Evidence:* `buffalo_reading`, `ordinary_relatives`. *Status:* implemented.
+
+### English ambiguity corpus
+
+- **POS-17** — *Oracle:* stable forests across five stress categories, with structural evidence for garden paths, nested relatives, shifts in lexical role, alternative attachments and scope. Record unsupported cases explicitly. *Evidence:* `stress_corpus`. *Status:* planned.
