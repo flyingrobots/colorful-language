@@ -197,3 +197,18 @@ fn calibration_profiles() {
         }
     }
 }
+
+#[test]
+fn function_word_controls() {
+    for s in ["No date.", "Any code.", "No schema change."] {
+        let f = read(s);
+        assert_eq!(f.status, Status::Partial, "{s}");
+        assert!(has(&f, s, "NP", s.trim_end_matches('.')));
+        assert!(has(&f, s, "det", s.split_whitespace().next().unwrap()));
+    }
+    let s = "The dog ran during the test.";
+    let f = read(s);
+    assert_eq!(f.status, Status::Parsed);
+    assert!(has(&f, s, "prep", "during"));
+    assert!(!has(&f, s, "progressive", "during"));
+}
