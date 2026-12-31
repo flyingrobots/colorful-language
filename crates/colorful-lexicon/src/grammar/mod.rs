@@ -25,7 +25,7 @@ pub enum Status {
     Limit,
 }
 /// Shared packed node. Terminals have no alternatives.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reading {
     /// Grammar symbol.
     pub label: &'static str,
@@ -74,6 +74,7 @@ impl Forest {
         }
     }
 }
+#[derive(PartialEq)]
 struct Word {
     span: Span,
     text: String,
@@ -286,59 +287,10 @@ fn reference(text: &str) -> bool {
 /// A limit or unsupported construction returns an empty forest.
 #[must_use]
 pub fn parse(source: &str, tokens: &[Token]) -> Forest {
-    if tokens.len() > 96 {
-        return Forest::empty(Status::Limit);
-    }
-    let mut end = 0;
-    for t in tokens {
-        if t.span.start < end
-            || t.span.end <= t.span.start
-            || source.get(t.span.start..t.span.end).is_none()
-        {
-            return Forest::empty(Status::Unsupported);
-        }
-        end = t.span.end;
-    }
-    let closed = tokens
-        .last()
-        .is_some_and(|t| segments::terminal(t.span.slice(source)));
-    let mut tokens = tokens;
-    while let Some((last, rest)) = tokens.split_last() {
-        if !segments::terminal(last.span.slice(source)) {
-            break;
-        }
-        tokens = rest;
-    }
-    let mut words = vec![];
-    let mut i = 0;
-    while i < tokens.len() {
-        let t = tokens[i];
-        let mut j = i + 1;
-        while j < tokens.len()
-            && tokens[j - 1].span.end == tokens[j].span.start
-            && tokens[j].span.slice(source) != ","
-        {
-            j += 1;
-        }
-        let last = j;
-        let span = Span::new(t.span.start, tokens[last - 1].span.end);
-        let is_ref = reference(span.slice(source)) || segments::artifact(span.slice(source));
-        let span = if is_ref { span } else { t.span };
-
-        words.push(Word {
-            span,
-            text: span.slice(source).to_owned(),
-            class: t.class,
-            reference: is_ref,
-        });
-        i = if is_ref { last } else { i + 1 };
-    }
-    static RULES: std::sync::LazyLock<Rules> = std::sync::LazyLock::new(|| {
-        Rules::new(include_str!("english-v1.grammar")).expect("valid English grammar")
-    });
-    let spans: Vec<_> = words.iter().map(|w| w.span).collect();
-    RULES.analyze(&spans, !closed, |i, s| words[i].matches(s))
+    FragmentParser::default().update(source, tokens)
 }
+mod fragment;
+pub use fragment::FragmentParser;
 /// Optional annotation pass. Only unanimous terminal categories can change
 /// lexical colors. Preserve the original token spans, including in references.
 pub struct Grammar;

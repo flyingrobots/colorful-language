@@ -34,20 +34,31 @@ impl Item {
 }
 #[derive(Default)]
 struct Column {
+    checkpoint: (usize, usize, usize),
     items: Vec<Item>,
     seen: BTreeSet<Item>,
 }
-struct Chart<'a> {
+pub(super) struct Chart<'a> {
     rules: &'a Rules,
-    spans: &'a [Span],
-    matches: &'a dyn Fn(usize, &str) -> bool,
+    spans: Vec<Span>,
     cols: Vec<Column>,
     nodes: Vec<Reading>,
     ids: BTreeMap<Key, usize>,
     budget: usize,
     steps: usize,
 }
-impl Chart<'_> {
+impl<'a> Chart<'a> {
+    pub(super) fn new(rules: &'a Rules) -> Self {
+        Self {
+            rules,
+            spans: vec![],
+            cols: vec![],
+            nodes: vec![],
+            ids: BTreeMap::new(),
+            budget: MAX_ITEMS,
+            steps: MAX_STEPS,
+        }
+    }
     fn add(&mut self, end: usize, item: Item) -> Option<()> {
         let col = &mut self.cols[end];
         if col.seen.insert(item.clone()) {
@@ -105,23 +116,63 @@ impl Chart<'_> {
         }
         Some(())
     }
-    fn run(mut self, open: bool) -> Option<Forest> {
-        self.predict(0, self.rules.productions[0].head)?;
-        for end in 0..self.cols.len() {
-            let mut k = 0;
-            while let Some(item) = self.cols[end].items.get(k).cloned() {
-                k += 1;
-                match item.next(self.rules) {
-                    None => self.complete(end, item)?,
-                    Some(s) if self.rules.heads.contains(s) => self.predict(end, s)?,
-                    Some(s) if end < self.spans.len() && (self.matches)(end, s) => {
-                        let id = self.intern((s, end, end + 1));
-                        self.add(end + 1, item.advance(id))?;
-                    }
-                    _ => {}
-                }
+    // Complete a column before scanning the next word. No node in
+    // a checkpoint can then refer to a later (possibly edited) column.
+    fn close(&mut self, end: usize) -> Option<()> {
+        let mut k = 0;
+        while let Some(item) = self.cols[end].items.get(k).cloned() {
+            k += 1;
+            match item.next(self.rules) {
+                None => self.complete(end, item)?,
+                Some(s) if self.rules.heads.contains(s) => self.predict(end, s)?,
+                _ => {}
             }
         }
+        self.cols[end].checkpoint = (self.nodes.len(), self.budget, self.steps);
+        Some(())
+    }
+
+    pub(super) fn run(
+        &mut self,
+        spans: &[Span],
+        keep: usize,
+        open: bool,
+        matches: impl Fn(usize, &str) -> bool,
+    ) -> Option<Forest> {
+        self.spans.clear();
+        self.spans.extend_from_slice(spans);
+        if self.cols.is_empty() {
+            self.cols.push(Column::default());
+            self.predict(0, self.rules.productions[0].head)?;
+            self.close(0)?;
+        }
+        let (len, budget, steps) = self.cols[keep].checkpoint;
+        self.cols.truncate(keep + 1);
+        if len < self.nodes.len() {
+            self.nodes.truncate(len);
+            self.ids.retain(|_, id| *id < len);
+        }
+        self.budget = budget;
+        self.steps = steps;
+        for end in keep..spans.len() {
+            self.cols.push(Column::default());
+            for k in 0..self.cols[end].items.len() {
+                let item = &self.cols[end].items[k];
+                let Some(s) = item.next(self.rules) else {
+                    continue;
+                };
+                if !self.rules.heads.contains(s) && matches(end, s) {
+                    let item = item.clone();
+                    let id = self.intern((s, end, end + 1));
+                    self.add(end + 1, item.advance(id))?;
+                }
+            }
+            self.close(end + 1)?;
+        }
+        self.snapshot(open)
+    }
+    fn snapshot(&self, open: bool) -> Option<Forest> {
+        let mut steps = self.steps;
         let end = self.spans.len();
         let root = self
             .ids
@@ -156,7 +207,7 @@ impl Chart<'_> {
                 });
                 if visited.insert((item.start, rule.head)) {
                     for parent in &self.cols[item.start].items {
-                        self.steps = self.steps.checked_sub(1)?;
+                        steps = steps.checked_sub(1)?;
                         if parent.next(self.rules) == Some(rule.head) {
                             work.push((item.start, parent));
                         }
@@ -165,7 +216,7 @@ impl Chart<'_> {
             }
         }
         Some(prune(
-            self.nodes,
+            &self.nodes,
             root,
             pending,
             expected.into_iter().collect(),
@@ -173,7 +224,7 @@ impl Chart<'_> {
     }
 }
 fn prune(
-    nodes: Vec<Reading>,
+    nodes: &[Reading],
     root: Option<usize>,
     mut pending: Vec<Pending>,
     expected: Vec<Symbol>,
@@ -195,17 +246,14 @@ fn prune(
     for id in pending.iter_mut().flat_map(|p| &mut p.children) {
         *id = map[*id];
     }
-    let nodes = nodes
+    let nodes = live
         .into_iter()
-        .enumerate()
-        .filter_map(|(i, mut n)| {
-            if !live.contains(&i) {
-                return None;
-            }
+        .map(|i| {
+            let mut n = nodes[i].clone();
             for id in n.alternatives.iter_mut().flatten() {
                 *id = map[*id];
             }
-            Some(n)
+            n
         })
         .collect();
     Forest {
@@ -301,14 +349,6 @@ impl Rules {
     /// Parse ordered source spans with caller-supplied lexical candidates.
     /// No English tokenization or vocabulary is required.
     pub fn recognize(&self, spans: &[Span], matches: impl Fn(usize, &str) -> bool) -> Forest {
-        self.analyze(spans, true, matches)
-    }
-    pub(super) fn analyze(
-        &self,
-        spans: &[Span],
-        open: bool,
-        matches: impl Fn(usize, &str) -> bool,
-    ) -> Forest {
         if spans.len() > 96 {
             return Forest::empty(Status::Limit);
         }
@@ -316,17 +356,8 @@ impl Rules {
         {
             return Forest::empty(Status::Unsupported);
         }
-        Chart {
-            rules: self,
-            spans,
-            matches: &matches,
-            cols: (0..=spans.len()).map(|_| Column::default()).collect(),
-            nodes: vec![],
-            ids: BTreeMap::new(),
-            budget: MAX_ITEMS,
-            steps: MAX_STEPS,
-        }
-        .run(open)
-        .unwrap_or_else(|| Forest::empty(Status::Limit))
+        Chart::new(self)
+            .run(spans, 0, true, matches)
+            .unwrap_or_else(|| Forest::empty(Status::Limit))
     }
 }

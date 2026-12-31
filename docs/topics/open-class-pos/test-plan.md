@@ -166,8 +166,21 @@ complete readings. Pending nodes participate in highlighting consensus.
 
 `Prefix` means only continuations remain. `Unsupported` means this grammar
 found neither kind of reading. `Limit` means analysis stopped at a resource
-bound. The example recomputes each fragment from scratch.
+bound.
 
 ### Incremental chart
 
-- **POS-14** — *Oracle:* retain unchanged word columns through suffix edits and punctuation changes. Match fresh forests through ambiguity, UTF-8 edits, deletions and limit recovery. *Evidence:* `incremental_edits`. *Status:* planned.
+- **POS-14** — *Oracle:* retain unchanged word columns through suffix edits and punctuation changes. Match fresh forests through ambiguity, UTF-8 edits, deletions and limit recovery. *Evidence:* `incremental_edits`. *Status:* implemented.
+
+Pass successive versions of one fragment to the example, one per line.
+
+```sh
+printf '%s\n' 'James was' 'James was about to' 'James was about to run' 'James was about to leave' |
+  cargo run --locked -p colorful-cli --example grammar -- --edits
+```
+
+Expect `reused_words` values of 0, 2, 4 and 4. Each update tokenizes and
+annotates the whole fragment again. The chart keeps the longest prefix
+whose text, spans, lexical classes and reference flags agree. It restores
+the resource budget at that boundary and rebuilds the suffix. Each result
+owns its snapshot. This exercise measures chart reuse only.

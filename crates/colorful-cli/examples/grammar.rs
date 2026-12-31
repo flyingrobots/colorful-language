@@ -1,18 +1,37 @@
 //! Render optional clause-aware ANSI highlighting, or print packed readings.
 use colorful_core::{Annotator, Parser};
 use colorful_lexicon::{
-    grammar::{sentences, Grammar, VERSION},
+    grammar::{sentences, FragmentParser, Grammar, VERSION},
     ContextualOpenClassAnnotator,
 };
 use colorful_parse::ProseParser;
 use serde_json::json;
-use std::io::{self, Read};
+use std::io::{self, BufRead, Read};
 
 fn main() -> io::Result<()> {
+    let mode = std::env::args().nth(1);
+    if mode.as_deref() == Some("--edits") {
+        let mut parser = FragmentParser::default();
+        let annotator = ContextualOpenClassAnnotator::default();
+        for line in io::stdin().lock().lines() {
+            let source = line?;
+            let tokens = annotator.annotate(&source, &ProseParser::new().parse(&source));
+            let f = parser.update(&source, &tokens);
+            println!(
+                "{}",
+                json!({
+                    "grammar": VERSION, "status": format!("{:?}", f.status),
+                    "reused_words": parser.reused_words(), "expected": f.expected,
+                    "complete": f.root.is_some(), "pending_frames": f.pending.len()
+                })
+            );
+        }
+        return Ok(());
+    }
     let mut source = String::new();
     io::stdin().read_to_string(&mut source)?;
     let tree = ProseParser::new().parse(&source);
-    match std::env::args().nth(1).as_deref() {
+    match mode.as_deref() {
         Some("--forest") => {
             let tokens = ContextualOpenClassAnnotator::default().annotate(&source, &tree);
             for (span, f) in sentences(&source, &tokens) {
@@ -67,7 +86,7 @@ fn main() -> io::Result<()> {
         Some(_) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "usage: grammar [--forest]",
+                "usage: grammar [--forest|--edits]",
             ))
         }
     }

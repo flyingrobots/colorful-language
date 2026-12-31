@@ -1,0 +1,101 @@
+//! Reusable English fragment chart.
+use super::{chart::Chart, reference, segments, Forest, Rules, Status, Word};
+use colorful_core::{Span, Token};
+use std::sync::LazyLock;
+
+static RULES: LazyLock<Rules> = LazyLock::new(|| {
+    Rules::new(include_str!("english-v1.grammar")).expect("valid English grammar")
+});
+
+/// Retain one fragment between edits. Supply fresh contextual tokens
+/// so a changed lexical decision also invalidates the corresponding suffix.
+#[derive(Default)]
+pub struct FragmentParser {
+    chart: Option<Chart<'static>>,
+    words: Vec<Word>,
+    reused: usize,
+}
+impl FragmentParser {
+    /// Number of unchanged word columns retained by the latest update.
+    #[must_use]
+    pub fn reused_words(&self) -> usize {
+        self.reused
+    }
+
+    /// Analyze the edited fragment. The returned forest is an owned snapshot.
+    pub fn update(&mut self, source: &str, tokens: &[Token]) -> Forest {
+        let (words, closed) = match prepare(source, tokens) {
+            Ok(input) => input,
+            Err(status) => {
+                *self = Self::default();
+                return Forest::empty(status);
+            }
+        };
+        let keep = self
+            .words
+            .iter()
+            .zip(&words)
+            .take_while(|(a, b)| a == b)
+            .count();
+        let spans: Vec<_> = words.iter().map(|w| w.span).collect();
+        let chart = self.chart.get_or_insert_with(|| Chart::new(&RULES));
+        let Some(forest) = chart.run(&spans, keep, !closed, |i, s| words[i].matches(s)) else {
+            *self = Self::default();
+            return Forest::empty(Status::Limit);
+        };
+        self.words = words;
+        self.reused = keep;
+        forest
+    }
+}
+
+fn prepare(source: &str, tokens: &[Token]) -> Result<(Vec<Word>, bool), Status> {
+    if tokens.len() > 96 {
+        return Err(Status::Limit);
+    }
+    let mut end = 0;
+    for t in tokens {
+        if t.span.start < end
+            || t.span.end <= t.span.start
+            || source.get(t.span.start..t.span.end).is_none()
+        {
+            return Err(Status::Unsupported);
+        }
+        end = t.span.end;
+    }
+    let closed = tokens
+        .last()
+        .is_some_and(|t| segments::terminal(t.span.slice(source)));
+    let mut tokens = tokens;
+    while let Some((last, rest)) = tokens.split_last() {
+        if !segments::terminal(last.span.slice(source)) {
+            break;
+        }
+        tokens = rest;
+    }
+    let mut words = vec![];
+    let mut i = 0;
+    while i < tokens.len() {
+        let t = tokens[i];
+        let mut j = i + 1;
+        while j < tokens.len()
+            && tokens[j - 1].span.end == tokens[j].span.start
+            && tokens[j].span.slice(source) != ","
+        {
+            j += 1;
+        }
+        let last = j;
+        let span = Span::new(t.span.start, tokens[last - 1].span.end);
+        let is_ref = reference(span.slice(source)) || segments::artifact(span.slice(source));
+        let span = if is_ref { span } else { t.span };
+
+        words.push(Word {
+            span,
+            text: span.slice(source).to_owned(),
+            class: t.class,
+            reference: is_ref,
+        });
+        i = if is_ref { last } else { i + 1 };
+    }
+    Ok((words, closed))
+}
