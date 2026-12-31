@@ -186,3 +186,18 @@ fn technical_boundaries() {
         .filter(|t| t.span.slice(s) == "supplies")
         .all(|t| t.class == PosClass::Open(K::Verb)));
 }
+
+#[test]
+fn period_boundaries() {
+    for gap in [" ", "\t", "\n", "\r\n", "\u{a0}", "\u{2003}"] {
+        let first = "A supplies\nthe manifest.";
+        let last = "B supplies taskalisk.observatory-impact/1.";
+        let s = format!("{first}{gap}{last}");
+        let tree = ProseParser::new().parse(&s);
+        let tokens = ContextualOpenClassAnnotator::default().annotate(&s, &tree);
+        let units: Vec<_> = colorful_lexicon::grammar::sentences(&s, &tokens)
+            .map(|(span, f)| (span.slice(&s), f.status))
+            .collect();
+        assert_eq!(units, [(first, Status::Parsed), (last, Status::Parsed)]);
+    }
+}
