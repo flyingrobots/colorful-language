@@ -101,6 +101,33 @@ impl Word {
         match s {
             "reference" | "artifact" => false,
             "comma" => w == ",",
+            "plural" => morphology::plural(w),
+            "noun"
+                if morphology::invariant_noun(w)
+                    || matches!(w, "book" | "bus" | "driver" | "pizza") =>
+            {
+                true
+            }
+            "transitive" => {
+                self.matches("verb")
+                    && self.forms.iter().any(|a| {
+                        matches!(
+                            a.lemma.as_str(),
+                            "read"
+                                | "buffalo"
+                                | "drive"
+                                | "carry"
+                                | "chase"
+                                | "see"
+                                | "take"
+                                | "write"
+                                | "build"
+                                | "supply"
+                                | "make"
+                        )
+                    })
+            }
+            "verb" if self.has(Form::Base) => true,
             "progressive" => self.has(Form::Progressive),
             "participle" => self.has(Form::Participle),
             "modifier" => self.has(Form::Participle) && w.ends_with("ed"),
@@ -348,17 +375,18 @@ fn refine(source: &str, tokens: &mut [Token]) {
             .iter()
             .filter(|n| n.span == token.span && n.alternatives.is_empty());
         let Some(node) = labels.next() else { continue };
-        if labels.next().is_some() {
-            continue;
-        }
-        token.class = match node.label {
+        let role = |label: &str| match label {
             "name" => PosClass::ProperNoun,
-            "noun" => PosClass::Open(Kind::Noun),
-            "verb" | "was" | "infinitive" | "participle" | "progressive" => {
+            "noun" | "plural" => PosClass::Open(Kind::Noun),
+            "verb" | "transitive" | "was" | "infinitive" | "participle" | "progressive" => {
                 PosClass::Open(Kind::Verb)
             }
             "adjective" | "modifier" => PosClass::Open(Kind::Adjective),
             _ => token.class,
+        };
+        let proposed = role(node.label);
+        if labels.all(|n| role(n.label) == proposed) {
+            token.class = proposed;
         }
     }
 }

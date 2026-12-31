@@ -209,4 +209,4 @@ where plural nouns resemble third-person verbs.
 
 ### Attributive names and object relatives
 
-- **POS-16** — *Oracle:* the packed forest contains a connected reading of all eight Buffalo tokens with an omitted object relativizer, three place modifiers and two predicates. Compare ordinary explicit and implicit relatives, unchanged plurals and incomplete clauses. *Evidence:* `buffalo_reading`, `ordinary_relatives`. *Status:* planned.
+- **POS-16** — *Oracle:* the packed forest contains a connected reading of all eight Buffalo tokens with an omitted object relativizer, three place modifiers and two predicates. Compare ordinary explicit and implicit relatives, unchanged plurals and incomplete clauses. *Evidence:* `buffalo_reading`, `ordinary_relatives`. *Status:* implemented.

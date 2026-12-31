@@ -31,6 +31,7 @@ pub struct Analysis {
 
 const IRREGULAR: &[(&str, &str, &str)] = &[
     ("run", "ran", "run"),
+    ("drive", "drove", "driven"),
     ("take", "took", "taken"),
     ("see", "saw", "seen"),
     ("go", "went", "gone"),
@@ -133,7 +134,12 @@ fn known(w: &str) -> bool {
     IRREGULAR.iter().any(|r| r.0 == w)
         || matches!(
             w,
-            "be" | "walk"
+            "buffalo"
+                | "drive"
+                | "carry"
+                | "chase"
+                | "be"
+                | "walk"
                 | "stop"
                 | "study"
                 | "lie"
@@ -268,4 +274,22 @@ pub fn analyze(surface: &str) -> Vec<Analysis> {
         out.retain(|a| !a.guessed);
     }
     out
+}
+
+/// Nouns with an unchanged plural in the pilot vocabulary. Some also
+/// permit a regular plural. Both number readings remain available.
+pub(super) fn invariant_noun(word: &str) -> bool {
+    matches!(
+        word,
+        "buffalo" | "sheep" | "deer" | "aircraft" | "bison" | "fish" | "moose"
+    )
+}
+
+/// Check inflected spellings against noun stems rather than treating
+/// every word ending in s as plural.
+pub(super) fn plural(word: &str) -> bool {
+    invariant_noun(word)
+        || ["bus", "driver", "book", "buffalo", "dog", "cat", "bird"]
+            .iter()
+            .any(|stem| inflect(stem, Third).as_deref() == Some(word))
 }
