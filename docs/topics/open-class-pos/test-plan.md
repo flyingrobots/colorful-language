@@ -153,3 +153,4 @@ can have the right boundaries and still return `Unsupported`.
 
 - **POS-13a** — *Oracle:* complete and extendable readings coexist, partial paths preserve competing lexical roles and exclude dead productions. *Evidence:* `fragment_paths`, `complete_and_extendable`. *Status:* planned.
 - **POS-13b** — *Oracle:* a lowercase action after quoted dialogue ends at EOF, while a speech attribution stays attached. *Evidence:* `lowercase_action`. *Status:* planned.
+- **POS-13c** — *Oracle:* pending callers join their child predictions by word index. An unfinished noun reading prevents a completed verb reading from forcing a color. *Evidence:* `prefix_consensus`. *Status:* planned.
