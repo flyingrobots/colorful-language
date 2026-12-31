@@ -1,7 +1,7 @@
 //! Earley recognition for non-nullable productions. Each complete symbol and
 //! token interval is interned once. Adding another family to an existing node
 //! requires no new completions because its parents already share the node.
-use super::{Forest, Reading, Status};
+use super::{Forest, Pending, Reading, Status};
 use colorful_core::Span;
 use std::collections::{BTreeMap, BTreeSet};
 type Symbol = &'static str;
@@ -105,7 +105,7 @@ impl Chart<'_> {
         }
         Some(())
     }
-    fn run(mut self) -> Option<Forest> {
+    fn run(mut self, open: bool) -> Option<Forest> {
         self.predict(0, self.rules.productions[0].head)?;
         for end in 0..self.cols.len() {
             let mut k = 0;
@@ -122,20 +122,67 @@ impl Chart<'_> {
                 }
             }
         }
-        let Some(&root) = self
+        let end = self.spans.len();
+        let root = self
             .ids
-            .get(&(self.rules.productions[0].head, 0, self.spans.len()))
-        else {
-            return Some(Forest::empty(Status::Unsupported));
-        };
-        Some(prune(self.nodes, root))
+            .get(&(self.rules.productions[0].head, 0, end))
+            .copied();
+        let mut pending = vec![];
+        let mut expected = BTreeSet::new();
+        if open {
+            // Walk up from terminal predictions. Each origin/head pair
+            // shares its callers, including left-recursive predictions.
+            let mut work: Vec<_> = self.cols[end]
+                .items
+                .iter()
+                .filter_map(|item| {
+                    let next = item.next(self.rules)?;
+                    if self.rules.heads.contains(next) {
+                        return None;
+                    }
+                    expected.insert(next);
+                    Some((end, item))
+                })
+                .collect();
+            let mut visited = BTreeSet::new();
+            while let Some((cursor, item)) = work.pop() {
+                let rule = &self.rules.productions[item.rule];
+                pending.push(Pending {
+                    cursor,
+                    head: rule.head,
+                    start: item.start,
+                    children: item.path.clone(),
+                    remaining: rule.tail[item.path.len()..].to_vec(),
+                });
+                if visited.insert((item.start, rule.head)) {
+                    for parent in &self.cols[item.start].items {
+                        self.steps = self.steps.checked_sub(1)?;
+                        if parent.next(self.rules) == Some(rule.head) {
+                            work.push((item.start, parent));
+                        }
+                    }
+                }
+            }
+        }
+        Some(prune(
+            self.nodes,
+            root,
+            pending,
+            expected.into_iter().collect(),
+        ))
     }
 }
-// Keep only the union of complete parses. Partial chart matches must never
-// influence the highlighter. Preserve the chart's deterministic node order.
-fn prune(nodes: Vec<Reading>, root: usize) -> Forest {
+fn prune(
+    nodes: Vec<Reading>,
+    root: Option<usize>,
+    mut pending: Vec<Pending>,
+    expected: Vec<Symbol>,
+) -> Forest {
     let mut live = BTreeSet::new();
-    let mut stack = vec![root];
+    let mut stack: Vec<_> = root
+        .into_iter()
+        .chain(pending.iter().flat_map(|p| p.children.iter().copied()))
+        .collect();
     while let Some(i) = stack.pop() {
         if live.insert(i) {
             stack.extend(nodes[i].alternatives.iter().flatten().copied());
@@ -144,6 +191,9 @@ fn prune(nodes: Vec<Reading>, root: usize) -> Forest {
     let mut map = vec![0; nodes.len()];
     for (new, &old) in live.iter().enumerate() {
         map[old] = new;
+    }
+    for id in pending.iter_mut().flat_map(|p| &mut p.children) {
+        *id = map[*id];
     }
     let nodes = nodes
         .into_iter()
@@ -159,8 +209,16 @@ fn prune(nodes: Vec<Reading>, root: usize) -> Forest {
         })
         .collect();
     Forest {
-        status: Status::Parsed,
-        root: Some(map[root]),
+        status: if root.is_some() {
+            Status::Parsed
+        } else if expected.is_empty() {
+            Status::Unsupported
+        } else {
+            Status::Prefix
+        },
+        root: root.map(|i| map[i]),
+        pending,
+        expected,
         nodes,
     }
 }
@@ -211,11 +269,46 @@ impl Rules {
                 return None;
             }
         }
+        // A prediction is viable only if its entire suffix can finish.
+        let mut productive = BTreeSet::new();
+        loop {
+            let before = productive.len();
+            for r in &productions {
+                if r.tail
+                    .iter()
+                    .all(|s| !heads.contains(s) || productive.contains(s))
+                {
+                    productive.insert(r.head);
+                }
+            }
+            if productive.len() == before {
+                break;
+            }
+        }
+        let start = productions[0].head;
+        if !productive.contains(start) {
+            return None;
+        }
+        productions.retain(|r| {
+            r.tail
+                .iter()
+                .all(|s| !heads.contains(s) || productive.contains(s))
+        });
+        let first = productions.iter().position(|r| r.head == start)?;
+        productions.swap(0, first);
         Some(Self { productions, heads })
     }
     /// Parse ordered source spans with caller-supplied lexical candidates.
     /// No English tokenization or vocabulary is required.
     pub fn recognize(&self, spans: &[Span], matches: impl Fn(usize, &str) -> bool) -> Forest {
+        self.analyze(spans, true, matches)
+    }
+    pub(super) fn analyze(
+        &self,
+        spans: &[Span],
+        open: bool,
+        matches: impl Fn(usize, &str) -> bool,
+    ) -> Forest {
         if spans.len() > 96 {
             return Forest::empty(Status::Limit);
         }
@@ -233,7 +326,7 @@ impl Rules {
             budget: MAX_ITEMS,
             steps: MAX_STEPS,
         }
-        .run()
+        .run(open)
         .unwrap_or_else(|| Forest::empty(Status::Limit))
     }
 }

@@ -16,10 +16,33 @@ fn main() -> io::Result<()> {
         Some("--forest") => {
             let tokens = ContextualOpenClassAnnotator::default().annotate(&source, &tree);
             for (span, f) in sentences(&source, &tokens) {
-                let nodes=f.nodes.iter().map(|n|json!({"symbol":n.label,"start":n.span.start,"end":n.span.end,"children":n.alternatives})).collect::<Vec<_>>();
+                let nodes = f
+                    .nodes
+                    .iter()
+                    .map(|n| {
+                        json!({
+                            "symbol": n.label, "start": n.span.start, "end": n.span.end,
+                            "children": n.alternatives
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                let pending = f
+                    .pending
+                    .iter()
+                    .map(|p| {
+                        json!({
+                            "head": p.head, "start_word": p.start, "cursor": p.cursor, "children": p.children,
+                            "remaining": p.remaining
+                        })
+                    })
+                    .collect::<Vec<_>>();
                 println!(
                     "{}",
-                    json!({"grammar":VERSION,"status":format!("{:?}",f.status),"start":span.start,"end":span.end,"root":f.root,"nodes":nodes})
+                    json!({
+                        "grammar": VERSION, "status": format!("{:?}", f.status),
+                        "start": span.start, "end": span.end, "root": f.root, "nodes": nodes,
+                        "expected": f.expected, "pending": pending
+                    })
                 );
             }
         }

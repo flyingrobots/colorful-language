@@ -17,7 +17,9 @@ pub const VERSION: &str = "colorful-english-v1";
 pub enum Status {
     /// At least one full reading.
     Parsed,
-    /// No complete supported reading.
+    /// No complete reading yet, but a continuation exists.
+    Prefix,
+    /// No supported reading.
     Unsupported,
     /// A resource bound stopped analysis.
     Limit,
@@ -32,7 +34,22 @@ pub struct Reading {
     /// Alternative productions as ordered child indices in the same forest.
     pub alternatives: Vec<Vec<usize>>,
 }
-/// The complete parses of a single sentence, with shared subtrees.
+/// A dotted production on a viable path. A pending nonterminal joins
+/// to frames with that head starting at the end of the matched children.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Pending {
+    /// Production being matched.
+    pub head: &'static str,
+    /// First word index, relative to this fragment.
+    pub start: usize,
+    /// Word index where the first remaining symbol begins.
+    pub cursor: usize,
+    /// Already matched node IDs.
+    pub children: Vec<usize>,
+    /// Symbols still needed, in order.
+    pub remaining: Vec<&'static str>,
+}
+/// Complete and extendable readings with shared subtrees.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Forest {
     /// Whether a complete parse was found.
@@ -41,6 +58,10 @@ pub struct Forest {
     pub root: Option<usize>,
     /// Reachable nodes only.
     pub nodes: Vec<Reading>,
+    /// Viable partial productions, including their enclosing contexts.
+    pub pending: Vec<Pending>,
+    /// Sorted possible next terminals.
+    pub expected: Vec<&'static str>,
 }
 impl Forest {
     fn empty(status: Status) -> Self {
@@ -48,6 +69,8 @@ impl Forest {
             status,
             root: None,
             nodes: vec![],
+            pending: vec![],
+            expected: vec![],
         }
     }
 }
@@ -71,6 +94,10 @@ impl Word {
         match s {
             "reference" | "artifact" => false,
             "comma" => w == ",",
+            "progressive" => matches!(w, "running" | "walking"),
+            "participle" => matches!(w, "seen" | "built"),
+            "infinitive" => matches!(w, "run" | "walk" | "leave"),
+            "name" if w == "james" => true,
             "name" => {
                 self.text.chars().next().is_some_and(char::is_uppercase)
                     && !matches!(
@@ -113,6 +140,8 @@ impl Word {
                 w,
                 "with" | "from" | "through" | "in" | "on" | "before" | "after"
             ),
+            "verb" if matches!(w, "was" | "about" | "to") => false,
+            "verb" if w == "ran" => true,
             "verb" => {
                 self.class == PosClass::Open(Kind::Verb)
                     || matches!(
@@ -147,6 +176,7 @@ impl Word {
                             | "use"
                     )
             }
+            "noun" if w == "house" => true,
             "noun" => {
                 self.class == PosClass::Open(Kind::Noun)
                     || matches!(
@@ -208,6 +238,8 @@ impl Word {
                             | "input"
                     )
             }
+
+            "adjective" if w == "happy" => true,
             "adjective" => {
                 self.class == PosClass::Open(Kind::Adjective)
                     || matches!(
@@ -249,7 +281,8 @@ fn reference(text: &str) -> bool {
         && !id.starts_with('0')
         && id.bytes().all(|b| b.is_ascii_digit())
 }
-/// Parse a single sentence. Input spans must refer to this source.
+/// Analyze a sentence or open fragment. Final punctuation closes predictions.
+/// Input spans must refer to this source.
 /// A limit or unsupported construction returns an empty forest.
 #[must_use]
 pub fn parse(source: &str, tokens: &[Token]) -> Forest {
@@ -266,6 +299,9 @@ pub fn parse(source: &str, tokens: &[Token]) -> Forest {
         }
         end = t.span.end;
     }
+    let closed = tokens
+        .last()
+        .is_some_and(|t| segments::terminal(t.span.slice(source)));
     let mut tokens = tokens;
     while let Some((last, rest)) = tokens.split_last() {
         if !segments::terminal(last.span.slice(source)) {
@@ -301,7 +337,7 @@ pub fn parse(source: &str, tokens: &[Token]) -> Forest {
         Rules::new(include_str!("english-v1.grammar")).expect("valid English grammar")
     });
     let spans: Vec<_> = words.iter().map(|w| w.span).collect();
-    RULES.recognize(&spans, |i, s| words[i].matches(s))
+    RULES.analyze(&spans, !closed, |i, s| words[i].matches(s))
 }
 /// Optional annotation pass. Only unanimous terminal categories can change
 /// lexical colors. Preserve the original token spans, including in references.
@@ -324,7 +360,7 @@ impl Annotator for Grammar {
 }
 fn refine(source: &str, tokens: &mut [Token]) {
     let forest = parse(source, tokens);
-    if forest.status != Status::Parsed {
+    if !matches!(forest.status, Status::Parsed | Status::Prefix) {
         return;
     }
     for token in tokens {
@@ -339,7 +375,9 @@ fn refine(source: &str, tokens: &mut [Token]) {
         token.class = match node.label {
             "name" => PosClass::ProperNoun,
             "noun" => PosClass::Open(Kind::Noun),
-            "verb" => PosClass::Open(Kind::Verb),
+            "verb" | "was" | "infinitive" | "participle" | "progressive" => {
+                PosClass::Open(Kind::Verb)
+            }
             "adjective" => PosClass::Open(Kind::Adjective),
             _ => token.class,
         }

@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Experimental opt-in clause parsing and highlighting in `colorful-lexicon`, with a `grammar` example for inspecting alternative readings and source spans.
+- Experimental opt-in clause parsing and highlighting in `colorful-lexicon`, with a `grammar` example for inspecting complete readings, unfinished alternatives, possible next terminals and source spans.
 
 ### Changed
 

@@ -145,12 +145,25 @@ same chart parser. Neither test establishes dependency accuracy.
 
 The sentence tests check boundaries separately from clause recognition.
 Whitespace or EOF can finish a punctuation run. Paragraph breaks can end
-interrupted dialogue. Lowercase continuations and a short list of English
-speech verbs after a single capitalized name are heuristics. A fragment
+interrupted dialogue. A short list of English speech verbs after a single word identifies
+possible attribution regardless of capitalization. A fragment
 can have the right boundaries and still return `Unsupported`.
 
 ### Fragment readings
 
-- **POS-13a** — *Oracle:* complete and extendable readings coexist, partial paths preserve competing lexical roles and exclude dead productions. *Evidence:* `fragment_paths`, `complete_and_extendable`. *Status:* planned.
-- **POS-13b** — *Oracle:* a lowercase action after quoted dialogue ends at EOF, while a speech attribution stays attached. *Evidence:* `lowercase_action`. *Status:* planned.
-- **POS-13c** — *Oracle:* pending callers join their child predictions by word index. An unfinished noun reading prevents a completed verb reading from forcing a color. *Evidence:* `prefix_consensus`. *Status:* planned.
+- **POS-13a** — *Oracle:* complete and extendable readings coexist, partial paths preserve competing lexical roles and exclude dead productions. *Evidence:* `fragment_paths`, `complete_and_extendable`. *Status:* implemented.
+- **POS-13b** — *Oracle:* a lowercase action after quoted dialogue ends at EOF, while a speech attribution stays attached. *Evidence:* `lowercase_action`. *Status:* implemented.
+- **POS-13c** — *Oracle:* pending callers join their child predictions by word index. An unfinished noun reading prevents a completed verb reading from forcing a color. *Evidence:* `prefix_consensus`. *Status:* implemented.
+
+Use the POS-12 example with `James was` and then `James was about to`.
+A complete reading has a root. An open fragment can also have pending
+productions and a sorted list of next terminals in `expected`. Follow
+a pending nonterminal by matching its symbol and cursor to a frame's
+head and start word. Recursive predictions can share a frame, so track
+visited frames during traversal. Child indices refer to the same node
+array as complete readings. Only the root and its descendants establish
+complete readings. Pending nodes participate in highlighting consensus.
+
+`Prefix` means only continuations remain. `Unsupported` means this grammar
+found neither kind of reading. `Limit` means analysis stopped at a resource
+bound. The example recomputes each fragment from scratch.

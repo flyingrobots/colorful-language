@@ -48,3 +48,12 @@ NP det name noun
 NP name noun noun noun
 VP alone Negation
 NP artifact
+VP Existential
+VP Ellipsis
+Existential was
+Ellipsis was
+VP was adjective
+VP was progressive
+VP was participle
+VP was PP
+VP was about to infinitive

@@ -99,9 +99,7 @@ fn dialogue_boundary(before: &str, gap: &str, after: &str) -> bool {
     if body.ends_with(['-', '—']) {
         return gap.contains(['\n', '\r']) && after.starts_with(['"', '“', '‘', '«', '「', '『']);
     }
-    body.ends_with(is_terminal)
-        && !after.starts_with(char::is_lowercase)
-        && !named_speech_tag(after)
+    body.ends_with(is_terminal) && !named_speech_tag(after)
 }
 
 // Keep this English vocabulary outside the chart parser.
@@ -110,7 +108,7 @@ fn named_speech_tag(after: &str) -> bool {
     let Some(name) = words.next() else {
         return false;
     };
-    if !name.starts_with(char::is_uppercase) || !name.chars().all(char::is_alphabetic) {
+    if !name.chars().all(char::is_alphabetic) {
         return false;
     }
     words.next().is_some_and(|word| {
