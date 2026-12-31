@@ -283,3 +283,5 @@ one elliptical construction, without interpreting the possessor.
 ### Precision calibration
 
 - **POS-24** — *Oracle:* account for scanned candidates and terminal survival with exact source spans, expose the limit phase, and retain the ordinary parse result. *Evidence:* `calibration_profiles`. *Status:* planned.
+
+- **POS-25** — *Oracle:* score unique byte spans, count full packed derivations and alternative covers separately, and keep recovery gaps out of lexical counts. *Evidence:* `scripts/grammar-calibration.test.mjs`. *Status:* planned.
