@@ -167,3 +167,7 @@ complete readings. Pending nodes participate in highlighting consensus.
 `Prefix` means only continuations remain. `Unsupported` means this grammar
 found neither kind of reading. `Limit` means analysis stopped at a resource
 bound. The example recomputes each fragment from scratch.
+
+### Incremental chart
+
+- **POS-14** — *Oracle:* retain unchanged word columns through suffix edits and punctuation changes. Match fresh forests through ambiguity, UTF-8 edits, deletions and limit recovery. *Evidence:* `incremental_edits`. *Status:* planned.
