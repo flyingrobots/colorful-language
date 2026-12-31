@@ -329,3 +329,40 @@ fn prefix_consensus() {
     assert_eq!(tags(s)[1], baseline[1].class);
     assert_eq!(tags("A tests.")[1], PosClass::Open(K::Verb));
 }
+
+#[test]
+fn incremental_edits() {
+    use colorful_lexicon::grammar::FragmentParser;
+    let mut parser = FragmentParser::default();
+    let mut update = |s: &str| {
+        let tokens =
+            ContextualOpenClassAnnotator::default().annotate(s, &ProseParser::new().parse(s));
+        assert_eq!(parser.update(s, &tokens), read(s), "{s}");
+        parser.reused_words()
+    };
+    assert_eq!(update("James was"), 0);
+    assert_eq!(update("James was."), 2);
+    assert_eq!(update("James was"), 2);
+    assert_eq!(update("James was about to"), 2);
+    assert_eq!(update("James was about to run"), 4);
+    assert_eq!(update("James was about to leave"), 4);
+    assert_eq!(update("James was"), 2);
+    assert_eq!(update("James ran"), 1);
+    for s in [
+        "A tests blocks.",
+        "A tests",
+        "A tests blocks",
+        "Zoë supplies org/repo#42.",
+        "Zoë supplies org/repo#43.",
+        " Zoë supplies org/repo#43.",
+        "",
+        "I saw the man with the telescope.",
+    ] {
+        for (i, _) in s.char_indices() {
+            update(&s[..i]);
+        }
+        update(s);
+    }
+    update(&"A and ".repeat(200));
+    assert_eq!(update("James was"), 0);
+}
