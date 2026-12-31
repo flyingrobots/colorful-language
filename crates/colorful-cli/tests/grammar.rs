@@ -91,3 +91,49 @@ fn operators() {
         assert_eq!(labels(s, op).len(), 1, "{s}");
     }
 }
+
+#[test]
+fn disagreement_preserves_original_color() {
+    let s = "A tests blocks.";
+    let f = read(s);
+    assert_eq!(f.status, Status::Parsed);
+    for role in ["noun", "verb"] {
+        assert!(labels(s, role).contains(&"tests"));
+    }
+    let baseline =
+        ContextualOpenClassAnnotator::default().annotate(s, &ProseParser::new().parse(s));
+    assert_eq!(tags(s)[1], baseline[1].class);
+}
+
+#[test]
+fn spanish_order() {
+    use colorful_lexicon::grammar::Rules;
+    let rules =
+        Rules::new("Oración Sujeto Predicado\nSujeto el nombre adjetivo\nPredicado verbo").unwrap();
+    for (source, status) in [
+        ("El pájaro azul canta", Status::Parsed),
+        ("El azul pájaro canta", Status::Unsupported),
+    ] {
+        let tokens = ContextualOpenClassAnnotator::default()
+            .annotate(source, &ProseParser::new().parse(source));
+        let spans: Vec<_> = tokens.iter().map(|t| t.span).collect();
+        let f = rules.recognize(&spans, |i, category| {
+            matches!(
+                (spans[i].slice(source), category),
+                ("El", "el") | ("pájaro", "nombre") | ("azul", "adjetivo") | ("canta", "verbo")
+            )
+        });
+        assert_eq!(f.status, status);
+        if status == Status::Parsed {
+            assert_eq!(
+                f.nodes
+                    .iter()
+                    .find(|n| n.label == "Sujeto")
+                    .unwrap()
+                    .span
+                    .slice(source),
+                "El pájaro azul"
+            );
+        }
+    }
+}
