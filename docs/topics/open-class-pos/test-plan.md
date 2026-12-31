@@ -237,3 +237,10 @@ the internal structure of rebuilt suffixes after a byte shift. They do
 not require object identity across snapshots. The chicken case checks
 a single adjective phrase with an infinitive. No semantic role or
 coreference decision is part of the oracle.
+
+### Lexical evidence and bounded recovery
+
+- **POS-19–21** — *Oracle:* ambiguous dictionary roles, unknown suffixes and default candidates survive on source-aligned leaves with provenance. Closed-class guesses are forbidden. *Evidence:* `evidence`.
+- **POS-22–23** — *Oracle:* recover a bounded cover with explicit gaps and retain equal covers. Assert fresh forest equivalence across edits, protected fast paths and grammar validation. *Evidence:* `islands`, `reversible`.
+
+*Status:* planned.
