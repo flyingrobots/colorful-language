@@ -28,7 +28,9 @@ impl Word {
             "noun"
                 if matches!(
                     w,
-                    "horse"
+                    "schema"
+                        | "fixture"
+                        | "horse"
                         | "barn"
                         | "boat"
                         | "complex"

@@ -54,6 +54,7 @@ impl Word {
     pub(super) fn hypotheses(&mut self, initial: bool) {
         let w = self.text.to_ascii_lowercase();
         let alpha = w.chars().all(char::is_alphabetic);
+        let entry = FUNCTION_WORDS.get(w.as_str()).copied();
         let function =
             FUNCTION_WORDS.contains_key(w.as_str()) || matches!(self.class, PosClass::Function(_));
         let dictionary =
@@ -130,12 +131,29 @@ impl Word {
             ("initial_cap", &["name"])
         };
         for &symbol in super::fragment::rules().terminals.iter() {
+            // A sentence-initial capital alone cannot turn a determiner
+            // into a name. Prefer attested prepositions to suffix guesses.
+            if entry == Some(FunctionKind::Determiner) && symbol == "name" && initial {
+                continue;
+            }
+            if entry == Some(FunctionKind::Preposition)
+                && matches!(symbol, "progressive" | "participle" | "modifier" | "verb")
+                && self.forms.iter().any(|f| f.guessed)
+                && !dictionary
+            {
+                continue;
+            }
+            let licensed = matches!(
+                (entry, symbol),
+                (Some(FunctionKind::Determiner), "det") | (Some(FunctionKind::Preposition), "prep")
+            );
             let class = role(symbol, self.class);
             let ambiguous = AMBIGUOUS_WORDS
                 .get(w.as_str())
                 .filter(|_| matches!(symbol, "noun" | "verb" | "adjective" | "adverb"))
                 .and_then(|senses| senses.iter().find(|s| class == PosClass::Open(s.kind)));
-            let base = self.matches(symbol)
+            let base = licensed
+                || self.matches(symbol)
                 || (matches!(symbol, "noun" | "adjective" | "adverb")
                     && OPEN_CLASS_WORDS
                         .get(w.as_str())
@@ -209,4 +227,31 @@ impl Word {
             );
         }
     }
+}
+
+// Apply only to an initial two-word subject. The grammar has no general
+// agreement features yet. Retain alternative past readings such as "read".
+pub(super) fn constrain_present(prefix: &[Word], word: &mut Word) {
+    let [det, head] = prefix else { return };
+    let has = |w: &Word, s: &str| w.candidates.contains_key(s);
+    if !has(det, "det")
+        || has(head, "plural")
+        || has(head, "nominalized")
+        || !head
+            .candidates
+            .get("noun")
+            .is_some_and(|h| h.source != "oov_heuristic")
+        || head.text.ends_with('s')
+        || !word
+            .forms
+            .iter()
+            .any(|f| f.form == Form::Base && !f.guessed)
+        || word
+            .forms
+            .iter()
+            .any(|f| matches!(f.form, Form::Past | Form::Third))
+    {
+        return;
+    }
+    word.candidates.remove("verb");
 }

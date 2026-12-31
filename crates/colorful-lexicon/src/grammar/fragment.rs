@@ -129,6 +129,9 @@ fn prepare(
             .filter(|stem| !stem.is_empty() && stem.chars().all(char::is_alphabetic));
         let mut push = |span: Span| {
             if let Some(old) = previous.get(words.len()).filter(|w| {
+                if words.len() == 2 && previous[..2] != words[..] {
+                    return false;
+                }
                 w.span == span
                     && w.class == t.class
                     && w.reference == is_ref
@@ -146,6 +149,7 @@ fn prepare(
                 forms: super::morphology::analyze(span.slice(source)),
             };
             word.hypotheses(words.is_empty());
+            super::evidence::constrain_present(&words, &mut word);
             words.push(word);
         };
         if let Some(stem) = split {

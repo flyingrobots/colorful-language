@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Use `--profiles` in the grammar example to inspect candidate sources and resource limits. The English pilot recognizes more determiners and prepositions and checks agreement after simple singular subjects.
+
 - Inspect unknown-word guesses, lexical sources and recovered fragments with the experimental grammar example. Its edit replay reports transitions between partial and complete parses.
 
 - The experimental grammar now handles object relatives, reduced relatives, possessives, unchanged plurals and competing modifier attachments.

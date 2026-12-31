@@ -314,6 +314,6 @@ nor an estimate of production accuracy. Full-corpus metrics report
 trees per complete parse, covers per partial parse, dictionary-backed
 complete parses per input segment and total limit events.
 
-- **POS-26** — *Oracle:* determiners retain their lexical roles in headings, and a preposition ending in “ing” cannot become a guessed progressive. *Evidence:* `function_word_controls`. *Status:* planned.
+- **POS-26** — *Oracle:* determiners retain their lexical roles in headings, and a preposition ending in “ing” cannot become a guessed progressive. *Evidence:* `function_word_controls`. *Status:* implemented.
 
-- **POS-26b** — *Oracle:* a simple singular determiner subject rules out bare present verbs while regular third-person, plural, modal, past and nominalized readings remain available. *Evidence:* `agreement_controls`. *Status:* planned.
+- **POS-26b** — *Oracle:* a simple singular determiner subject rules out bare present verbs while regular third-person, plural, modal, past and nominalized readings remain available. *Evidence:* `agreement_controls`. *Status:* implemented.
