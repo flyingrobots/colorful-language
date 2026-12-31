@@ -475,3 +475,6 @@ mod stress;
 
 #[path = "grammar/mechanics.rs"]
 mod mechanics;
+
+#[path = "grammar/recovery.rs"]
+mod recovery;
