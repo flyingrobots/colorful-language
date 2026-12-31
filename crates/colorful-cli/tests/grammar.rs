@@ -308,3 +308,24 @@ fn lowercase_action() {
         }
     }
 }
+
+#[test]
+fn prefix_consensus() {
+    let s = "A tests";
+    let f = read(s);
+    assert!(f.root.is_some());
+    assert!(f
+        .pending
+        .iter()
+        .any(|p| p.head == "Clause" && p.cursor == 2 && p.remaining == ["VP"]));
+    for role in ["verb", "noun"] {
+        assert!(f
+            .nodes
+            .iter()
+            .any(|n| n.label == role && n.span.slice(s) == "tests"));
+    }
+    let baseline =
+        ContextualOpenClassAnnotator::default().annotate(s, &ProseParser::new().parse(s));
+    assert_eq!(tags(s)[1], baseline[1].class);
+    assert_eq!(tags("A tests.")[1], PosClass::Open(K::Verb));
+}
